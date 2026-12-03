@@ -176,3 +176,8 @@ $RECYCLE.BIN/
 
 # Third-party rule sheets (copyrighted) — keep local only
 docs/research/*.pdf
+
+# === Web: Vite, Vitest and Playwright output ===
+dist-single/
+.vitest/
+/playwright-report/

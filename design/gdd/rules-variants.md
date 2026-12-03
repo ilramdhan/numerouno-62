@@ -199,7 +199,7 @@ All values data-driven; defaults shown are the No Mercy preset unless noted. Cat
 | `sevenSwapMandatory` | bool | — | true | F |
 | `drawRule` | enum | untilPlayable / drawOne | untilPlayable (drawOne: Normal, All Wild) | C |
 | `mustPlayDrawn` | bool | — | true (false: Normal [std]) | F |
-| `turnTimerSec` | int | 15–180 | 120 ([OM]); 3 consecutive timeouts eliminate | G |
+| `turnTimerSec` | int | 15–180 | 60 (PRD; [OM] uses 120); 3 consecutive timeouts eliminate | G |
 | `catchWindowSec` | int | 3–15 | 8 | G |
 | `callPenalty` | int | 0–10 | 2 (printed; [OM] online = 10 — user to confirm) | C |
 | `actionPointValue` | enum | 20 / 10 | 20 | C |
@@ -208,7 +208,7 @@ All values data-driven; defaults shown are the No Mercy preset unless noted. Cat
 | `startCardBehavior` | enum | redraw / resolve | redraw | F |
 | `revDraw4TwoPlayer` | enum | self / opponent | self | F |
 | `discardAllTop` | enum | choose / self | choose [OM] | F |
-| `disconnectGraceSec` | int | 10–60 | 20 ([OM]) | G |
+| `disconnectGraceSec` | int | 10–60 | 45 (PRD; [OM] uses 20) | G |
 
 ## 8. Acceptance Criteria
 
