@@ -11,6 +11,9 @@ export type PlayerState = {
   readonly called: boolean;
 };
 
+/** Coin side declared at game start (GDD §3.1 Coins). */
+export type CoinSide = 'mercy' | 'noMercy' | null;
+
 /** Full authoritative round state. Plain JSON; never mutated by the engine. */
 export type GameState = {
   readonly config: RoomConfig;
@@ -38,6 +41,8 @@ export type GameState = {
    * by anyone. The wall-clock limit (`catchWindowSec`) is enforced by the host, not here (ADR-003).
    */
   readonly catchWindow: { readonly offender: number } | null;
+  /** Unspent coin side per seat (JJB29); null = none or spent. The host carries it across rounds (once per game). */
+  readonly coins: readonly CoinSide[];
   readonly winner: number | null;
   /** Applied-action count (ADR-003). */
   readonly seq: number;
@@ -49,9 +54,11 @@ export type GameState = {
  * Wild Discard All names the color to `discard`.
  */
 export type Action =
-  | { readonly type: 'play'; readonly player: number; readonly card: CardId; readonly color?: Color; readonly top?: CardId; readonly target?: number; readonly discard?: Color }
+  | { readonly type: 'play'; readonly player: number; readonly card: CardId; readonly color?: Color; readonly top?: CardId; readonly target?: number; readonly discard?: Color; readonly coin?: true }
   | { readonly type: 'draw'; readonly player: number }
   | { readonly type: 'pass'; readonly player: number }
+  /** On your turn, Mercy coin: hand to the bottom of the discard pile, draw `handSize`. */
+  | { readonly type: 'coin'; readonly player: number }
   /** Off-turn legal: announce MERCY at ≤ 2 cards. */
   | { readonly type: 'call'; readonly player: number }
   /** Off-turn legal: catch the open window's offender. */
@@ -71,17 +78,21 @@ export type GameEvent =
   | { readonly type: 'PlayerEliminated'; readonly player: number }
   | { readonly type: 'MercyCalled'; readonly player: number }
   | { readonly type: 'CallCaught'; readonly by: number; readonly offender: number }
+  | { readonly type: 'CoinUsed'; readonly player: number; readonly side: 'mercy' | 'noMercy' }
   | { readonly type: 'DeckReshuffled'; readonly count: number }
   | { readonly type: 'RoundEnded'; readonly winner: number };
 
 type Result = { state: GameState; events: GameEvent[] };
-type Draft = { -readonly [K in keyof GameState]: GameState[K] } & { players: { hand: CardId[]; eliminated: boolean; called: boolean }[]; drawPile: CardId[]; discardPile: CardId[]; outOfPlay: CardId[] };
+type Draft = { -readonly [K in keyof GameState]: GameState[K] } & { players: { hand: CardId[]; eliminated: boolean; called: boolean }[]; drawPile: CardId[]; discardPile: CardId[]; outOfPlay: CardId[]; coins: CoinSide[] };
 
 const isNumber = (c: Card) => CARD_TYPES[c.type].kind === 'number';
 
 /** Deals a new round from a validated config and a host-drawn seed (ADR-005). */
-export function startRound(config: RoomConfig, seed: number, firstPlayer: number): Result {
+export function startRound(config: RoomConfig, seed: number, firstPlayer: number, coins?: readonly CoinSide[]): Result {
   if (!Number.isInteger(firstPlayer) || firstPlayer < 0 || firstPlayer >= config.players) throw new RangeError(`firstPlayer ${firstPlayer}`);
+  if (coins && (!config.coinsEnabled || coins.length !== config.players || !coins.every(c => c === null || c === 'mercy' || c === 'noMercy'))) {
+    throw new RangeError('coins: needs coinsEnabled and one mercy/noMercy/null per seat');
+  }
   const cards = buildDeck(config);
   let [pile, rng] = shuffle(seedRng(seed), cards.map(c => c.id));
   const players = Array.from({ length: config.players }, () => ({ hand: [] as CardId[], eliminated: false, called: false }));
@@ -93,7 +104,7 @@ export function startRound(config: RoomConfig, seed: number, firstPlayer: number
   if (config.mode !== 'allWild') while (!isNumber(cards[top]!)) { pile.unshift(top); top = pile.pop()!; }
   const state: GameState = {
     config, cards, rng, phase: 'playing', players, current: firstPlayer, direction: 1,
-    drawPile: pile, discardPile: [top], outOfPlay: [], activeColor: cards[top]!.color, pendingDraw: null, drawn: null, catchWindow: null, winner: null, seq: 0,
+    drawPile: pile, discardPile: [top], outOfPlay: [], activeColor: cards[top]!.color, pendingDraw: null, drawn: null, catchWindow: null, coins: coins ? [...coins] : players.map(() => null), winner: null, seq: 0,
   };
   return { state, events: [{ type: 'RoundStarted', firstPlayer, top }] };
 }
@@ -109,6 +120,14 @@ export function legalActions(state: GameState, player: number): Action[] {
 }
 
 function turnActions(state: GameState, player: number): Action[] {
+  const mercy: Action[] = state.coins[player] === 'mercy' ? [{ type: 'coin', player }] : [];
+  const coin = (a: Action[]) => (state.coins[player] === 'noMercy' ? a.flatMap(p => (p.type === 'play' && draws(state, p.card) ? [p, { ...p, coin: true as const }] : [p])) : a);
+  return [...coin(baseTurnActions(state, player)), ...mercy];
+}
+
+const draws = (state: GameState, id: CardId) => Boolean(CARD_TYPES[state.cards[id]!.type].draw);
+
+function baseTurnActions(state: GameState, player: number): Action[] {
   if (state.pendingDraw) return [...state.players[player]!.hand.flatMap(id => stackPlaysFor(state, player, id)), { type: 'draw', player }];
   const hand = state.players[player]!.hand;
   const candidates = state.drawn !== null ? [state.drawn] : hand;
@@ -167,18 +186,19 @@ function stackPlaysFor(state: GameState, player: number, id: CardId): Action[] {
 }
 
 const sameAction =(a: Action, b: Action) =>
-  a.type === b.type && a.player === b.player && (a.type !== 'play' || (b.type === 'play' && a.card === b.card && a.color === b.color && a.top === b.top && a.target === b.target && a.discard === b.discard));
+  a.type === b.type && a.player === b.player && (a.type !== 'play' || (b.type === 'play' && a.card === b.card && a.color === b.color && a.top === b.top && a.target === b.target && a.discard === b.discard && a.coin === b.coin));
 
 /** Applies one action; throws on any action not in `legalActions`. Never mutates `state`. */
 export function applyAction(state: GameState, action: Action): Result {
   if (!legalActions(state, action.player).some(a => sameAction(a, action))) throw new Error(`illegal action ${JSON.stringify(action)}`);
   const s: Draft = {
     ...state, players: state.players.map(p => ({ ...p, hand: [...p.hand] })),
-    drawPile: [...state.drawPile], discardPile: [...state.discardPile], outOfPlay: [...state.outOfPlay], seq: state.seq + 1,
+    drawPile: [...state.drawPile], discardPile: [...state.discardPile], outOfPlay: [...state.outOfPlay], coins: [...state.coins], seq: state.seq + 1,
   };
   const events: GameEvent[] = [];
   if (action.type === 'call') callMercy(s, action.player, events);
   else if (action.type === 'catch') catchCall(s, action.player, events);
+  else if (action.type === 'coin') mercyCoin(s, action.player, events);
   else {
     s.catchWindow = null; // any turn action ends the previous catch window (EC-12)
     if (action.type === 'play') play(s, action, events);
@@ -209,6 +229,7 @@ function play(s: Draft, a: Extract<Action, { type: 'play' }>, events: GameEvent[
   s.drawn = null;
   const played = s.cards[a.card]!;
   s.activeColor = s.config.mode === 'allWild' ? null : (a.color ?? played.color);
+  if (a.coin) spendCoin(s, a.player, events);
   events.push(a.color ? { type: 'CardPlayed', player: a.player, card: a.card, color: a.color } : { type: 'CardPlayed', player: a.player, card: a.card });
   // Discard All (EC-10): every card of its color leaves with it; the chosen one lands on top and is the one whose effect fires.
   let fx = a.card;
@@ -243,15 +264,16 @@ function play(s: Draft, a: Extract<Action, { type: 'play' }>, events: GameEvent[
   if (def.reverse) s.direction = s.direction === 1 ? -1 : 1;
   const twoLeft = s.players.filter(p => !p.eliminated).length === 2;
   if (def.draw) {
+    const amount = a.coin ? def.draw * 2 : def.draw; // EC-20: only the total doubles; legality keeps the printed value
     // EC-5: with 2 players a reverse-draw lands on its player unless the knob sends it across.
     const self = Boolean(def.reverse) && twoLeft && s.config.revDraw4TwoPlayer === 'self';
     if (s.config.stackingMode !== 'none') {
-      s.pendingDraw = { total: (s.pendingDraw?.total ?? 0) + def.draw, lastValue: def.draw };
+      s.pendingDraw = { total: (s.pendingDraw?.total ?? 0) + amount, lastValue: def.draw };
       events.push({ type: 'StackGrew', total: s.pendingDraw.total });
       return endTurn(s, self ? 0 : 1, events);
     }
     const victim = self ? s.current : seatAfter(s, s.current, 1);
-    if (drawInto(s, victim, def.draw, events)) return s.phase === 'playing' ? endTurn(s, 1, events) : undefined;
+    if (drawInto(s, victim, amount, events)) return s.phase === 'playing' ? endTurn(s, 1, events) : undefined;
     return endTurn(s, self ? 1 : 2, events);
   }
   if (card.type === 'skipAll' || def.again) return endTurn(s, 0, events);
@@ -303,7 +325,7 @@ function drawTurn(s: Draft, events: GameEvent[]) {
     s.players[s.current]!.hand.push(id);
     if (atLimit(s, s.current)) {
       events.push({ type: 'CardsDrawn', player: s.current, cards: got });
-      eliminate(s, s.current, events);
+      knockout(s, s.current, events);
       return s.phase === 'playing' ? endTurn(s, 1, events) : undefined;
     }
     if (playsFor(s, s.current, id).length) playable = id;
@@ -330,8 +352,7 @@ function drawInto(s: Draft, player: number, n: number, events: GameEvent[], stop
     if (stop?.(id)) break;
   }
   events.push({ type: 'CardsDrawn', player, cards: got });
-  if (out) eliminate(s, player, events);
-  return out;
+  return out && knockout(s, player, events);
 }
 
 const atLimit = (s: Draft, player: number) => s.config.mercyEnabled && s.players[player]!.hand.length >= s.config.mercyLimit;
@@ -360,6 +381,40 @@ function cap(s: Draft, player: number) {
 }
 
 const underTop = (s: Draft, cards: CardId[]) => s.discardPile.splice(s.discardPile.length - 1, 0, ...cards);
+
+/**
+ * The mercy limit was hit. A Mercy coin fires instead of elimination (GDD §9 default); either way the
+ * rest of the draw and any stack are void. Returns true only when the player was eliminated; a saved
+ * player is treated as having drawn normally, so callers still skip their turn.
+ * ponytail: the coin fires automatically — declining it is never better in practice. Add a reaction
+ * pause (accept/coin) if playtests want the choice.
+ */
+function knockout(s: Draft, player: number, events: GameEvent[]): boolean {
+  if (s.coins[player] !== 'mercy') { eliminate(s, player, events); return true; }
+  mercyCoin(s, player, events);
+  s.pendingDraw = null; s.drawn = null;
+  return false;
+}
+
+function spendCoin(s: Draft, player: number, events: GameEvent[]) {
+  events.push({ type: 'CoinUsed', player, side: s.coins[player]! });
+  s.coins[player] = null;
+}
+
+/** Mercy coin: whole hand to the BOTTOM of the discard pile, draw `handSize` fresh. */
+function mercyCoin(s: Draft, player: number, events: GameEvent[]) {
+  spendCoin(s, player, events);
+  const p = s.players[player]!;
+  s.discardPile.unshift(...p.hand);
+  p.hand = [];
+  const got: CardId[] = [];
+  for (let i = 0; i < s.config.handSize; i++) {
+    const id = takeTop(s, events);
+    if (id === null) break;
+    got.push(id); p.hand.push(id);
+  }
+  events.push({ type: 'CardsDrawn', player, cards: got });
+}
 
 /** Mercy elimination: hand set aside, stack void, round over when one survivor is left (AC-4, AC-5, EC-13). */
 function eliminate(s: Draft, player: number, events: GameEvent[]) {

@@ -234,7 +234,7 @@ Experiential (playtest validation): a 4-player No Mercy round averages 8–15 mi
 
 ## 9. Open Items
 
-The three former TBDs (Mercy coin, 10 matching, Final Attack wording) are **resolved** from the official Mattel sheet JJB29 (see `docs/research/rules-delta-2026-12-03.md` §RESOLVED) and are now authoritative in §3.1. Two engine-design choices remain for the user:
+The three former TBDs (Mercy coin, 10 matching, Final Attack wording) are **resolved** from the official Mattel sheet JJB29 (see `docs/research/rules-delta-2026-12-03.md` §RESOLVED) and are now authoritative in §3.1. Two engine-design choices were put to the user; both engine defaults below were **accepted 2026-12-03**:
 
 | Item | Question | Engine default |
 |---|---|---|

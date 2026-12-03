@@ -22,6 +22,8 @@ type SetupOpts = {
   pending?: GameState['pendingDraw'];
   /** Seats already mercy-eliminated (their hand spec should be []). */
   eliminated?: number[];
+  /** Coin side per seat (S10b); needs `coinsEnabled`. */
+  coins?: GameState['coins'];
 };
 
 /**
@@ -52,6 +54,7 @@ export function setup(preset: object, o: SetupOpts) {
   const state: GameState = {
     ...base, players, drawPile, discardPile: [top], current: o.current ?? 0, direction: o.direction ?? 1,
     activeColor: (o.activeColor as GameState['activeColor']) ?? topCard.color, pendingDraw: o.pending ?? null, drawn: null,
+    coins: o.coins ?? base.coins,
   };
   const id = (spec: string, from: 'hand' | 'pile' = 'hand', who = 0) => {
     const [type, color] = spec.split(':');

@@ -215,7 +215,7 @@ Planned boundaries (end session here even with context to spare — these are th
 | # | Item | Type | Owner | Blocks | Note / mitigation |
 |---|---|---|---|---|---|
 | Q1 | All Wild per-card counts still **[GH]** (Mattel HHL33 omits them) | question | user | final sign-off of M1-E2-S09 | build behind `cardCounts` knob; tests parameterized — correction is a data change |
-| Q2 | GDD §9 engine defaults: Mercy-coin reaction timing; coin stack-legality (printed vs doubled value) | question | user | M1-E2-S10 close | implement GDD defaults now; confirm before story closes |
+| Q2 | GDD §9 engine defaults: Mercy-coin reaction timing; coin stack-legality (printed vs doubled value) | question | user | M1-E2-S10 close | RESOLVED 2026-12-03: user accepted both GDD defaults |
 | Q3 | **Doc conflict — timers**: turn timer GDD default 120 s vs PRD 60 s; disconnect grace GDD knob 20 s vs PRD 45 s | question | user | M2-E3-S01/S02 config values | both host-tunable; only the *defaults* need a ruling |
 | Q4 | **Doc conflict — arena scheduling**: `table-arenas.md` tags A2→M2, A3/A4→M3; this plan puts all non-M1 arenas in M4 (per approved phase-5 scope) | question | user | M4-E1 ordering only | pulling A2 into M2 adds ~3 days to M2; default = keep in M4 |
 | Q5 | Hot-seat mode: stretch or cut (PRD open Q5) | question | user | nothing until M4 planning | decide at M1 exit review |
