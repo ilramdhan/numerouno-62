@@ -1,0 +1,14 @@
+{
+  "name": "@ampun/server",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p ."
+  },
+  "dependencies": {
+    "@ampun/rules": "workspace:*",
+    "@ampun/bots": "workspace:*",
+    "@ampun/protocol": "workspace:*"
+  }
+}

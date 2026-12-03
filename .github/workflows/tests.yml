@@ -15,19 +15,27 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      # Provides the pnpm binary that packageManager in package.json pins.
+      - name: Enable Corepack
+        run: corepack enable
+
       - name: Set up Node
         uses: actions/setup-node@v7
         with:
           node-version: 24
+          cache: pnpm
 
-      # npm ci installs exactly what package-lock.json pins.
+      # pnpm install --frozen-lockfile installs exactly what pnpm-lock.yaml pins.
       - name: Install
-        run: npm ci
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint boundaries
+        run: pnpm lint
 
       # Playwright launches the runner's Chrome, the browser
       # .claude/scripts/page-shot.sh finds, so no browser is downloaded.
       - name: Run Tests
-        run: npm test
+        run: pnpm test
 
       - name: Upload Test Results
         if: always()

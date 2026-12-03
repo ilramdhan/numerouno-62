@@ -1,7 +1,7 @@
-// Vitest: the rules in src/game/, run in Node with no browser.
+// Vitest: the rules in src/client/game/, run in Node with no browser.
 import { describe, expect, it } from 'vitest';
 import config from '../../data/config.json';
-import { FIELD, STEP, makeRng, newState, update } from '../../src/game/rules';
+import { FIELD, STEP, makeRng, newState, update } from '../../src/client/game/rules';
 
 const tuning = { speed: config.speed.value };
 

@@ -1,8 +1,9 @@
-// npm run build        -> dist/: the folder build, for shipping (itch.io, a website)
-// npm run build:single -> dist-single/index.html: one file with everything
-//                         inlined, which every check opens from disk
-// Vitest reads the test block; Playwright has its own config.
-import { defineConfig } from 'vitest/config';
+// pnpm build:single -> dist-single/index.html: one file with everything
+//                      inlined, which every check opens from disk
+// pnpm build        -> dist/: the folder build, for shipping (itch.io, a website)
+// Both outputs go to the repo root, not into this package. Playwright has its own config.
+import { fileURLToPath } from 'node:url';
+import { defineConfig } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 
 export default defineConfig(({ mode }) => ({
@@ -17,10 +18,7 @@ export default defineConfig(({ mode }) => ({
   // are not scanned for packages.
   optimizeDeps: { entries: ['index.html'] },
   build: {
-    outDir: mode === 'single' ? 'dist-single' : 'dist',
+    outDir: fileURLToPath(new URL(mode === 'single' ? '../../dist-single' : '../../dist', import.meta.url)),
     emptyOutDir: true,
-  },
-  test: {
-    include: ['tests/unit/**/*.test.ts'],
   },
 }));

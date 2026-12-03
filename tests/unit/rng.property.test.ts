@@ -1,7 +1,7 @@
 // Property test (fast-check): the seeded RNG every replay depends on.
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
-import { makeRng } from '../../src/game/rules';
+import { makeRng } from '../../src/client/game/rules';
 
 describe('makeRng (property)', () => {
   it('is deterministic per seed and stays in [0, 1)', () => {

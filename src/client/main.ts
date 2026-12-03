@@ -3,7 +3,7 @@
 // words sit in a plain HTML layer over the canvas.
 
 import * as THREE from 'three';
-import config from '../data/config.json';
+import config from '../../data/config.json';
 import { FIELD, STEP, makeRng, newState, update, type State, type Tuning } from './game/rules';
 import { audioContext, clock, install, manual, params, seedFrom } from './hook';
 

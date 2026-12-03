@@ -9,7 +9,7 @@
 
 ```
 tests/
-  unit/           # Vitest: the rules in src/game/, run in Node with no browser
+  unit/           # Vitest: the rules in src/client/game/, run in Node with no browser
   integration/    # Playwright: the single-file build in a browser, driven through window.game
   smoke/          # Critical path test list for /smoke-check gate
 ```

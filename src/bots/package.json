@@ -1,0 +1,16 @@
+{
+  "name": "@ampun/bots",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "main": "./index.ts",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "build": "tsc -p ."
+  },
+  "dependencies": {
+    "@ampun/rules": "workspace:*"
+  }
+}

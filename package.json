@@ -1,22 +1,21 @@
 {
-  "name": "web-game",
+  "name": "ampun-62",
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "packageManager": "pnpm@12.8.1",
   "engines": {
     "node": "^22.12 || ^24 || >=26"
   },
   "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit && vite build",
-    "build:single": "tsc --noEmit && vite build --mode single",
-    "test": "npm run test:unit && npm run test:e2e",
+    "build": "pnpm -r build",
+    "build:single": "pnpm --filter @ampun/client build:single",
+    "dev": "pnpm --filter @ampun/client dev",
+    "lint": "node tools/lint-boundaries.mjs",
+    "test": "pnpm run test:unit && pnpm run test:e2e",
     "test:unit": "vitest run",
-    "test:e2e": "npm run build:single && playwright test",
-    "smoke": "npm run build:single && playwright test --grep @boot"
-  },
-  "dependencies": {
-    "three": "0.186.1"
+    "test:e2e": "pnpm run build:single && playwright test",
+    "smoke": "pnpm run build:single && playwright test --grep @boot"
   },
   "devDependencies": {
     "@playwright/test": "1.64.1",

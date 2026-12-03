@@ -47,9 +47,8 @@ naming:
   files: kebab-case
   scenes: snake_case
 
-# ponytail: npm until M1-E1-S03 converts to pnpm workspaces; switch these then.
 commands:
-  build: "npm run build"
-  test: "npm test"
-  run: "npm run dev"
-  smoke: "npm run smoke"
+  build: "pnpm build"
+  test: "pnpm test"
+  run: "pnpm dev"
+  smoke: "pnpm smoke"
