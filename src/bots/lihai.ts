@@ -16,6 +16,16 @@ const W = LIHAI_WEIGHTS;
 export function lihai(state: GameState, legal: readonly Action[]): Action {
   const first = legal[0];
   if (!first) throw new Error('lihai: no legal actions');
+  const scores = lihaiScores(state, legal);
+  let best = 0;
+  for (let i = 1; i < legal.length; i++) if (scores[i]! > scores[best]!) best = i;
+  return legal[best]!;
+}
+
+/** Lihai's score for each entry of `legal` (same order); higher is better. Kejam uses it to order and prune candidates. */
+export function lihaiScores(state: GameState, legal: readonly Action[]): number[] {
+  const first = legal[0];
+  if (!first) return [];
   const { players, cards, config } = state, me = first.player, hand = players[me]!.hand, n = players.length;
   // ponytail: leader = fewest cards this round, not match standings (GameState has none); upgrade when the host passes standings.
   const leader = players.flatMap((p, i) => (i === me || p.eliminated ? [] : [i])).reduce((a, b) => (players[b]!.hand.length < players[a]!.hand.length ? b : a));
@@ -44,7 +54,5 @@ export function lihai(state: GameState, legal: readonly Action[]): Action {
     return s;
   };
 
-  let best = first, top = score(first);
-  for (const a of legal) { const s = score(a); if (s > top) { best = a; top = s; } }
-  return best;
+  return legal.map(score);
 }
