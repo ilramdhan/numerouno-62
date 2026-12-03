@@ -121,7 +121,7 @@ Trigger: sustained RAM >70%, p95 action→broadcast latency >150ms, or >~2,000 c
 
 ## 10. Open questions for the user
 
-1. **Name**: AMPUN! / Tanpa Ampun / Kartu Sadis — or counter-propose? (Brief has rationale.)
+1. ~~**Name**~~ — resolved 2026-12-03: **NumeroUno +62** (see game brief).
 2. **Login methods**: confirm email magic link + Google OAuth (adding Apple/Discord later is easy; each adds setup now).
 3. **Leaderboard policy**: confirm ranked = public quick match only; min 10 games to rank; 3-month seasons.
 4. **Turn timer default**: 60s proposed (open-mercy uses 2min). Confirm default + Custom range 15s–2min.

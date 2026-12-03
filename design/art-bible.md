@@ -1,4 +1,4 @@
-# Art Bible — AMPUN! +62
+# Art Bible — NumeroUno +62
 
 Updated: 2026-12-03 · Owner: Art Director · Status: Draft for user review
 Scope: visual source of truth for all assets. Specs per category live in `design/assets/`.
@@ -76,7 +76,9 @@ Minimum sizes: 14 px body mobile, 12 px captions, never lighter than 400.
 - Discard pile is the hero: centred, largest readable element after your own hand; the top card gets a dedicated close-up quad (hi-res) so rules state is never ambiguous.
 - Reaction moments (mercy elimination, win) cut to a 1.5 s avatar close-up camera, skippable, disabled in reduced-motion.
 
-## 7. Brand / Logo — "AMPUN! +62"
+## 7. Brand / Logo — "NumeroUno +62"
+
+> **Renamed 2026-12-03:** title is now **NumeroUno +62** ("numero uno" = "number one", ES/IT). The wordmark below still reads AMPUN! and **needs a redesign** (fable, before M1-E4 title/logo work). The AMPUN! speech burst itself stays as the MERCY call button and elimination stamp.
 
 - Wordmark: **AMPUN!** in Bungee, kopi ink `#3B332C` with a soft-gold `#F0D48A` burst fill, set inside an original **jagged speech-burst** (komik "shout" bubble — pointedly not an oval, not red). Slight upward arc, hand-tweaked exclamation. (Concept unchanged from v1; recoloured for the light palette.)
 - The **+62** sits as a small rectangular badge (ink on soft coral `#F6A48B`, rounded 4 px) clipped to the burst's lower-right — styled like a phone-code tag / stamp, nodding to ID internet culture.

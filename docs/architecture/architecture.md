@@ -1,4 +1,4 @@
-# Architecture Blueprint — AMPUN! +62
+# Architecture Blueprint — NumeroUno +62
 
 Updated: 2026-12-03 · Status: Draft for user review · Owner: Technical Director
 Inputs: `design/prd.md`, `design/gdd/rules-variants.md`, `production/session-state/active.md`

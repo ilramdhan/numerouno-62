@@ -1,4 +1,4 @@
-# Production Plan — AMPUN! +62 (Phase 5)
+# Production Plan — NumeroUno +62 (Phase 5)
 
 Updated: 2026-12-03 · Owner: Producer · Status: Draft for user review
 Inputs: `design/gdd/rules-variants.md` (ACs cited as AC-n, edge cases as EC-n), `design/prd.md`, `design/game-brief.md`, `docs/architecture/architecture.md` (§10 ADRs), `design/art-bible.md` + `design/assets/*`, `.claude/docs/coding-standards.md`.

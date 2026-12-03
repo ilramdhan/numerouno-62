@@ -24,7 +24,7 @@ or store copy (trademark). Full rules live in `design/gdd/rules-variants.md`
 | **Tanpa Ampun** | "Without mercy" — descriptive, dramatic, strong ID SEO | Longer; harder for non-ID players |
 | **Kartu Sadis** | "Savage cards" — playful-cruel tone fits the game | Tone may read harsher than intended |
 
-Trademark/domain checks pending — codename **Project Mercy** until the user decides.
+**Decided 2026-12-03: NumeroUno +62** ("numero uno" = "number one", ES/IT). "AMPUN!" stays as the in-game MERCY call button and elimination shout. Replaces the interim choice "AMPUN! +62".
 
 ## Player fantasy
 
