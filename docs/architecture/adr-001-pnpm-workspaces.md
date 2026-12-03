@@ -17,11 +17,11 @@ lists `src/*`; `pnpm-lock.yaml` is the only lockfile.
 
 | Package | Folder | Purpose | May import |
 |---|---|---|---|
-| `@ampun/rules` | `src/rules` | Pure deterministic rules engine, seeded RNG injected. Zero runtime deps. | nothing |
-| `@ampun/bots` | `src/bots` | Difficulty tiers; pure decisions over `rules` legal moves. | `rules` |
-| `@ampun/protocol` | `src/protocol` | Wire message types, runtime validation, redacted-view types. | `rules` (types only), its validation lib |
-| `@ampun/client` | `src/client` | Vite app: three.js table, DOM UI, PWA, offline worker. | `rules`, `bots`, `protocol`, three.js |
-| `@ampun/server` | `src/server` | Node WS server: rooms, matchmaking, auth, persistence. | `rules`, `bots`, `protocol`, `ws`, `pg` |
+| `@numerouno/rules` | `src/rules` | Pure deterministic rules engine, seeded RNG injected. Zero runtime deps. | nothing |
+| `@numerouno/bots` | `src/bots` | Difficulty tiers; pure decisions over `rules` legal moves. | `rules` |
+| `@numerouno/protocol` | `src/protocol` | Wire message types, runtime validation, redacted-view types. | `rules` (types only), its validation lib |
+| `@numerouno/client` | `src/client` | Vite app: three.js table, DOM UI, PWA, offline worker. | `rules`, `bots`, `protocol`, three.js |
+| `@numerouno/server` | `src/server` | Node WS server: rooms, matchmaking, auth, persistence. | `rules`, `bots`, `protocol`, `ws`, `pg` |
 
 Boundary rules:
 
@@ -30,7 +30,7 @@ Boundary rules:
    no Node built-ins (`node:*`, `fs`, `net`, …), no `Date` or `Math.random` in `rules`.
 3. Only `client` and `server` import `protocol`.
 4. `client` never imports `server`, and `server` never imports `client`.
-5. Packages import each other by package name (`@ampun/rules`), never by relative path across
+5. Packages import each other by package name (`@numerouno/rules`), never by relative path across
    folders.
 
 ## Rationale

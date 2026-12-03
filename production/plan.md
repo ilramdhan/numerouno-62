@@ -54,7 +54,7 @@ Write each ADR (from `docs/architecture/architecture.md` §10) **before** the ga
 **Exit criteria (demonstrable):** (1) all 15 GDD ACs pass as named Vitest tests; (2) fuzz suite green (invariants below); (3) complete match in each of the 5 modes vs 3 bot tiers, observed and screenshotted; (4) installable PWA plays with network off; (5) perf smoke: 60 fps on mid-range Android profile, main bundle ≤300 KB gz.
 **Epics:** E1 Setup · E2 Rules engine · E3 Bots · E4 Client 3D table · E5 M1 QA.
 
-**Fixed critical path (user decision):** `/setup-engine` + `/test-setup` → `@ampun/rules` via TDD → `@ampun/bots` → client 3D table. Every story below on the path is marked ⚑.
+**Fixed critical path (user decision):** `/setup-engine` + `/test-setup` → `@numerouno/rules` via TDD → `@numerouno/bots` → client 3D table. Every story below on the path is marked ⚑.
 
 ### M1-E1 Setup & tooling
 
@@ -64,7 +64,7 @@ Write each ADR (from `docs/architecture/architecture.md` §10) **before** the ga
 | M1-E1-S02 ⚑ | `/test-setup`: Vitest + Playwright + fast-check + CI | Config | S | haiku | S01 | `pnpm test` runs a sample unit + integration test; CI green on push |
 | M1-E1-S03 ⚑ | pnpm workspaces `src/*`: rules/bots/protocol/client/server stubs + lint boundary check | Config | S | haiku | S02, ADR-001 | each package builds; boundary rule (arch §1) fails the lint when violated |
 
-### M1-E2 Rules engine `@ampun/rules` — TDD, tests first
+### M1-E2 Rules engine `@numerouno/rules` — TDD, tests first
 
 All stories are **Logic** type, evidence in `tests/unit/rules/`. Engine is pure: no I/O, no `Date`, no `Math.random` (ADR-005). GDD edge cases EC-1..20 are distributed into the matching story's tests.
 
@@ -86,7 +86,7 @@ All stories are **Logic** type, evidence in `tests/unit/rules/`. Engine is pure:
 
 > S13 needs the Santai bot as a driver — it closes after M1-E3-S01, but write the invariant harness here.
 
-### M1-E3 Bots `@ampun/bots`
+### M1-E3 Bots `@numerouno/bots`
 
 | ID | Title | Type | Est | Model | Deps | Acceptance criteria |
 |---|---|---|---|---|---|---|
@@ -95,7 +95,7 @@ All stories are **Logic** type, evidence in `tests/unit/rules/`. Engine is pure:
 | M1-E3-S03 ⚑ | Kejam: determinized lookahead + hand inference | Logic | L | opus | S02, ADR-008 | ≤50 ms/decision on 2 vCPU profile (measured); beats Santai over M seeded games (sanity) |
 | M1-E3-S04 ⚑ | Web Worker offline host (engine + bots off main thread) | Integration | M | opus | S03 | client plays vs 3 tiers through the worker; main thread never runs game logic |
 
-### M1-E4 Client 3D table `@ampun/client`
+### M1-E4 Client 3D table `@numerouno/client`
 
 | ID | Title | Type | Est | Model | Deps | Acceptance criteria |
 |---|---|---|---|---|---|---|
@@ -125,7 +125,7 @@ All stories are **Logic** type, evidence in `tests/unit/rules/`. Engine is pure:
 
 | ID | Title | Type | Est | Model | Deps | Acceptance criteria |
 |---|---|---|---|---|---|---|
-| M2-E1-S01 | `@ampun/protocol`: message schemas + runtime validation (Zod) | Logic | M | opus | M1-E2-S12, ADR-002, ADR-010 | every schema rejects malformed input; discriminated unions per arch §4 |
+| M2-E1-S01 | `@numerouno/protocol`: message schemas + runtime validation (Zod) | Logic | M | opus | M1-E2-S12, ADR-002, ADR-010 | every schema rejects malformed input; discriminated unions per arch §4 |
 | M2-E1-S02 | Redacted `PlayerView` + event redaction | Logic | M | opus | S01, ADR-004 | opponent hands/draw pile never serialized; `CardsDrawn` count-only; spectator view; regression tests in CI |
 | M2-E2-S01 | ws server skeleton: connections, rate limits, max message size | Logic | M | opus | E1-S01 | token bucket (10 msg/s), oversize/malformed ⇒ reject + count ⇒ disconnect on abuse |
 | M2-E2-S02 | Room lifecycle: create/join by code + `/r/{code}`, host controls | Integration | L | opus | S01 | 6-char unambiguous codes; start/kick/transfer/add-bot/privacy; rematch keeps seats+config, majority-ready |

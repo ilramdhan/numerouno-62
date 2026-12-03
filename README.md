@@ -27,11 +27,11 @@ Full rules: [`design/gdd/rules-variants.md`](design/gdd/rules-variants.md).
 pnpm workspaces under `src/*` ([ADR-001](docs/architecture/adr-001-pnpm-workspaces.md)):
 
 ```text
-src/rules/     @ampun/rules     pure rules engine, seeded RNG, zero deps
-src/bots/      @ampun/bots      bot difficulty tiers
-src/protocol/  @ampun/protocol  wire messages + redacted views
-src/client/    @ampun/client    Vite app (three.js table, UI, offline worker)
-src/server/    @ampun/server    WebSocket server
+src/rules/     @numerouno/rules     pure rules engine, seeded RNG, zero deps
+src/bots/      @numerouno/bots      bot difficulty tiers
+src/protocol/  @numerouno/protocol  wire messages + redacted views
+src/client/    @numerouno/client    Vite app (three.js table, UI, offline worker)
+src/server/    @numerouno/server    WebSocket server
 tests/         unit/ (Vitest), integration/ (Playwright)
 data/          tuning config
 ```

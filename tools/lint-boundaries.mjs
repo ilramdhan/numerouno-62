@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const src = join(root, 'src');
 
-// ADR-001 "May import" column. A package not listed here may import no @ampun/* package.
+// ADR-001 "May import" column. A package not listed here may import no @numerouno/* package.
 const allowed = {
   rules: [],
   bots: ['rules'],
@@ -47,8 +47,8 @@ for (const pkg of readdirSync(src).filter(n => statSync(join(src, n)).isDirector
     const re = /(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*|\bimport\s+)(['"])([^'"\n]+)\1/g;
     for (const m of text.matchAll(re)) {
       const spec = m[2];
-      if (spec.startsWith('@ampun/')) {
-        const target = spec.slice('@ampun/'.length);
+      if (spec.startsWith('@numerouno/')) {
+        const target = spec.slice('@numerouno/'.length);
         if (!allow.includes(target)) report(m.index, `import ${spec} not allowed from ${pkg}`);
       } else if (spec.startsWith('.')) {
         const target = resolve(dirname(file), spec);

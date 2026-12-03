@@ -109,8 +109,8 @@ Minimum sizes: 14 px body mobile, 12 px captions, never lighter than 400.
 
 | Asset ID | Description | Format | Budget | Priority | Source |
 |---|---|---|---|---|---|
-| ui_logo_ampun_full | Full-colour wordmark + burst | SVG + PNG@2x | ≤40 KB | M1 | make |
-| ui_logo_ampun_mono | Mono wordmark | SVG | ≤20 KB | M1 | make |
+| ui_logo_numerouno_full | Full-colour wordmark + burst | SVG + PNG@2x | ≤40 KB | M1 | make |
+| ui_logo_numerouno_mono | Mono wordmark | SVG | ≤20 KB | M1 | make |
 | ui_icon_app_512 | App/PWA icon set (512/192/96) | PNG | ≤120 KB total | M1 | make |
 | ui_glyph_suits_01 | 4 suit shape glyphs + wild pinwheel | SVG | ≤10 KB | M1 | make |
 | ui_palette_tokens | Colour tokens file (design + CSS vars) | JSON | — | M1 | make |

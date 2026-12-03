@@ -1,5 +1,5 @@
 {
-  "name": "@ampun/client",
+  "name": "@numerouno/client",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -10,8 +10,8 @@
   },
   "dependencies": {
     "three": "0.186.1",
-    "@ampun/rules": "workspace:*",
-    "@ampun/bots": "workspace:*",
-    "@ampun/protocol": "workspace:*"
+    "@numerouno/rules": "workspace:*",
+    "@numerouno/bots": "workspace:*",
+    "@numerouno/protocol": "workspace:*"
   }
 }

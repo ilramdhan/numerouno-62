@@ -1,5 +1,5 @@
 {
-  "name": "@ampun/server",
+  "name": "@numerouno/server",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -7,8 +7,8 @@
     "build": "tsc -p ."
   },
   "dependencies": {
-    "@ampun/rules": "workspace:*",
-    "@ampun/bots": "workspace:*",
-    "@ampun/protocol": "workspace:*"
+    "@numerouno/rules": "workspace:*",
+    "@numerouno/bots": "workspace:*",
+    "@numerouno/protocol": "workspace:*"
   }
 }

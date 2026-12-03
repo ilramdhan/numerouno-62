@@ -11,25 +11,25 @@ CCGS's web row sets the code root to `src/`. A monorepo needs multiple packages,
 ```text
 pnpm-workspace.yaml          # packages: ["src/*"]
 src/
-├── rules/      @ampun/rules
-├── bots/       @ampun/bots
-├── protocol/   @ampun/protocol
-├── client/     @ampun/client   (Vite app)
-└── server/     @ampun/server   (Node app)
+├── rules/      @numerouno/rules
+├── bots/       @numerouno/bots
+├── protocol/   @numerouno/protocol
+├── client/     @numerouno/client   (Vite app)
+└── server/     @numerouno/server   (Node app)
 tests/                       # Vitest unit + Playwright integration (web row)
 ```
 
 | Package | Purpose | Dependencies |
 |---|---|---|
-| `@ampun/rules` | Pure deterministic rules engine. Seeded RNG injected. **Zero runtime deps.** No I/O, no `Date`, no `Math.random`. | — |
-| `@ampun/bots` | Difficulty tiers; pure decision functions over `rules` legal moves. | `rules` |
-| `@ampun/protocol` | Client↔server message types + runtime validation (Zod, pin at setup) + redacted-view types. | `rules` (types only) |
-| `@ampun/client` | three.js table, DOM UI, PWA, Web Worker hosting bots offline. | `rules`, `bots`, `protocol`, three.js |
-| `@ampun/server` | WS server: rooms, matchmaking, auth, persistence. | `rules`, `bots`, `protocol`, `ws`, `pg` |
+| `@numerouno/rules` | Pure deterministic rules engine. Seeded RNG injected. **Zero runtime deps.** No I/O, no `Date`, no `Math.random`. | — |
+| `@numerouno/bots` | Difficulty tiers; pure decision functions over `rules` legal moves. | `rules` |
+| `@numerouno/protocol` | Client↔server message types + runtime validation (Zod, pin at setup) + redacted-view types. | `rules` (types only) |
+| `@numerouno/client` | three.js table, DOM UI, PWA, Web Worker hosting bots offline. | `rules`, `bots`, `protocol`, three.js |
+| `@numerouno/server` | WS server: rooms, matchmaking, auth, persistence. | `rules`, `bots`, `protocol`, `ws`, `pg` |
 
 Dependency rule (enforced by review + a lint boundary check): `rules` imports nothing; nothing but `client`/`server` imports `protocol`; `client` never imports `server` or vice versa.
 
-## 2. Rules engine API (`@ampun/rules`)
+## 2. Rules engine API (`@numerouno/rules`)
 
 A reducer with an event stream. The GDD's §7 `RoomConfig` is the single config type; the four fixed modes are JSON presets in `data/config/modes/*.json`, Custom is a validated user-edited preset (GDD AC-14).
 
@@ -64,7 +64,7 @@ function validateConfig(config: unknown): RoomConfig;    // AC-14, shared with p
 - **Input validation**: every inbound message parsed by `protocol` schemas (reject on failure), then checked against `legalActions`. Illegal ⇒ rejected + counted; repeated abuse ⇒ disconnect.
 - **Rate limits**: per-connection token bucket (e.g. 10 msgs/s, emotes stricter) + max message size. RNG is server-side only.
 
-## 4. Netcode (`@ampun/server`)
+## 4. Netcode (`@numerouno/server`)
 
 **Decision: plain `ws` + a thin room layer, not Colyseus.** Colyseus's core value is automatic delta state sync — which we cannot use, because our protocol is redacted per-player views + an event stream, and the rules engine already is the state model. What remains (rooms, reconnect tokens, matchmaking) is a few hundred lines on `ws` for a turn-based game, versus adopting Colyseus's Schema types, room lifecycle, and upgrade cadence as a framework dependency. The PRD §7 named Colyseus; this supersedes it pending user confirmation (ADR-002). Reversibility: the room layer is ~small and sits behind `protocol`, so swapping later is contained.
 
@@ -77,7 +77,7 @@ function validateConfig(config: unknown): RoomConfig;    // AC-14, shared with p
 | Spectators | Eliminated players + late joiners (private rooms): subscribed to the spectator view, may emote, cannot act. |
 | Message schema | `protocol` defines discriminated unions: client→server `{type, roomCode?, action?, ...}` (join, create, action, emote, resume, queue); server→client `{type, view?, events?, error?}` (viewSnapshot, events, roomUpdate, error, pong). JSON in v1 (turn-based traffic is tiny — PRD §8); binary encoding is a later optimization, isolated inside `protocol`. |
 
-## 5. Bots (`@ampun/bots`)
+## 5. Bots (`@numerouno/bots`)
 
 One decision function per tier: `decide(view: PlayerView | GameState, legal: Action[], rng) → Action` — bots consume the same `legalActions` as everyone. Offline they run in a **Web Worker** (keeps the render loop clean; the worker hosts the full engine as the authoritative offline "server"); online they run **in-process** on the server with human-paced delays.
 
@@ -103,7 +103,7 @@ One decision function per tier: `decide(view: PlayerView | GameState, legal: Act
 - **Auth flow**: guest-first — client generates a device key, server issues a guest `users` row + session JWT; upgrade attaches an `auth_identities` row to the *same* user id, so history/stats migrate for free. Magic link = single-use token emailed, 15-min expiry. Google = OAuth code flow. Sessions: signed JWT (httpOnly cookie) + the WS resume token is separate and short-lived.
 - **Presence**: in-memory map in the single server process. Redis deferred until multi-process (PRD §8 scale path, ADR-007).
 
-## 7. Client architecture (`@ampun/client`)
+## 7. Client architecture (`@numerouno/client`)
 
 | Concern | Design |
 |---|---|
