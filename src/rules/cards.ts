@@ -25,9 +25,13 @@ type TypeDef = {
   readonly skip?: number;
   /** Flips direction; with 2 players a non-draw reverse acts as a skip. */
   readonly reverse?: true;
+  /** All Wild: a chosen opponent draws this many and keeps their turn (EC-18). */
+  readonly targetDraw?: number;
+  /** All Wild: swap hands with a chosen opponent, before the win check (AC-10). */
+  readonly swap?: true;
 };
 
-type Fx = Pick<TypeDef, 'draw' | 'skip' | 'reverse'>;
+type Fx = Pick<TypeDef, 'draw' | 'skip' | 'reverse' | 'targetDraw' | 'swap'>;
 
 const num = (count: number): TypeDef => ({ colored: true, kind: 'number', count });
 const act = (count: number, fx: Fx = {}): TypeDef => ({ colored: true, kind: 'action', count, ...fx });
@@ -48,7 +52,7 @@ export const CARD_TYPES = {
   wildDiscardAll: wild(8), wildRevDraw8: wild(4, { draw: 8, reverse: true }), wildFinalAttack: wild(2), wildSuddenDeath: wild(2),
   // All Wild counts are [GH] (Mattel HHL33 prints none) — Open Q1, correct via cardCounts.
   awWild: aw(54), awReverse: aw(14, { reverse: true }), awSkip: aw(14, { skip: 1 }), awSkipTwo: aw(6, { skip: 2 }),
-  awDraw2: aw(10, { draw: 2 }), awDraw4: aw(6, { draw: 4 }), awTargetDraw2: aw(4), awSwap: aw(4),
+  awDraw2: aw(10, { draw: 2 }), awDraw4: aw(6, { draw: 4 }), awTargetDraw2: aw(4, { targetDraw: 2 }), awSwap: aw(4, { swap: true }),
 } as const satisfies Record<string, TypeDef>;
 
 /** A card type id from the catalog. */

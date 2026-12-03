@@ -44,7 +44,7 @@ export type GameState = {
 };
 
 /**
- * Player intents. Wild cards in colored modes need `color`; a 7 (swap on) needs `target`;
+ * Player intents. Wild cards in colored modes need `color`; a 7 (swap on) and All Wild Targeted Draw / Forced Swap need `target`;
  * Discard All with `discardAllTop: 'choose'` names the discarded card that ends on `top`.
  */
 export type Action =
@@ -121,7 +121,10 @@ function turnActions(state: GameState, player: number): Action[] {
 
 function playsFor(state: GameState, player: number, id: CardId): Action[] {
   const card = state.cards[id]!;
-  if (state.config.mode === 'allWild') return [{ type: 'play', player, card: id }];
+  if (state.config.mode === 'allWild') {
+    const def = CARD_TYPES[card.type] as { targetDraw?: number; swap?: true }, base: Action = { type: 'play', player, card: id };
+    return def.targetDraw || def.swap ? targets(state, player, base) : [base];
+  }
   const top = state.cards[state.discardPile.at(-1)!]!;
   if (card.color === null) {
     // Normal's Wild Draw 4: only without a card of the active color (GDD §3.1).
@@ -142,10 +145,14 @@ function choices(state: GameState, player: number, id: CardId): Action[] {
   return tops.flatMap(top => {
     const a = top === undefined ? base : { ...base, top };
     if (!config.sevenZeroEnabled || state.cards[top ?? id]!.type !== 'n7') return [a];
-    const targets = state.players.flatMap((p, i) => (i === player || p.eliminated ? [] : [{ ...a, target: i }]));
-    return config.sevenSwapMandatory ? targets : [a, ...targets];
+    const t = targets(state, player, a);
+    return config.sevenSwapMandatory ? t : [a, ...t];
   });
 }
+
+/** `a` once per surviving opponent, as its `target`. */
+const targets = (state: GameState, player: number, a: Action): Action[] =>
+  state.players.flatMap((p, i) => (i === player || p.eliminated ? [] : [{ ...a, target: i }]));
 
 /** Legal replies onto a pending draw (GDD §3.3). Color is ignored; Roulette has no `draw`, so it never stacks. */
 function stackPlaysFor(state: GameState, player: number, id: CardId): Action[] {
@@ -211,12 +218,19 @@ function play(s: Draft, a: Extract<Action, { type: 'play' }>, events: GameEvent[
     if (rest.length) events.push({ type: 'CardsDiscarded', player: a.player, cards: rest });
   }
   s.discardPile.push(fx);
+  const card = s.cards[fx]!, def = CARD_TYPES[card.type] as { draw?: number; skip?: number; reverse?: true; targetDraw?: number; swap?: true };
+  // AC-10: Forced Swap resolves before the win check, so a last-card swap hands the win to the target.
+  if (def.swap) swapHands(s, a.player, a.target!, events);
   if (me.hand.length === 1 && !me.called && s.config.callPenalty > 0) s.catchWindow = { offender: a.player };
-  const card = s.cards[fx]!, def = CARD_TYPES[card.type] as { draw?: number; skip?: number; reverse?: true };
-  if (me.hand.length === 0) { // EC-8: the winning card's effect never executes
-    s.phase = 'roundOver'; s.winner = a.player; s.pendingDraw = null;
-    events.push({ type: 'RoundEnded', winner: a.player });
+  const winner = s.players.findIndex(p => !p.eliminated && p.hand.length === 0);
+  if (winner >= 0) { // EC-8: the winning card's effect never executes
+    s.phase = 'roundOver'; s.winner = winner; s.pendingDraw = null;
+    events.push({ type: 'RoundEnded', winner });
     return;
+  }
+  if (def.targetDraw) { // EC-18: the target draws but turn order is unchanged
+    if (drawInto(s, a.target!, def.targetDraw, events) && s.phase !== 'playing') return;
+    return endTurn(s, 1, events);
   }
   if (def.reverse) s.direction = s.direction === 1 ? -1 : 1;
   const twoLeft = s.players.filter(p => !p.eliminated).length === 2;
