@@ -11,7 +11,8 @@ export type CardId = number;
 /** One physical card. */
 export type Card = { readonly id: CardId; readonly type: CardType; readonly color: Color | null };
 
-type TypeDef = {
+/** Static definition of a card type: deck family, default count and effect data. */
+export type TypeDef = {
   /** Colored: `count` is per color. Wild: `count` is the total. */
   readonly colored: boolean;
   readonly kind: 'number' | 'action' | 'wild';
@@ -29,9 +30,17 @@ type TypeDef = {
   readonly targetDraw?: number;
   /** All Wild: swap hands with a chosen opponent, before the win check (AC-10). */
   readonly swap?: true;
+  /** Expansion 10: the player takes another turn (void on a winning play, EC-17). */
+  readonly again?: true;
+  /** Wild Discard All: name a color, discard every card of it from your hand. */
+  readonly discardColor?: true;
+  /** Wild Final Attack: next draws 1 per Action/Wild left in your hand; at `min`+ they draw `mercyLimit` and others draw `others` (EC-15). */
+  readonly finalAttack?: { readonly min: number; readonly others: number };
+  /** Wild Sudden Death: every survivor draws up to `mercyLimit - 1`; never eliminates (EC-16). */
+  readonly fillTo?: true;
 };
 
-type Fx = Pick<TypeDef, 'draw' | 'skip' | 'reverse' | 'targetDraw' | 'swap'>;
+type Fx = Pick<TypeDef, 'draw' | 'skip' | 'reverse' | 'targetDraw' | 'swap' | 'again' | 'discardColor' | 'finalAttack' | 'fillTo'>;
 
 const num = (count: number): TypeDef => ({ colored: true, kind: 'number', count });
 const act = (count: number, fx: Fx = {}): TypeDef => ({ colored: true, kind: 'action', count, ...fx });
@@ -43,13 +52,14 @@ const aw = (count: number, fx: Fx = {}): TypeDef => ({ colored: false, kind: 'wi
 /** Every card type the engine knows, in canonical deck order. */
 export const CARD_TYPES = {
   n0: num(2), n1: num(2), n2: num(2), n3: num(2), n4: num(2),
-  n5: num(2), n6: num(2), n7: num(2), n8: num(2), n9: num(2), n10: num(2),
+  n5: num(2), n6: num(2), n7: num(2), n8: num(2), n9: num(2), n10: { ...num(2), again: true },
   skip: act(3, { skip: 1 }), reverse: act(3, { reverse: true }), draw2: act(3, { draw: 2 }), draw4: act(2, { draw: 4 }),
   skipAll: act(2), discardAll: act(3),
   wild: wild(4), wildDraw4: wild(4, { draw: 4 }),
   wildRevDraw4: wild(8, { draw: 4, reverse: true }), wildDraw6: wild(4, { draw: 6 }), wildDraw10: wild(4, { draw: 10 }),
   wildRoulette: wild(8),
-  wildDiscardAll: wild(8), wildRevDraw8: wild(4, { draw: 8, reverse: true }), wildFinalAttack: wild(2), wildSuddenDeath: wild(2),
+  wildDiscardAll: wild(8, { discardColor: true }), wildRevDraw8: wild(4, { draw: 8, reverse: true }),
+  wildFinalAttack: wild(2, { finalAttack: { min: 7, others: 5 } }), wildSuddenDeath: wild(2, { fillTo: true }),
   // All Wild counts are [GH] (Mattel HHL33 prints none) — Open Q1, correct via cardCounts.
   awWild: aw(54), awReverse: aw(14, { reverse: true }), awSkip: aw(14, { skip: 1 }), awSkipTwo: aw(6, { skip: 2 }),
   awDraw2: aw(10, { draw: 2 }), awDraw4: aw(6, { draw: 4 }), awTargetDraw2: aw(4, { targetDraw: 2 }), awSwap: aw(4, { swap: true }),

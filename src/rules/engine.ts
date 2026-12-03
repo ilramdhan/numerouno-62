@@ -1,5 +1,5 @@
 // M1-E2-S03 core reducer (ADR-003): startRound + applyAction fold, legalActions is the one truth.
-import { CARD_TYPES, buildDeck, type Card, type CardId, type Color, COLORS } from './cards';
+import { CARD_TYPES, buildDeck, type Card, type CardId, type Color, type TypeDef, COLORS } from './cards';
 import type { RoomConfig } from './config';
 import { seedRng, shuffle, type RngState } from './rng';
 
@@ -45,10 +45,11 @@ export type GameState = {
 
 /**
  * Player intents. Wild cards in colored modes need `color`; a 7 (swap on) and All Wild Targeted Draw / Forced Swap need `target`;
- * Discard All with `discardAllTop: 'choose'` names the discarded card that ends on `top`.
+ * Discard All with `discardAllTop: 'choose'` names the discarded card that ends on `top`;
+ * Wild Discard All names the color to `discard`.
  */
 export type Action =
-  | { readonly type: 'play'; readonly player: number; readonly card: CardId; readonly color?: Color; readonly top?: CardId; readonly target?: number }
+  | { readonly type: 'play'; readonly player: number; readonly card: CardId; readonly color?: Color; readonly top?: CardId; readonly target?: number; readonly discard?: Color }
   | { readonly type: 'draw'; readonly player: number }
   | { readonly type: 'pass'; readonly player: number }
   /** Off-turn legal: announce MERCY at ≤ 2 cards. */
@@ -129,7 +130,8 @@ function playsFor(state: GameState, player: number, id: CardId): Action[] {
   if (card.color === null) {
     // Normal's Wild Draw 4: only without a card of the active color (GDD §3.1).
     if (card.type === 'wildDraw4' && state.players[player]!.hand.some(h => state.cards[h]!.color === state.activeColor)) return [];
-    return COLORS.map(color => ({ type: 'play', player, card: id, color }));
+    const plays: Action[] = COLORS.map(color => ({ type: 'play', player, card: id, color }));
+    return CARD_TYPES[card.type].discardColor ? COLORS.flatMap(discard => plays.map(a => ({ ...a, discard }))) : plays;
   }
   if (card.color !== state.activeColor && card.type !== top.type) return [];
   return choices(state, player, id);
@@ -165,7 +167,7 @@ function stackPlaysFor(state: GameState, player: number, id: CardId): Action[] {
 }
 
 const sameAction =(a: Action, b: Action) =>
-  a.type === b.type && a.player === b.player && (a.type !== 'play' || (b.type === 'play' && a.card === b.card && a.color === b.color && a.top === b.top && a.target === b.target));
+  a.type === b.type && a.player === b.player && (a.type !== 'play' || (b.type === 'play' && a.card === b.card && a.color === b.color && a.top === b.top && a.target === b.target && a.discard === b.discard));
 
 /** Applies one action; throws on any action not in `legalActions`. Never mutates `state`. */
 export function applyAction(state: GameState, action: Action): Result {
@@ -217,8 +219,14 @@ function play(s: Draft, a: Extract<Action, { type: 'play' }>, events: GameEvent[
     s.discardPile.push(...[a.card, ...rest].filter(c => c !== fx));
     if (rest.length) events.push({ type: 'CardsDiscarded', player: a.player, cards: rest });
   }
+  if (a.discard) {
+    const gone = me.hand.filter(h => s.cards[h]!.color === a.discard);
+    me.hand = me.hand.filter(h => !gone.includes(h));
+    s.discardPile.push(...gone);
+    if (gone.length) events.push({ type: 'CardsDiscarded', player: a.player, cards: gone });
+  }
   s.discardPile.push(fx);
-  const card = s.cards[fx]!, def = CARD_TYPES[card.type] as { draw?: number; skip?: number; reverse?: true; targetDraw?: number; swap?: true };
+  const card = s.cards[fx]!, def: TypeDef = CARD_TYPES[card.type];
   // AC-10: Forced Swap resolves before the win check, so a last-card swap hands the win to the target.
   if (def.swap) swapHands(s, a.player, a.target!, events);
   if (me.hand.length === 1 && !me.called && s.config.callPenalty > 0) s.catchWindow = { offender: a.player };
@@ -246,7 +254,15 @@ function play(s: Draft, a: Extract<Action, { type: 'play' }>, events: GameEvent[
     if (drawInto(s, victim, def.draw, events)) return s.phase === 'playing' ? endTurn(s, 1, events) : undefined;
     return endTurn(s, self ? 1 : 2, events);
   }
-  if (card.type === 'skipAll') return endTurn(s, 0, events);
+  if (card.type === 'skipAll' || def.again) return endTurn(s, 0, events);
+  if (def.finalAttack) return finalAttack(s, def.finalAttack, events);
+  if (def.fillTo) {
+    for (const [i, p] of s.players.entries()) {
+      const n = s.config.mercyLimit - 1 - p.hand.length;
+      if (!p.eliminated && n > 0) drawInto(s, i, n, events);
+    }
+    return endTurn(s, 1, events);
+  }
   if (card.type === 'wildRoulette') {
     // Next player draws until the chosen color shows; wilds (color null) never match (EC-6, AC-7).
     const victim = seatAfter(s, s.current, 1), color = s.activeColor;
@@ -256,6 +272,17 @@ function play(s: Draft, a: Extract<Action, { type: 'play' }>, events: GameEvent[
   if (s.config.sevenZeroEnabled && card.type === 'n7' && a.target !== undefined) swapHands(s, a.player, a.target, events);
   if (s.config.sevenZeroEnabled && card.type === 'n0') rotateHands(s, events);
   endTurn(s, 1 + (def.skip ?? (def.reverse && twoLeft ? 1 : 0)), events);
+}
+
+/** Wild Final Attack (EC-15): counts Action/Wild cards left in the attacker's hand. */
+function finalAttack(s: Draft, fa: NonNullable<TypeDef['finalAttack']>, events: GameEvent[]) {
+  const n = s.players[s.current]!.hand.filter(h => CARD_TYPES[s.cards[h]!.type].kind !== 'number').length;
+  const victim = seatAfter(s, s.current, 1);
+  const out = drawInto(s, victim, n >= fa.min ? s.config.mercyLimit : n, events);
+  if (n >= fa.min) for (const [i, p] of s.players.entries()) {
+    if (s.phase === 'playing' && i !== s.current && i !== victim && !p.eliminated) drawInto(s, i, fa.others, events);
+  }
+  if (s.phase === 'playing') endTurn(s, out ? 1 : 2, events);
 }
 
 function drawTurn(s: Draft, events: GameEvent[]) {
