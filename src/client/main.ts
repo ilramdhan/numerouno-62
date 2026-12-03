@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import config from '../../data/config.json';
 import { FIELD, STEP, makeRng, newState, update, type State, type Tuning } from './game/rules';
 import { audioContext, clock, install, manual, params, seedFrom } from './hook';
+import { createOfflineClient, type OfflineClient } from './offline/client';
 
 // ---- Values: data/config.json holds every tuning value ----------------------------------
 const tuning: Tuning = { speed: config.speed.value };
@@ -139,12 +140,14 @@ function tick(): void {
 // for 100 ms on a visible page; a hidden tab stays paused.
 function fallback(): void { if (document.visibilityState === 'visible' && clock.now() - last > 0.1) tick(); }
 
+let offline: OfflineClient | undefined;
 install({
   get scene() { return scene; },
   get state() { return state; },
   press(code) { hit.add(code); },
   hold(code, on) { if (on) down.add(code); else down.delete(code); },
   step(n = 1, draw = true) { for (let i = 0; i < n; i++) step(); if (draw) scenes[scene].draw(); },
+  get offline() { return (offline ??= createOfflineClient()); }, // spawned on first use, not at boot
 });
 
 reset();

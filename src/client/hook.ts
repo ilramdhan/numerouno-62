@@ -4,6 +4,7 @@
 //
 //   window.game         scene, state, press(code), hold(code, on), step(n, draw); with the
 //                       core loop marked (loop()), events too
+//   window.game.offline the offline host (M1-E3-S04) in its Web Worker: offline.start(config, seats, first), offline.intent(action)
 //   window.GAME_CLOCK   a clock a check may inject before the game starts
 //   window.GAME_AUDIO   an AudioContext a check may inject
 //   ?manual=1           the loop does not run; only step() moves the game
@@ -13,6 +14,8 @@
 // Players never see any of it. window.game is set once the game can be driven; a library that
 // starts after the page loads (Phaser, PixiJS) sets it then, and until then window.game is the
 // canvas (an element's id is a window property), so a check waits for window.game.step.
+
+import type { OfflineClient } from './offline/client';
 
 /** The hook the checks call, as window.game. */
 export interface GameHook {
@@ -26,6 +29,8 @@ export interface GameHook {
   step(n?: number, draw?: boolean): void;
   /** The core loop's log: the loop() steps (act, result, reward). A check empties it after each step. */
   readonly events?: unknown[];
+  /** The offline host in its Web Worker (M1-E3-S04). Debug-only until the table UI drives it (M1-E4-S04). */
+  readonly offline?: OfflineClient;
 }
 
 /** A clock in seconds. */
