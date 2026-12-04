@@ -1,5 +1,7 @@
 """Arena textures (BRIEF 4.3): env/warung_atlas.png, env/felt_warung.png, env/blob_shadow.png.
-Run: .venv/bin/python -I scripts/env_textures.py   (re-runnable, deterministic)"""
+Run: .venv/bin/python -I scripts/env_textures.py   (re-runnable, deterministic)
+ENV_ARENA=pasarmalam|rooftop|posronda writes <arena>_atlas.png + felt_<arena>.png to assets/m4/arenas/<arena>/
+(palette cells from env_common.PALETTE, painted regions by env_arena_<id>.paint, felt by env_arena_<id>.felt)."""
 import sys, math
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -274,7 +276,8 @@ def make_kopi_sign():
     return im
 
 
-def build_atlas():
+def palette_atlas():
+    """Atlas with the palette cells painted (flat colour, lighter top, darker bottom)."""
     atlas = Image.new("RGBA", (ATLAS, ATLAS), rgb(PALETTE["cream_shadow"]) + (255,))
     cw, ch = PAL_CELL
     for i, name in enumerate(PAL_NAMES):
@@ -283,6 +286,11 @@ def build_atlas():
         g = np.linspace(1.07, 0.90, ch)[:, None, None]          # lighter top, darker bottom
         cell = np.clip(np.broadcast_to(c, (ch, cw, 3)) * g, 0, 255).astype(np.uint8)
         atlas.paste(Image.fromarray(cell).convert("RGBA"), (col * cw, row * ch))
+    return atlas
+
+
+def build_atlas():
+    atlas = palette_atlas()
     paste(atlas, "menu", make_menu())
     paste(atlas, "crate_label", make_label("crate_label", PALETTE["crate"], [("TEH OYEN", "bungee", 30), ("CAP KUCING", "baloo800", 24)], PALETTE["ink_soft"], cat=True))
     paste(atlas, "bakso_sign", make_label("bakso_sign", PALETTE["cream"], [("BAKSO URAT", "bungee", 34)], PALETTE["cart_blue_dark"]))
@@ -297,9 +305,10 @@ def build_atlas():
 
 
 # ------------------------------------------------------------------ felt (woven pandan mat)
-def build_felt():
-    N, cell = 1024, 32
-    base = np.array(rgb("#DDCBA3"), np.float32)
+def weave_felt(base_hex="#DDCBA3", cell=32, tint=(2.0, 0.5, -2.5), seed=0):
+    """Woven-mat tabletop, tileable, float (1024, 1024, 3) in 0..255. Defaults = the warung pandan mat."""
+    N = 1024
+    base = np.array(rgb(base_hex), np.float32)
     yy, xx = np.mgrid[0:N, 0:N]
     cx, cy = (xx // cell), (yy // cell)
     horiz = ((cx + cy) % 2 == 0)
@@ -310,12 +319,19 @@ def build_felt():
     v -= 0.030 * (np.minimum(across, 1 - across) < 0.045)  # seam between strips
     strip_id = np.where(horiz, cy, cx) * 7 + horiz * 3
     v += 0.012 * (np.sin(strip_id * 12.9898) * 43758.5453 % 1 - 0.5)   # strip-to-strip tone
-    v += 0.020 * periodic_noise(N, 60, 11) + 0.008 * periodic_noise(N, 2, 12)
-    tint = periodic_noise(N, 90, 13)[..., None] * np.array([2.0, 0.5, -2.5])
-    out = base * (1 + v[..., None]) + tint
-    Image.fromarray(np.clip(out, 0, 255).astype(np.uint8)).save(ENV / "felt_warung.png", optimize=True)
+    v += 0.020 * periodic_noise(N, 60, 11 + seed) + 0.008 * periodic_noise(N, 2, 12 + seed)
+    tint = periodic_noise(N, 90, 13 + seed)[..., None] * np.array(tint)
+    return base * (1 + v[..., None]) + tint
+
+
+def save_felt(out, path):
+    Image.fromarray(np.clip(out, 0, 255).astype(np.uint8)).save(path, optimize=True)
     lum = out @ np.array([.2126, .7152, .0722]) / 255
     return float(lum.std()), float(lum.max() - lum.min())
+
+
+def build_felt():
+    return save_felt(weave_felt(), ENV / "felt_warung.png")
 
 
 def build_blob():
@@ -329,7 +345,20 @@ def build_blob():
     Image.fromarray(out, "RGBA").save(ENV / "blob_shadow.png", optimize=True)
 
 
-if __name__ == "__main__":
+def build_arena():
+    """A2-A4: palette cells + the arena module's painted regions and felt."""
+    T = sys.modules[__name__]
+    OUT.mkdir(parents=True, exist_ok=True); SRC.mkdir(exist_ok=True)
+    atlas = palette_atlas()
+    A.paint(atlas, T)
+    atlas.save(ATLAS_PNG, optimize=True)
+    sd, rngv = save_felt(np.asarray(A.felt(T), np.float32), FELT_PNG)
+    print(f"{ARENA}: atlas {ATLAS}^2 ({len(PAL_NAMES)} palette cells, {len(REGIONS)} regions), felt luminance sd {sd:.4f} range {rngv:.3f} written to {OUT}")
+
+
+if __name__ == "__main__" and A is not None:
+    build_arena()
+elif __name__ == "__main__":
     build_atlas()
     sd, rngv = build_felt()
     build_blob()

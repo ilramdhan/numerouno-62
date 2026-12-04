@@ -1201,3 +1201,670 @@ Previews are Blender renders of the same generator code with a stand-in hemisphe
 ## UI modes+legends (fix round)
 Viewed at full size: expansion, nomercy_1, nomercy_2 legends, expansion tile, santuy/ampun/tumpuk/gugur/gaskeun stickers. No clipped text. nomercy_1/2 are 0.45-0.56 MB.
 <!-- ui-modes:qa2:end -->
+
+<!-- ArenasA2A4:start -->
+## Arenas A2-A4 (M4-E1-S00, `scripts/env_qa_arenas.py`)
+
+Result: **73 PASS / 0 FAIL**. Checked on the shipped files in `assets/m4/arenas/<arena>/` (glbs decoded with `scripts/qa_glb_decode.cjs`, KTX2 headers, PNG twins). GPU figures are block maths (UASTC -> BC7 / ASTC 4x4, 8 bpp, every mip), not device measurements; draw calls are primitive counts plus the shared table, stools and blob shadows. `assets/m4/manifest.json`: 25 files, 16 with a budget, 0 budget failures.
+
+| Arena | Triangles | Budget | Draw calls (est.) | Budget | GPU textures | Budget |
+|---|---:|---:|---:|---:|---:|---:|
+| Pasar Malam (`pasarmalam`) | 21,830 | 35,000 | 8 | 25 | 4.00 MB | 10 MB |
+| Rooftop Jakarta (`rooftop`) | 12,350 | 20,000 | 8 | 18 | 4.00 MB | 9 MB |
+| Pos Ronda (`posronda`) | 12,823 | 22,000 | 9 | 18 | 4.00 MB | 8 MB |
+
+| Arena | Check | Value | Limit | Result |
+|---|---|---|---|---|
+| pasarmalam | triangles (arena + animated glbs) | 21,830 | <= 35,000 | **PASS** |
+| pasarmalam | `pasarmalam.glb` meshes (opaque / cutout / emissive) | 3 | <= 3 | **PASS** |
+| pasarmalam | estimated draw calls (arena prims + animated prims + table 2 + stools 1 + blobs 1) | 4 + 4 = 8 | <= 25 | **PASS** |
+| pasarmalam | `pasarmalam_atlas.ktx2` 1024x1024, UASTC, 11 mips, sRGB | 1.33 MB GPU | UASTC, full mips, sRGB, <= 2048^2, = PNG size | **PASS** |
+| pasarmalam | `pasarmalam_lightmap.ktx2` 1024x1024, UASTC, 11 mips, sRGB | 1.33 MB GPU | UASTC, full mips, sRGB, <= 2048^2, = PNG size | **PASS** |
+| pasarmalam | `felt_pasarmalam.ktx2` 1024x1024, UASTC, 11 mips, sRGB | 1.33 MB GPU | UASTC, full mips, sRGB, <= 2048^2, = PNG size | **PASS** |
+| pasarmalam | GPU texture bytes (3 KTX2, 8 bpp, all mips) | 4.00 MB | <= 10 MB | **PASS** |
+| pasarmalam | `pasarmalam.glb` glTF-Validator errors | 0 | 0 | **PASS** |
+| pasarmalam | `pasarmalam.glb` external URIs resolve (pasarmalam_atlas.ktx2) | missing: none | none | **PASS** |
+| pasarmalam | `ferris_wheel.glb` glTF-Validator errors | 0 | 0 | **PASS** |
+| pasarmalam | `ferris_wheel.glb` external URIs resolve (pasarmalam_atlas.ktx2) | missing: none | none | **PASS** |
+| pasarmalam | `pasarmalam.glb` materials follow the A1 contract (pasarmalam_bulbs, pasarmalam_cutout, pasarmalam_opaque) | ok | unlit + extras{lightMap, lightMapTexCoord 1, srgb, vertexAO}; bulbs emissive | **PASS** |
+| pasarmalam | lightmapped primitives carry TEXCOORD_1 (UV2) and COLOR_0 (vertex AO) | yes | all | **PASS** |
+| pasarmalam | vertices above y = 0.03 inside the 1.6x table ellipse (shipped glbs, world space) | 0 | 0 | **PASS** |
+| pasarmalam | UV2 finite and inside 0..1 | yes | yes | **PASS** |
+| pasarmalam | lightmap: darkest texel under any UV2 vertex / in the whole map (linear luminance; floor 0.18) | 0.181 / 0.181 | >= 0.16 | **PASS** |
+| pasarmalam | table pool: lightmap over the table centre (warung 0.931), sd | 0.911, sd 0.008 | 0.85..0.97, sd <= 0.03 | **PASS** |
+| pasarmalam | table UV2 + positions of this bake identical to the shared `env/table_base.glb` | identical | identical | **PASS** |
+| pasarmalam | `felt_pasarmalam.png` 1024x1024: luminance sd; step across the wrap vs largest interior row/column step | sd 0.0065; wrap 0.0032 vs 0.0040 | sd <= 0.015; wrap <= 1.5x interior | **PASS** |
+| pasarmalam | `ferris_wheel.glb` node `ferris_wheel`: pivot (0.2, 0.05, -9.4), mesh on its child, alpha BLEND | pivot error 0.00000 m | named empty at the pivot, no rotation/scale | **PASS** |
+| pasarmalam | preview `assets/m4/preview/pasarmalam_landscape.png` (real card meshes + card_atlas_4k.png) | (1600, 900) | (1600, 900) | **PASS** |
+| pasarmalam | preview `assets/m4/preview/pasarmalam_portrait.png` (real card meshes + card_atlas_4k.png) | (900, 1600) | (900, 1600) | **PASS** |
+| rooftop | triangles (arena + animated glbs) | 12,350 | <= 20,000 | **PASS** |
+| rooftop | `rooftop.glb` meshes (opaque / cutout / emissive) | 2 | <= 3 | **PASS** |
+| rooftop | estimated draw calls (arena prims + animated prims + table 2 + stools 1 + blobs 1) | 4 + 4 = 8 | <= 18 | **PASS** |
+| rooftop | `rooftop_atlas.ktx2` 1024x1024, UASTC, 11 mips, sRGB | 1.33 MB GPU | UASTC, full mips, sRGB, <= 2048^2, = PNG size | **PASS** |
+| rooftop | `rooftop_lightmap.ktx2` 1024x1024, UASTC, 11 mips, sRGB | 1.33 MB GPU | UASTC, full mips, sRGB, <= 2048^2, = PNG size | **PASS** |
+| rooftop | `felt_rooftop.ktx2` 1024x1024, UASTC, 11 mips, sRGB | 1.33 MB GPU | UASTC, full mips, sRGB, <= 2048^2, = PNG size | **PASS** |
+| rooftop | GPU texture bytes (3 KTX2, 8 bpp, all mips) | 4.00 MB | <= 9 MB | **PASS** |
+| rooftop | `rooftop.glb` glTF-Validator errors | 0 | 0 | **PASS** |
+| rooftop | `rooftop.glb` external URIs resolve (rooftop_atlas.ktx2) | missing: none | none | **PASS** |
+| rooftop | `kites.glb` glTF-Validator errors | 0 | 0 | **PASS** |
+| rooftop | `kites.glb` external URIs resolve (rooftop_atlas.ktx2) | missing: none | none | **PASS** |
+| rooftop | `rooftop.glb` materials follow the A1 contract (rooftop_cutout, rooftop_opaque) | ok | unlit + extras{lightMap, lightMapTexCoord 1, srgb, vertexAO}; bulbs emissive | **PASS** |
+| rooftop | lightmapped primitives carry TEXCOORD_1 (UV2) and COLOR_0 (vertex AO) | yes | all | **PASS** |
+| rooftop | vertices above y = 0.03 inside the 1.6x table ellipse (shipped glbs, world space) | 0 | 0 | **PASS** |
+| rooftop | UV2 finite and inside 0..1 | yes | yes | **PASS** |
+| rooftop | lightmap: darkest texel under any UV2 vertex / in the whole map (linear luminance; floor 0.20) | 0.202 / 0.202 | >= 0.18 | **PASS** |
+| rooftop | table pool: lightmap over the table centre (warung 0.931), sd | 0.936, sd 0.003 | 0.85..0.97, sd <= 0.03 | **PASS** |
+| rooftop | table UV2 + positions of this bake identical to the shared `env/table_base.glb` | identical | identical | **PASS** |
+| rooftop | `felt_rooftop.png` 1024x1024: luminance sd; step across the wrap vs largest interior row/column step | sd 0.0089; wrap 0.0032 vs 0.0090 | sd <= 0.015; wrap <= 1.5x interior | **PASS** |
+| rooftop | `kites.glb` node `kite_0`: pivot (0.95, 1, -7.9), mesh on its child, alpha MASK | pivot error 0.00000 m | named empty at the pivot, no rotation/scale | **PASS** |
+| rooftop | `kites.glb` node `kite_1`: pivot (3.25, 0.96, -8.05), mesh on its child, alpha MASK | pivot error 0.00000 m | named empty at the pivot, no rotation/scale | **PASS** |
+| rooftop | preview `assets/m4/preview/rooftop_landscape.png` (real card meshes + card_atlas_4k.png) | (1600, 900) | (1600, 900) | **PASS** |
+| rooftop | preview `assets/m4/preview/rooftop_portrait.png` (real card meshes + card_atlas_4k.png) | (900, 1600) | (900, 1600) | **PASS** |
+| posronda | triangles (arena + animated glbs) | 12,823 | <= 22,000 | **PASS** |
+| posronda | `posronda.glb` meshes (opaque / cutout / emissive) | 3 | <= 3 | **PASS** |
+| posronda | estimated draw calls (arena prims + animated prims + table 2 + stools 1 + blobs 1) | 5 + 4 = 9 | <= 18 | **PASS** |
+| posronda | `posronda_atlas.ktx2` 1024x1024, UASTC, 11 mips, sRGB | 1.33 MB GPU | UASTC, full mips, sRGB, <= 2048^2, = PNG size | **PASS** |
+| posronda | `posronda_lightmap.ktx2` 1024x1024, UASTC, 11 mips, sRGB | 1.33 MB GPU | UASTC, full mips, sRGB, <= 2048^2, = PNG size | **PASS** |
+| posronda | `felt_posronda.ktx2` 1024x1024, UASTC, 11 mips, sRGB | 1.33 MB GPU | UASTC, full mips, sRGB, <= 2048^2, = PNG size | **PASS** |
+| posronda | GPU texture bytes (3 KTX2, 8 bpp, all mips) | 4.00 MB | <= 8 MB | **PASS** |
+| posronda | `posronda.glb` glTF-Validator errors | 0 | 0 | **PASS** |
+| posronda | `posronda.glb` external URIs resolve (posronda_atlas.ktx2) | missing: none | none | **PASS** |
+| posronda | `kentongan.glb` glTF-Validator errors | 0 | 0 | **PASS** |
+| posronda | `kentongan.glb` external URIs resolve (posronda_atlas.ktx2) | missing: none | none | **PASS** |
+| posronda | `coil_smoke.glb` glTF-Validator errors | 0 | 0 | **PASS** |
+| posronda | `coil_smoke.glb` external URIs resolve (posronda_atlas.ktx2) | missing: none | none | **PASS** |
+| posronda | `posronda.glb` materials follow the A1 contract (posronda_bulbs, posronda_cutout, posronda_opaque) | ok | unlit + extras{lightMap, lightMapTexCoord 1, srgb, vertexAO}; bulbs emissive | **PASS** |
+| posronda | lightmapped primitives carry TEXCOORD_1 (UV2) and COLOR_0 (vertex AO) | yes | all | **PASS** |
+| posronda | vertices above y = 0.03 inside the 1.6x table ellipse (shipped glbs, world space) | 0 | 0 | **PASS** |
+| posronda | UV2 finite and inside 0..1 | yes | yes | **PASS** |
+| posronda | lightmap: darkest texel under any UV2 vertex / in the whole map (linear luminance; floor 0.15) | 0.150 / 0.150 | >= 0.13 | **PASS** |
+| posronda | table pool: lightmap over the table centre (warung 0.931), sd | 0.914, sd 0.002 | 0.85..0.97, sd <= 0.03 | **PASS** |
+| posronda | table UV2 + positions of this bake identical to the shared `env/table_base.glb` | identical | identical | **PASS** |
+| posronda | `felt_posronda.png` 1024x1024: luminance sd; step across the wrap vs largest interior row/column step | sd 0.0118; wrap 0.0182 vs 0.0179 | sd <= 0.015; wrap <= 1.5x interior | **PASS** |
+| posronda | `kentongan.glb` node `kentongan`: pivot (-1.5, 2.44, -3.34), mesh on its child, alpha OPAQUE | pivot error 0.00000 m | named empty at the pivot, no rotation/scale | **PASS** |
+| posronda | `coil_smoke.glb` node `coil_smoke`: pivot (1.619, 0.545, -3.688), mesh on its child, alpha BLEND | pivot error 0.00000 m | named empty at the pivot, no rotation/scale | **PASS** |
+| posronda | preview `assets/m4/preview/posronda_landscape.png` (real card meshes + card_atlas_4k.png) | (1600, 900) | (1600, 900) | **PASS** |
+| posronda | preview `assets/m4/preview/posronda_portrait.png` (real card meshes + card_atlas_4k.png) | (900, 1600) | (900, 1600) | **PASS** |
+| all | warung default run unchanged: `git status --porcelain assets/m1/env` after re-running the five warung steps with the parameterised scripts | clean | clean | **PASS** |
+| all | compare sheet `assets/m4/preview/arenas_compare.png` (A1-A4, same camera) | (3900, 1580) | present | **PASS** |
+| all | felt mean colours differ between the four arenas (pasarmalam #E6D4C0, rooftop #D2DCD1, posronda #D7D5BD, warung #DCCAA2) | min channel distance 14/255 | >= 6 | **PASS** |
+
+### Files
+
+| file | triangles | meshes | primitives | bytes | nodes |
+|---|---:|---:|---:|---:|---|
+| `arenas/pasarmalam/pasarmalam.glb` | 21,828 | 3 | 3 | 378,896 | pasarmalam_bulbs, pasarmalam_cutout, pasarmalam_opaque |
+| `arenas/pasarmalam/ferris_wheel.glb` | 2 | 1 | 1 | 2,944 | ferris_wheel_mesh, ferris_wheel |
+| `arenas/rooftop/rooftop.glb` | 12,318 | 2 | 2 | 254,848 | rooftop_cutout, rooftop_opaque |
+| `arenas/rooftop/kites.glb` | 32 | 2 | 2 | 4,888 | kite_0_mesh, kite_0, kite_1_mesh, kite_1 |
+| `arenas/posronda/posronda.glb` | 12,397 | 3 | 3 | 269,364 | posronda_bulbs, posronda_cutout, posronda_opaque |
+| `arenas/posronda/kentongan.glb` | 424 | 1 | 1 | 6,888 | kentongan_mesh, kentongan |
+| `arenas/posronda/coil_smoke.glb` | 2 | 1 | 1 | 2,992 | coil_smoke_mesh, coil_smoke |
+
+### gltf-transform inspect
+
+#### `arenas/pasarmalam/pasarmalam.glb`
+
+```
+OVERVIEW
+ ────────────────────────────────────────────
+┌────────────────────┬─────────────────────────────────────────────────────────────────────────────────────────┐
+│ key                │ value                                                                                   │
+├────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────┤
+│ version            │ 2.0                                                                                     │
+├────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────┤
+│ generator          │ glTF-Transform v4.5.1                                                                   │
+├────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────┤
+│ extensionsUsed     │ EXT_meshopt_compression, KHR_materials_unlit, KHR_mesh_quantization, KHR_texture_basisu │
+├────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────┤
+│ extensionsRequired │ EXT_meshopt_compression, KHR_mesh_quantization, KHR_texture_basisu                      │
+└────────────────────┴─────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+
+ SCENES
+ ────────────────────────────────────────────
+┌───┬───────┬──────────────────┬────────────────────────────┬──────────────────────────┬────────────────────┬───────────────────┬────────────────────────┐
+│ # │ name  │ rootName         │ bboxMin                    │ bboxMax                  │ renderVertexCount¹ │ uploadVertexCount │ uploadNaiveVertexCount │
+├───┼───────┼──────────────────┼────────────────────────────┼──────────────────────────┼────────────────────┼───────────────────┼────────────────────────┤
+│ 0 │ Scene │ pasarmalam_bulbs │ -38.4, -1.99707, -12.39842 │ 38.4, 10.99707, 11.99842 │ 65,484             │ 33,958            │ 33,958                 │
+└───┴───────┴──────────────────┴────────────────────────────┴──────────────────────────┴────────────────────┴───────────────────┴────────────────────────┘
+
+¹ Expected number of vertices processed by the vertex shader for one render
+  pass, without considering the vertex cache.
+
+² Expected number of vertices uploaded to GPU, assuming each Accessor
+  is uploaded only once. Actual number uploaded may be higher, 
+  dependent on the implementation and vertex buffer layout.
+
+³ Expected number of vertices uploaded to GPU, assuming each Primitive
+  is uploaded once, duplicating vertex attributes shared among Primitives.
+
+
+
+ MESHES
+ ────────────────────────────────────────────
+┌───┬───────────────────┬───────────┬────────────────┬──────────────┬──────────┬─────────┬──────────────────────────────────────────────────────────────────────────────────────────────┬───────────┬───────────┐
+│ # │ name              │ mode      │ meshPrimitives │ glPrimitives │ vertices │ indices │ attributes                                                                                   │ instances │ size¹     │
+├───┼───────────────────┼───────────┼────────────────┼──────────────┼──────────┼─────────┼──────────────────────────────────────────────────────────────────────────────────────────────┼───────────┼───────────┤
+│ 0 │ pasarmalam_bulbs  │ TRIANGLES │ 1              │ 4,048        │ 2,816    │ u16     │ COLOR_0:u8_norm, NORMAL:i8_norm, POSITION:i16_norm, TEXCOORD_0:u16_norm, TEXCOORD_1:u16_norm │ 1         │ 83.42 KB  │
+├───┼───────────────────┼───────────┼────────────────┼──────────────┼──────────┼─────────┼──────────────────────────────────────────────────────────────────────────────────────────────┼───────────┼───────────┤
+│ 1 │ pasarmalam_cutout │ TRIANGLES │ 1              │ 152          │ 304      │ u16     │ COLOR_0:u8_norm, NORMAL:i8_norm, POSITION:i16_norm, TEXCOORD_0:u16_norm, TEXCOORD_1:u16_norm │ 1         │ 7.3 KB    │
+├───┼───────────────────┼───────────┼────────────────┼──────────────┼──────────┼─────────┼──────────────────────────────────────────────────────────────────────────────────────────────┼───────────┼───────────┤
+│ 2 │ pasarmalam_opaque │ TRIANGLES │ 1              │ 17,628       │ 30,838   │ u16     │ COLOR_0:u8_norm, NORMAL:i8_norm, POSITION:i16_norm, TEXCOORD_0:u16_norm, TEXCOORD_1:u16_norm │ 1         │ 753.37 KB │
+└───┴───────────────────┴───────────┴────────────────┴──────────────┴──────────┴─────────┴──────────────────────────────────────────────────────────────────────────────────────────────┴───────────┴───────────┘
+
+⁴ size estimates GPU memory required by a mesh, in isolation. If accessors are
+  shared by other mesh primitives, but the meshes themselves are not reused, then
+  the sum of all mesh sizes will overestimate the asset's total size. See "dedup".
+
+
+
+ MATERIALS
+ ────────────────────────────────────────────
+┌───┬───────────────────┬───────────┬───────────────────────────────────┬───────────┬─────────────┐
+│ # │ name              │ instances │ textures                          │ alphaMode │ doubleSided │
+├───┼───────────────────┼───────────┼───────────────────────────────────┼───────────┼─────────────┤
+│ 0 │ pasarmalam_bulbs  │ 1         │ baseColorTexture, emissiveTexture │ OPAQUE    │ ✓           │
+├───┼───────────────────┼───────────┼───────────────────────────────────┼───────────┼─────────────┤
+│ 1 │ pasarmalam_cutout │ 1         │ baseColorTexture                  │ MASK      │ ✓           │
+├───┼───────────────────┼───────────┼───────────────────────────────────┼───────────┼─────────────┤
+│ 2 │ pasarmalam_opaque │ 1         │ baseColorTexture                  │ OPAQUE    │ ✓           │
+└───┴───────────────────┴───────────┴───────────────────────────────────┴───────────┴─────────────┘
+
+
+
+ TEXTURES
+ ────────────────────────────────────────────
+┌───┬──────────────────┬───────────────────────┬───────────────────────────────────┬───────────┬────────────┬─────────────┬────────────┬───────────┬──────────┐
+│ # │ name             │ uri
+```
+
+#### `arenas/pasarmalam/ferris_wheel.glb`
+
+```
+OVERVIEW
+ ────────────────────────────────────────────
+┌────────────────────┬─────────────────────────────────────────────────────────────────────────────────────────┐
+│ key                │ value                                                                                   │
+├────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────┤
+│ version            │ 2.0                                                                                     │
+├────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────┤
+│ generator          │ glTF-Transform v4.5.1                                                                   │
+├────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────┤
+│ extensionsUsed     │ EXT_meshopt_compression, KHR_materials_unlit, KHR_mesh_quantization, KHR_texture_basisu │
+├────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────┤
+│ extensionsRequired │ EXT_meshopt_compression, KHR_mesh_quantization, KHR_texture_basisu                      │
+└────────────────────┴─────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+
+ SCENES
+ ────────────────────────────────────────────
+┌───┬───────┬──────────────┬───────────────────┬─────────────────┬────────────────────┬───────────────────┬────────────────────────┐
+│ # │ name  │ rootName     │ bboxMin           │ bboxMax         │ renderVertexCount¹ │ uploadVertexCount │ uploadNaiveVertexCount │
+├───┼───────┼──────────────┼───────────────────┼─────────────────┼────────────────────┼───────────────────┼────────────────────────┤
+│ 0 │ Scene │ ferris_wheel │ -1.2, -1.35, -9.4 │ 1.6, 1.45, -9.4 │ 6                  │ 4                 │ 4                      │
+└───┴───────┴──────────────┴───────────────────┴─────────────────┴────────────────────┴───────────────────┴────────────────────────┘
+
+¹ Expected number of vertices processed by the vertex shader for one render
+  pass, without considering the vertex cache.
+
+² Expected number of vertices uploaded to GPU, assuming each Accessor
+  is uploaded only once. Actual number uploaded may be higher, 
+  dependent on the implementation and vertex buffer layout.
+
+³ Expected number of vertices uploaded to GPU, assuming each Primitive
+  is uploaded once, duplicating vertex attributes shared among Primitives.
+
+
+
+ MESHES
+ ────────────────────────────────────────────
+┌───┬───────────────────┬───────────┬────────────────┬──────────────┬──────────┬─────────┬────────────────────────────────────────────────────────┬───────────┬──────────┐
+│ # │ name              │ mode      │ meshPrimitives │ glPrimitives │ vertices │ indices │ attributes                                             │ instances │ size¹    │
+├───┼───────────────────┼───────────┼────────────────┼──────────────┼──────────┼─────────┼────────────────────────────────────────────────────────┼───────────┼──────────┤
+│ 0 │ ferris_wheel_mesh │ TRIANGLES │ 1              │ 2            │ 4        │ u16     │ NORMAL:i8_norm, POSITION:i16_norm, TEXCOORD_0:u16_norm │ 1         │ 64 Bytes │
+└───┴───────────────────┴───────────┴────────────────┴──────────────┴──────────┴─────────┴────────────────────────────────────────────────────────┴───────────┴──────────┘
+
+⁴ size estimates GPU memory required by a mesh, in isolation. If accessors are
+  shared by other mesh primitives, but the meshes themselves are not reused, then
+  the sum of all mesh sizes will overestimate the asset's total size. See "dedup".
+
+
+
+ MATERIALS
+ ────────────────────────────────────────────
+┌───┬───────────────────────┬───────────┬──────────────────┬───────────┬─────────────┐
+│ # │ name                  │ instances │ textures         │ alphaMode │ doubleSided │
+├───┼───────────────────────┼───────────┼──────────────────┼───────────┼─────────────┤
+│ 0 │ pasarmalam_anim_blend │ 1         │ baseColorTexture │ BLEND     │ ✓           │
+└───┴───────────────────────┴───────────┴──────────────────┴───────────┴─────────────┘
+
+
+
+ TEXTURES
+ ────────────────────────────────────────────
+┌───┬──────────────────┬───────────────────────┬──────────────────┬───────────┬────────────┬─────────────┬────────────┬───────────┬──────────┐
+│ # │ name             │ uri                   │ slots            │ instances │ mimeType   │ compression │ resolution │ size      │ gpuSize⁵ │
+├───┼──────────────────┼───────────────────────┼──────────────────┼───────────┼────────────┼─────────────┼────────────┼───────────┼──────────┤
+│ 0 │ pasarmalam_atlas │ pasarmalam_atlas.ktx2 │ baseColorTexture │ 1         │ image/ktx2 │ UASTC       │ 1024x1024  │ 316.54 KB │ 1.4 MB   │
+└───┴──────────────────┴───────────────────────┴──────────────────┴───────────┴────────────┴─────────────┴────────────┴───────────┴──────────┘
+
+⁵ gpuSize estimates minimum VRAM memory allocation. Older devices may require
+  additional memory for GPU compression formats.
+
+
+
+ ANIMATIONS
+ ────────────────────────────────────────────
+No animations found.
+```
+
+#### `arenas/rooftop/rooftop.glb`
+
+```
+OVERVIEW
+ ────────────────────────────────────────────
+┌────────────────────┬─────────────────────────────────────────────────────────────────────────────────────────┐
+│ key                │ value                                                                                   │
+├────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────┤
+│ version            │ 2.0                                                                                     │
+├────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────┤
+│ generator          │ glTF-Transform v4.5.1                                                                   │
+├────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────┤
+│ extensionsUsed     │ EXT_meshopt_compression, KHR_materials_unlit, KHR_mesh_quantization, KHR_texture_basisu │
+├────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────┤
+│ extensionsRequired │ EXT_meshopt_compression, KHR_mesh_quantization, KHR_texture_basisu                      │
+└────────────────────┴─────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+
+ SCENES
+ ────────────────────────────────────────────
+┌───┬───────┬────────────────┬────────────────────────────┬─────────────────────────┬────────────────────┬───────────────────┬────────────────────────┐
+│ # │ name  │ rootName       │ bboxMin                    │ bboxMax                 │ renderVertexCount¹ │ uploadVertexCount │ uploadNaiveVertexCount │
+├───┼───────┼────────────────┼────────────────────────────┼─────────────────────────┼────────────────────┼───────────────────┼────────────────────────┤
+│ 0 │ Scene │ rooftop_cutout │ -47.4, -3.59861, -14.20156 │ 29.4, 7.99861, 11.00156 │ 36,954             │ 21,650            │ 21,650                 │
+└───┴───────┴────────────────┴────────────────────────────┴─────────────────────────┴────────────────────┴───────────────────┴────────────────────────┘
+
+¹ Expected number of vertices processed by the vertex shader for one render
+  pass, without considering the vertex cache.
+
+² Expected number of vertices uploaded to GPU, assuming each Accessor
+  is uploaded only once. Actual number uploaded may be higher, 
+  dependent on the implementation and vertex buffer layout.
+
+³ Expected number of vertices uploaded to GPU, assuming each Primitive
+  is uploaded once, duplicating vertex attributes shared among Primitives.
+
+
+
+ MESHES
+ ────────────────────────────────────────────
+┌───┬────────────────┬───────────┬────────────────┬──────────────┬──────────┬─────────┬──────────────────────────────────────────────────────────────────────────────────────────────┬───────────┬───────────┐
+│ # │ name           │ mode      │ meshPrimitives │ glPrimitives │ vertices │ indices │ attributes                                                                                   │ instances │ size¹     │
+├───┼────────────────┼───────────┼────────────────┼──────────────┼──────────┼─────────┼──────────────────────────────────────────────────────────────────────────────────────────────┼───────────┼───────────┤
+│ 0 │ rooftop_cutout │ TRIANGLES │ 1              │ 426          │ 852      │ u16     │ COLOR_0:u8_norm, NORMAL:i8_norm, POSITION:i16_norm, TEXCOORD_0:u16_norm, TEXCOORD_1:u16_norm │ 1         │ 20.45 KB  │
+├───┼────────────────┼───────────┼────────────────┼──────────────┼──────────┼─────────┼──────────────────────────────────────────────────────────────────────────────────────────────┼───────────┼───────────┤
+│ 1 │ rooftop_opaque │ TRIANGLES │ 1              │ 11,892       │ 20,798   │ u16     │ COLOR_0:u8_norm, NORMAL:i8_norm, POSITION:i16_norm, TEXCOORD_0:u16_norm, TEXCOORD_1:u16_norm │ 1         │ 508.11 KB │
+└───┴────────────────┴───────────┴────────────────┴──────────────┴──────────┴─────────┴──────────────────────────────────────────────────────────────────────────────────────────────┴───────────┴───────────┘
+
+⁴ size estimates GPU memory required by a mesh, in isolation. If accessors are
+  shared by other mesh primitives, but the meshes themselves are not reused, then
+  the sum of all mesh sizes will overestimate the asset's total size. See "dedup".
+
+
+
+ MATERIALS
+ ────────────────────────────────────────────
+┌───┬────────────────┬───────────┬──────────────────┬───────────┬─────────────┐
+│ # │ name           │ instances │ textures         │ alphaMode │ doubleSided │
+├───┼────────────────┼───────────┼──────────────────┼───────────┼─────────────┤
+│ 0 │ rooftop_cutout │ 1         │ baseColorTexture │ MASK      │ ✓           │
+├───┼────────────────┼───────────┼──────────────────┼───────────┼─────────────┤
+│ 1 │ rooftop_opaque │ 1         │ baseColorTexture │ OPAQUE    │ ✓           │
+└───┴────────────────┴───────────┴──────────────────┴───────────┴─────────────┘
+
+
+
+ TEXTURES
+ ────────────────────────────────────────────
+┌───┬───────────────┬────────────────────┬──────────────────┬───────────┬────────────┬─────────────┬────────────┬───────────┬──────────┐
+│ # │ name          │ uri                │ slots            │ instances │ mimeType   │ compression │ resolution │ size      │ gpuSize⁵ │
+├───┼───────────────┼────────────────────┼──────────────────┼───────────┼────────────┼─────────────┼────────────┼───────────┼──────────┤
+│ 0 │ rooftop_atlas │ rooftop_atlas.ktx2 │ baseColorTexture │ 2         │ image/ktx2 │ UASTC       │ 1024x1024  │ 296.43 KB │ 1.4 MB   │
+└───┴───────────────┴────────────────────┴──────────────────┴───────────┴────────────┴─────────────┴────────────┴───────────┴──────────┘
+
+⁵ gpuSize estimates minimum VRAM memory allocation. Older devices may require
+  additional memory for GPU compression formats.
+
+
+
+ ANIMATIONS
+ ────────────────────────────────────────────
+No animations found.
+```
+
+#### `arenas/rooftop/kites.glb`
+
+```
+OVERVIEW
+ ────────────────────────────────────────────
+┌────────────────────┬─────────────────────────────────────────────────────────────────────────────────────────┐
+│ key                │ value                                                                                   │
+├────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────┤
+│ version            │ 2.0                                                                                     │
+├────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────┤
+│ generator          │ glTF-Transform v4.5.1                                                                   │
+├────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────┤
+│ extensionsUsed     │ EXT_meshopt_compression, KHR_materials_unlit, KHR_mesh_quantization, KHR_texture_basisu │
+├────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────┤
+│ extensionsRequired │ EXT_meshopt_compression, KHR_mesh_quantization, KHR_texture_basisu                      │
+└────────────────────┴─────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+
+ SCENES
+ ────────────────────────────────────────────
+┌───┬───────┬──────────┬─────────────────────────┬────────────────────────────┬────────────────────┬───────────────────┬────────────────────────┐
+│ # │ name  │ rootName │ bboxMin                 │ bboxMax                    │ renderVertexCount¹ │ uploadVertexCount │ uploadNaiveVertexCount │
+├───┼───────┼──────────┼─────────────────────────┼────────────────────────────┼────────────────────┼───────────────────┼────────────────────────┤
+│ 0 │ Scene │ kite_0   │ 0.44901, -1.7, -8.05407 │ 3.97601, 1.36203, -7.55001 │ 96                 │ 64                │ 64                     │
+└───┴───────┴──────────┴─────────────────────────┴────────────────────────────┴────────────────────┴───────────────────┴────────────────────────┘
+
+¹ Expected number of vertices processed by the vertex shader for one render
+  pass, without considering the vertex cache.
+
+² Expected number of vertices uploaded to GPU, assuming each Accessor
+  is uploaded only once. Actual number uploaded may be higher, 
+  dependent on the implementation and vertex buffer layout.
+
+³ Expected number of vertices uploaded to GPU, assuming each Primitive
+  is uploaded once, duplicating vertex attributes shared among Primitives.
+
+
+
+ MESHES
+ ────────────────────────────────────────────
+┌───┬─────────────┬───────────┬────────────────┬──────────────┬──────────┬─────────┬────────────────────────────────────────────────────────┬───────────┬───────────┐
+│ # │ name        │ mode      │ meshPrimitives │ glPrimitives │ vertices │ indices │ attributes                                             │ instances │ size¹     │
+├───┼─────────────┼───────────┼────────────────┼──────────────┼──────────┼─────────┼────────────────────────────────────────────────────────┼───────────┼───────────┤
+│ 0 │ kite_0_mesh │ TRIANGLES │ 1              │ 16           │ 32       │ u16     │ NORMAL:i8_norm, POSITION:i16_norm, TEXCOORD_0:u16_norm │ 1         │ 512 Bytes │
+├───┼─────────────┼───────────┼────────────────┼──────────────┼──────────┼─────────┼────────────────────────────────────────────────────────┼───────────┼───────────┤
+│ 1 │ kite_1_mesh │ TRIANGLES │ 1              │ 16           │ 32       │ u16     │ NORMAL:i8_norm, POSITION:i16_norm, TEXCOORD_0:u16_norm │ 1         │ 512 Bytes │
+└───┴─────────────┴───────────┴────────────────┴──────────────┴──────────┴─────────┴────────────────────────────────────────────────────────┴───────────┴───────────┘
+
+⁴ size estimates GPU memory required by a mesh, in isolation. If accessors are
+  shared by other mesh primitives, but the meshes themselves are not reused, then
+  the sum of all mesh sizes will overestimate the asset's total size. See "dedup".
+
+
+
+ MATERIALS
+ ────────────────────────────────────────────
+┌───┬───────────────────┬───────────┬──────────────────┬───────────┬─────────────┐
+│ # │ name              │ instances │ textures         │ alphaMode │ doubleSided │
+├───┼───────────────────┼───────────┼──────────────────┼───────────┼─────────────┤
+│ 0 │ rooftop_anim_mask │ 2         │ baseColorTexture │ MASK      │ ✓           │
+└───┴───────────────────┴───────────┴──────────────────┴───────────┴─────────────┘
+
+
+
+ TEXTURES
+ ────────────────────────────────────────────
+┌───┬───────────────┬────────────────────┬──────────────────┬───────────┬────────────┬─────────────┬────────────┬───────────┬──────────┐
+│ # │ name          │ uri                │ slots            │ instances │ mimeType   │ compression │ resolution │ size      │ gpuSize⁵ │
+├───┼───────────────┼────────────────────┼──────────────────┼───────────┼────────────┼─────────────┼────────────┼───────────┼──────────┤
+│ 0 │ rooftop_atlas │ rooftop_atlas.ktx2 │ baseColorTexture │ 1         │ image/ktx2 │ UASTC       │ 1024x1024  │ 296.43 KB │ 1.4 MB   │
+└───┴───────────────┴────────────────────┴──────────────────┴───────────┴────────────┴─────────────┴────────────┴───────────┴──────────┘
+
+⁵ gpuSize estimates minimum VRAM memory allocation. Older devices may require
+  additional memory for GPU compression formats.
+
+
+
+ ANIMATIONS
+ ────────────────────────────────────────────
+No animations found.
+```
+
+#### `arenas/posronda/posronda.glb`
+
+```
+OVERVIEW
+ ────────────────────────────────────────────
+┌────────────────────┬─────────────────────────────────────────────────────────────────────────────────────────┐
+│ key                │ value                                                                                   │
+├────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────┤
+│ version            │ 2.0                                                                                     │
+├────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────┤
+│ generator          │ glTF-Transform v4.5.1                                                                   │
+├────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────┤
+│ extensionsUsed     │ EXT_meshopt_compression, KHR_materials_unlit, KHR_mesh_quantization, KHR_texture_basisu │
+├────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────┤
+│ extensionsRequired │ EXT_meshopt_compression, KHR_mesh_quantization, KHR_texture_basisu                      │
+└────────────────────┴─────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+
+ SCENES
+ ────────────────────────────────────────────
+┌───┬───────┬────────────────┬──────────────────────────┬───────────────────────┬────────────────────┬───────────────────┬────────────────────────┐
+│ # │ name  │ rootName       │ bboxMin                  │ bboxMax               │ renderVertexCount¹ │ uploadVertexCount │ uploadNaiveVertexCount │
+├───┼───────┼────────────────┼──────────────────────────┼───────────────────────┼────────────────────┼───────────────────┼────────────────────────┤
+│ 0 │ Scene │ posronda_bulbs │ -38, -0.31786, -13.50227 │ 38, 9.49786, 11.00227 │ 37,191             │ 22,197            │ 22,197                 │
+└───┴───────┴────────────────┴──────────────────────────┴───────────────────────┴────────────────────┴───────────────────┴────────────────────────┘
+
+¹ Expected number of vertices processed by the vertex shader for one render
+  pass, without considering the vertex cache.
+
+² Expected number of vertices uploaded to GPU, assuming each Accessor
+  is uploaded only once. Actual number uploaded may be higher, 
+  dependent on the implementation and vertex buffer layout.
+
+³ Expected number of vertices uploaded to GPU, assuming each Primitive
+  is uploaded once, duplicating vertex attributes shared among Primitives.
+
+
+
+ MESHES
+ ────────────────────────────────────────────
+┌───┬─────────────────┬───────────┬────────────────┬──────────────┬──────────┬─────────┬──────────────────────────────────────────────────────────────────────────────────────────────┬───────────┬───────────┐
+│ # │ name            │ mode      │ meshPrimitives │ glPrimitives │ vertices │ indices │ attributes                                                                                   │ instances │ size¹     │
+├───┼─────────────────┼───────────┼────────────────┼──────────────┼──────────┼─────────┼──────────────────────────────────────────────────────────────────────────────────────────────┼───────────┼───────────┤
+│ 0 │ posronda_bulbs  │ TRIANGLES │ 1              │ 72           │ 72       │ u16     │ COLOR_0:u8_norm, NORMAL:i8_norm, POSITION:i16_norm, TEXCOORD_0:u16_norm, TEXCOORD_1:u16_norm │ 1         │ 1.94 KB   │
+├───┼─────────────────┼───────────┼────────────────┼──────────────┼──────────┼─────────┼──────────────────────────────────────────────────────────────────────────────────────────────┼───────────┼───────────┤
+│ 1 │ posronda_cutout │ TRIANGLES │ 1              │ 1,256        │ 2,512    │ u16     │ COLOR_0:u8_norm, NORMAL:i8_norm, POSITION:i16_norm, TEXCOORD_0:u16_norm, TEXCOORD_1:u16_norm │ 1         │ 60.29 KB  │
+├───┼─────────────────┼───────────┼────────────────┼──────────────┼──────────┼─────────┼──────────────────────────────────────────────────────────────────────────────────────────────┼───────────┼───────────┤
+│ 2 │ posronda_opaque │ TRIANGLES │ 1              │ 11,069       │ 19,613   │ u16     │ COLOR_0:u8_norm, NORMAL:i8_norm, POSITION:i16_norm, TEXCOORD_0:u16_norm, TEXCOORD_1:u16_norm │ 1         │ 478.29 KB │
+└───┴─────────────────┴───────────┴────────────────┴──────────────┴──────────┴─────────┴──────────────────────────────────────────────────────────────────────────────────────────────┴───────────┴───────────┘
+
+⁴ size estimates GPU memory required by a mesh, in isolation. If accessors are
+  shared by other mesh primitives, but the meshes themselves are not reused, then
+  the sum of all mesh sizes will overestimate the asset's total size. See "dedup".
+
+
+
+ MATERIALS
+ ────────────────────────────────────────────
+┌───┬─────────────────┬───────────┬───────────────────────────────────┬───────────┬─────────────┐
+│ # │ name            │ instances │ textures                          │ alphaMode │ doubleSided │
+├───┼─────────────────┼───────────┼───────────────────────────────────┼───────────┼─────────────┤
+│ 0 │ posronda_bulbs  │ 1         │ baseColorTexture, emissiveTexture │ OPAQUE    │ ✓           │
+├───┼─────────────────┼───────────┼───────────────────────────────────┼───────────┼─────────────┤
+│ 1 │ posronda_cutout │ 1         │ baseColorTexture                  │ MASK      │ ✓           │
+├───┼─────────────────┼───────────┼───────────────────────────────────┼───────────┼─────────────┤
+│ 2 │ posronda_opaque │ 1         │ baseColorTexture                  │ OPAQUE    │ ✓           │
+└───┴─────────────────┴───────────┴───────────────────────────────────┴───────────┴─────────────┘
+
+
+
+ TEXTURES
+ ────────────────────────────────────────────
+┌───┬────────────────┬─────────────────────┬───────────────────────────────────┬───────────┬────────────┬─────────────┬────────────┬───────────┬──────────┐
+│ # │ name           │ uri                 │ slots                             │ instances │ mimeType   │ com
+```
+
+#### `arenas/posronda/kentongan.glb`
+
+```
+OVERVIEW
+ ────────────────────────────────────────────
+┌────────────────────┬─────────────────────────────────────────────────────────────────────────────────────────┐
+│ key                │ value                                                                                   │
+├────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────┤
+│ version            │ 2.0                                                                                     │
+├────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────┤
+│ generator          │ glTF-Transform v4.5.1                                                                   │
+├────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────┤
+│ extensionsUsed     │ EXT_meshopt_compression, KHR_materials_unlit, KHR_mesh_quantization, KHR_texture_basisu │
+├────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────┤
+│ extensionsRequired │ EXT_meshopt_compression, KHR_mesh_quantization, KHR_texture_basisu                      │
+└────────────────────┴─────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+
+ SCENES
+ ────────────────────────────────────────────
+┌───┬───────┬───────────┬──────────────────────────┬─────────────────────────────┬────────────────────┬───────────────────┬────────────────────────┐
+│ # │ name  │ rootName  │ bboxMin                  │ bboxMax                     │ renderVertexCount¹ │ uploadVertexCount │ uploadNaiveVertexCount │
+├───┼───────┼───────────┼──────────────────────────┼─────────────────────────────┼────────────────────┼───────────────────┼────────────────────────┤
+│ 0 │ Scene │ kentongan │ -1.67597, 1.19, -3.50739 │ -1.13503, 2.44381, -3.15899 │ 1,272              │ 462               │ 462                    │
+└───┴───────┴───────────┴──────────────────────────┴─────────────────────────────┴────────────────────┴───────────────────┴────────────────────────┘
+
+¹ Expected number of vertices processed by the vertex shader for one render
+  pass, without considering the vertex cache.
+
+² Expected number of vertices uploaded to GPU, assuming each Accessor
+  is uploaded only once. Actual number uploaded may be higher, 
+  dependent on the implementation and vertex buffer layout.
+
+³ Expected number of vertices uploaded to GPU, assuming each Primitive
+  is uploaded once, duplicating vertex attributes shared among Primitives.
+
+
+
+ MESHES
+ ────────────────────────────────────────────
+┌───┬────────────────┬───────────┬────────────────┬──────────────┬──────────┬─────────┬────────────────────────────────────────────────────────┬───────────┬─────────┐
+│ # │ name           │ mode      │ meshPrimitives │ glPrimitives │ vertices │ indices │ attributes                                             │ instances │ size¹   │
+├───┼────────────────┼───────────┼────────────────┼──────────────┼──────────┼─────────┼────────────────────────────────────────────────────────┼───────────┼─────────┤
+│ 0 │ kentongan_mesh │ TRIANGLES │ 1              │ 424          │ 462      │ u16     │ NORMAL:i8_norm, POSITION:i16_norm, TEXCOORD_0:u16_norm │ 1         │ 8.55 KB │
+└───┴────────────────┴───────────┴────────────────┴──────────────┴──────────┴─────────┴────────────────────────────────────────────────────────┴───────────┴─────────┘
+
+⁴ size estimates GPU memory required by a mesh, in isolation. If accessors are
+  shared by other mesh primitives, but the meshes themselves are not reused, then
+  the sum of all mesh sizes will overestimate the asset's total size. See "dedup".
+
+
+
+ MATERIALS
+ ────────────────────────────────────────────
+┌───┬──────────────────────┬───────────┬──────────────────┬───────────┬─────────────┐
+│ # │ name                 │ instances │ textures         │ alphaMode │ doubleSided │
+├───┼──────────────────────┼───────────┼──────────────────┼───────────┼─────────────┤
+│ 0 │ posronda_anim_opaque │ 1         │ baseColorTexture │ OPAQUE    │ ✓           │
+└───┴──────────────────────┴───────────┴──────────────────┴───────────┴─────────────┘
+
+
+
+ TEXTURES
+ ────────────────────────────────────────────
+┌───┬────────────────┬─────────────────────┬──────────────────┬───────────┬────────────┬─────────────┬────────────┬───────────┬──────────┐
+│ # │ name           │ uri                 │ slots            │ instances │ mimeType   │ compression │ resolution │ size      │ gpuSize⁵ │
+├───┼────────────────┼─────────────────────┼──────────────────┼───────────┼────────────┼─────────────┼────────────┼───────────┼──────────┤
+│ 0 │ posronda_atlas │ posronda_atlas.ktx2 │ baseColorTexture │ 1         │ image/ktx2 │ UASTC       │ 1024x1024  │ 317.89 KB │ 1.4 MB   │
+└───┴────────────────┴─────────────────────┴──────────────────┴───────────┴────────────┴─────────────┴────────────┴───────────┴──────────┘
+
+⁵ gpuSize estimates minimum VRAM memory allocation. Older devices may require
+  additional memory for GPU compression formats.
+
+
+
+ ANIMATIONS
+ ────────────────────────────────────────────
+No animations found.
+```
+
+#### `arenas/posronda/coil_smoke.glb`
+
+```
+OVERVIEW
+ ────────────────────────────────────────────
+┌────────────────────┬─────────────────────────────────────────────────────────────────────────────────────────┐
+│ key                │ value                                                                                   │
+├────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────┤
+│ version            │ 2.0                                                                                     │
+├────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────┤
+│ generator          │ glTF-Transform v4.5.1                                                                   │
+├────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────┤
+│ extensionsUsed     │ EXT_meshopt_compression, KHR_materials_unlit, KHR_mesh_quantization, KHR_texture_basisu │
+├────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────┤
+│ extensionsRequired │ EXT_meshopt_compression, KHR_mesh_quantization, KHR_texture_basisu                      │
+└────────────────────┴─────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+
+ SCENES
+ ────────────────────────────────────────────
+┌───┬───────┬────────────┬─────────────────────────┬─────────────────────────┬────────────────────┬───────────────────┬────────────────────────┐
+│ # │ name  │ rootName   │ bboxMin                 │ bboxMax                 │ renderVertexCount¹ │ uploadVertexCount │ uploadNaiveVertexCount │
+├───┼───────┼────────────┼─────────────────────────┼─────────────────────────┼────────────────────┼───────────────────┼────────────────────────┤
+│ 0 │ Scene │ coil_smoke │ 1.46888, 0.545, -3.6882 │ 1.76892, 1.345, -3.6882 │ 6                  │ 4                 │ 4                      │
+└───┴───────┴────────────┴─────────────────────────┴─────────────────────────┴────────────────────┴───────────────────┴────────────────────────┘
+
+¹ Expected number of vertices processed by the vertex shader for one render
+  pass, without considering the vertex cache.
+
+² Expected number of vertices uploaded to GPU, assuming each Accessor
+  is uploaded only once. Actual number uploaded may be higher, 
+  dependent on the implementation and vertex buffer layout.
+
+³ Expected number of vertices uploaded to GPU, assuming each Primitive
+  is uploaded once, duplicating vertex attributes shared among Primitives.
+
+
+
+ MESHES
+ ────────────────────────────────────────────
+┌───┬─────────────────┬───────────┬────────────────┬──────────────┬──────────┬─────────┬────────────────────────────────────────────────────────┬───────────┬──────────┐
+│ # │ name            │ mode      │ meshPrimitives │ glPrimitives │ vertices │ indices │ attributes                                             │ instances │ size¹    │
+├───┼─────────────────┼───────────┼────────────────┼──────────────┼──────────┼─────────┼────────────────────────────────────────────────────────┼───────────┼──────────┤
+│ 0 │ coil_smoke_mesh │ TRIANGLES │ 1              │ 2            │ 4        │ u16     │ NORMAL:i8_norm, POSITION:i16_norm, TEXCOORD_0:u16_norm │ 1         │ 64 Bytes │
+└───┴─────────────────┴───────────┴────────────────┴──────────────┴──────────┴─────────┴────────────────────────────────────────────────────────┴───────────┴──────────┘
+
+⁴ size estimates GPU memory required by a mesh, in isolation. If accessors are
+  shared by other mesh primitives, but the meshes themselves are not reused, then
+  the sum of all mesh sizes will overestimate the asset's total size. See "dedup".
+
+
+
+ MATERIALS
+ ────────────────────────────────────────────
+┌───┬─────────────────────┬───────────┬──────────────────┬───────────┬─────────────┐
+│ # │ name                │ instances │ textures         │ alphaMode │ doubleSided │
+├───┼─────────────────────┼───────────┼──────────────────┼───────────┼─────────────┤
+│ 0 │ posronda_anim_blend │ 1         │ baseColorTexture │ BLEND     │ ✓           │
+└───┴─────────────────────┴───────────┴──────────────────┴───────────┴─────────────┘
+
+
+
+ TEXTURES
+ ────────────────────────────────────────────
+┌───┬────────────────┬─────────────────────┬──────────────────┬───────────┬────────────┬─────────────┬────────────┬───────────┬──────────┐
+│ # │ name           │ uri                 │ slots            │ instances │ mimeType   │ compression │ resolution │ size      │ gpuSize⁵ │
+├───┼────────────────┼─────────────────────┼──────────────────┼───────────┼────────────┼─────────────┼────────────┼───────────┼──────────┤
+│ 0 │ posronda_atlas │ posronda_atlas.ktx2 │ baseColorTexture │ 1         │ image/ktx2 │ UASTC       │ 1024x1024  │ 317.89 KB │ 1.4 MB   │
+└───┴────────────────┴─────────────────────┴──────────────────┴───────────┴────────────┴─────────────┴────────────┴───────────┴──────────┘
+
+⁵ gpuSize estimates minimum VRAM memory allocation. Older devices may require
+  additional memory for GPU compression formats.
+
+
+
+ ANIMATIONS
+ ────────────────────────────────────────────
+No animations found.
+```
+<!-- ArenasA2A4:end -->

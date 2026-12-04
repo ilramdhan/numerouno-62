@@ -3,7 +3,11 @@
 Reads env/src/*.glb (uncompressed twins of the shipped glbs), env/*.png, and - when present -
 cards/card_atlas_4k.png + cards/card_atlas.json + cards/card_mesh_std.glb (else placeholder cards).
 Shading is what the game gets: unlit albedo x lightmap (TEXCOORD_1) x vertex AO (COLOR_0); no
-Blender lights. Env: ENV_SHOTS=landscape,portrait,props  ENV_SCALE=50 (percent)  CARD_FLIP=1."""
+Blender lights. Env: ENV_SHOTS=landscape,portrait,props  ENV_SCALE=50 (percent)  CARD_FLIP=1.
+ENV_ARENA=pasarmalam|rooftop|posronda renders that arena to assets/m4/preview/<arena>_landscape.png and
+<arena>_portrait.png (shared table and stools, the arena's felt and lightmap, its animated glbs at rest).
+ENV_CAM=game uses the game's own presets (src/client/scene/layout.ts: landscape 32 deg; portrait 40 deg,
+target z 1.3, fit radius 3.15) and writes <arena>_game_landscape.png / <arena>_game_portrait.png."""
 import bpy, bmesh, sys, os, math, json, random
 from pathlib import Path
 from mathutils import Vector, Matrix
@@ -12,6 +16,7 @@ from env_common import *
 
 SHOTS = os.environ.get("ENV_SHOTS", "landscape,portrait,props").split(",")
 SCALE = int(os.environ.get("ENV_SCALE", "100"))
+GAME_CAM = os.environ.get("ENV_CAM", "") == "game"
 CARD_W = 0.36                      # preview card width in metres (the game scales the unit card)
 rad = math.radians
 SUITS = {"red": "#D84436", "yellow": "#F2C230", "green": "#4EC283", "blue": "#2F7FD0"}
@@ -71,8 +76,8 @@ def emit_out(nt, out, color, alpha=None, strength=1.0):
     nt.links.new(mx.outputs[0], out.inputs[0])
 
 
-def game_material(name, ob, albedo, lightmap, cutout=False, repeat=False, lit=True):
-    """albedo x lightmap x vertex AO, unlit - the game's material."""
+def game_material(name, ob, albedo, lightmap, cutout=False, repeat=False, lit=True, blend=False):
+    """albedo x lightmap x vertex AO, unlit - the game's material. blend: straight alpha (animated cards)."""
     me = ob.data
     uv0, uv1 = me.uv_layers[0].name, me.uv_layers[1].name if len(me.uv_layers) > 1 else me.uv_layers[0].name
     m, nt, out = new_mat(name)
@@ -87,6 +92,8 @@ def game_material(name, ob, albedo, lightmap, cutout=False, repeat=False, lit=Tr
     if cutout:
         gt = nt.nodes.new("ShaderNodeMath"); gt.operation = 'GREATER_THAN'; gt.inputs[1].default_value = 0.5
         nt.links.new(a.outputs[1], gt.inputs[0]); alpha = gt.outputs[0]
+    if blend:
+        alpha = a.outputs[1]
     emit_out(nt, out, c, alpha)
     return m
 
@@ -278,11 +285,15 @@ def setup_render(w, h, samples=24):
     sc.view_settings.look = 'None'; sc.view_settings.exposure = 0; sc.view_settings.gamma = 1
     sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_mode = 'RGB'
     w_ = bpy.data.worlds.new("bg"); sc.world = w_; w_.use_nodes = True
-    w_.node_tree.nodes["Background"].inputs[0].default_value = lin("#FBEBCB")
+    w_.node_tree.nodes["Background"].inputs[0].default_value = lin(BACKGROUND)
 
 
 def camera_for(aspect):
     pos, tgt, fov = camera(aspect)
+    if GAME_CAM:                           # layout.ts cameraPreset()
+        port = aspect < 1
+        d = (3.15 if port else 2.9) / (math.tan(rad(20)) * min(1.0, aspect)); e = rad(40 if port else 32); tz = 1.3 if port else 0.0
+        pos, tgt = (0.0, TABLE_Y + d * math.sin(e), tz + d * math.cos(e)), (0.0, TABLE_Y, tz)
     cd = bpy.data.cameras.new("cam"); cd.sensor_fit = 'VERTICAL'; cd.angle_y = rad(fov); cd.clip_end = 200
     cam = bpy.data.objects.new("cam", cd); bpy.context.scene.collection.objects.link(cam)
     cam.location = g2b(pos)
@@ -292,15 +303,20 @@ def camera_for(aspect):
 
 def build_scene(with_arena=True):
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    lm = img(ENV / "warung_lightmap.png"); atlas = img(ENV / "warung_atlas.png"); felt = img(ENV / "felt_warung.png")
+    lm = img(LIGHTMAP_PNG); atlas = img(ATLAS_PNG); felt = img(FELT_PNG)
     blob_img = img(ENV / "blob_shadow.png")
     out = {}
     if with_arena:
-        for ob in import_glb(SRC / "warung_kopi.glb"):
+        for spec in ANIMATED:                # animated pieces at rest: unlit atlas, no lightmap
+            mode = spec.get("alpha", "OPAQUE")
+            for ob in import_glb(SRC / f"{spec['file']}.glb"):
+                ob.data.materials.clear()
+                ob.data.materials.append(game_material(f"pv_{spec['file']}_{ob.name}", ob, atlas, lm, cutout=mode == "MASK", lit=False, blend=mode == "BLEND"))
+        for ob in import_glb(SRC / f"{GLB}.glb"):
             mn = ob.data.materials[0].name if ob.data.materials else ob.name
             ob.data.materials.clear()
             if "bulb" in mn:
-                m, nt, o = new_mat("pv_bulbs"); t = tex(nt, atlas, ob.data.uv_layers[0].name); emit_out(nt, o, t.outputs[0], strength=1.12)
+                m, nt, o = new_mat("pv_bulbs"); t = tex(nt, atlas, ob.data.uv_layers[0].name); emit_out(nt, o, t.outputs[0], strength=BULB_STRENGTH)
             else:
                 m = game_material("pv_" + mn, ob, atlas, lm, cutout="cutout" in mn)
             ob.data.materials.append(m)
@@ -351,9 +367,11 @@ def shot_props():
     bpy.ops.render.render(write_still=True)
 
 
+PREVIEW.mkdir(parents=True, exist_ok=True)
+TAG = PREFIX + ("_game" if GAME_CAM else "")
 if "landscape" in SHOTS:
-    shot_game("warung_landscape.png", 1600, 900)
+    shot_game(f"{TAG}_landscape.png", 1600, 900)
 if "portrait" in SHOTS:
-    shot_game("warung_portrait.png", 900, 1600)
-if "props" in SHOTS:
+    shot_game(f"{TAG}_portrait.png", 900, 1600)
+if "props" in SHOTS and A is None:
     shot_props()

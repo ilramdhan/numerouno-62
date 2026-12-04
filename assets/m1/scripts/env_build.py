@@ -1,6 +1,7 @@
-"""Builds the Warung Kopi arena geometry, bakes vertex AO and the raw lightmap passes, exports glbs.
+"""Builds the arena geometry, bakes vertex AO and the raw lightmap passes, exports glbs.
 Run: blender -b -P scripts/env_build.py      (after env_textures.py; then env_lightmap.py)
 Env: ENV_SAMPLES (default 192) lightmap samples; ENV_STAGE=geo skips the bakes.
+ENV_ARENA=pasarmalam|rooftop|posronda builds that arena from scripts/env_arena_<id>.py (default: warung).
 Everything is modelled in game space (Y-up, +Z to the local player) and converted on emit."""
 import bpy, bmesh, sys, os, math, random
 from pathlib import Path
@@ -552,6 +553,18 @@ def build_gobo():
         poly('gobo', pts, 'leaf', facing=tuple(s))
 
 
+LAMPS = []
+
+
+def lamp(pos, color="#FFD9A0", watts=40.0, radius=0.12):
+    """Bake-only point light (game-space pos). Lamps are rendered in their own pass, 'lamp'."""
+    ld = bpy.data.lights.new("lamp", 'POINT'); ld.color = hex_lin(color); ld.energy = watts; ld.shadow_soft_size = radius
+    ob = bpy.data.objects.new("lamp", ld); bpy.context.scene.collection.objects.link(ob)
+    ob.location = g2b(pos); ob.hide_render = True
+    LAMPS.append(ob)
+    return ob
+
+
 # =============================================================================== mesh + uv2
 def make_object(name, groups):
     verts, faces, uv, sm, lm, mat = [], [], [], [], [], []
@@ -595,6 +608,8 @@ WHITE_UV = (LM_PROPS[2] - 5 / LM, LM_PROPS[3] - 5 / LM)     # an 8x8 texel block
 def make_uv2(ob, rect, pad_px=7, white_corner=False):
     """UV2: smart-project faces tagged 0 into `rect`; planar ground (1), planar table top (2), white texel (3)."""
     me = ob.data
+    if not me.polygons:
+        return
     bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); bpy.context.view_layer.objects.active = ob
     me.uv_layers.active = me.uv_layers["UV2"]
     lm = [0] * len(me.polygons); me.attributes["lm"].data.foreach_get("value", lm)
@@ -667,11 +682,11 @@ def set_world(mode):
     w.use_nodes = True; nt = w.node_tree; nt.nodes.clear()
     out = nt.nodes.new("ShaderNodeOutputWorld"); bg = nt.nodes.new("ShaderNodeBackground")
     nt.links.new(bg.outputs[0], out.inputs[0])
-    if mode == 'sky':                      # hemisphere fill: cream sky above, warm sand from below
+    if mode == 'sky':                      # hemisphere fill: sky above, ground bounce from below (warung: cream / warm sand)
         tc = nt.nodes.new("ShaderNodeTexCoord"); sep = nt.nodes.new("ShaderNodeSeparateXYZ")
         mp = nt.nodes.new("ShaderNodeMapRange"); mp.inputs[1].default_value = -0.35; mp.inputs[2].default_value = 0.45
         mix = nt.nodes.new("ShaderNodeMix"); mix.data_type = 'RGBA'
-        mix.inputs[6].default_value = (0.78, 0.55, 0.36, 1); mix.inputs[7].default_value = (1.0, 0.93, 0.80, 1)
+        mix.inputs[6].default_value = tuple(SKY_BOTTOM) + (1,); mix.inputs[7].default_value = tuple(SKY_TOP) + (1,)
         nt.links.new(tc.outputs["Generated"], sep.inputs[0]); nt.links.new(sep.outputs[2], mp.inputs[0])
         nt.links.new(mp.outputs[0], mix.inputs[0]); nt.links.new(mix.outputs[2], bg.inputs[0])
         bg.inputs[1].default_value = 1.0
@@ -708,13 +723,15 @@ def do_bakes(objs, gobo):
     b.margin = 4; b.use_clear = False; b.use_selected_to_active = False
     img = bpy.data.images["lm_bake"]
     sun_data = bpy.data.lights.new("sun", 'SUN'); sun_data.color = (1.0, 0.913, 0.791)   # #FFF5E6 in linear
-    sun_data.color = tuple(((c / 255) ** 2.2) for c in (0xFF, 0xF5, 0xE6))
-    sun_data.angle = rad(3.2); sun_data.energy = 3.0
+    sun_data.color = hex_lin(SUN_COLOR)
+    sun_data.angle = rad(SUN_SOFT); sun_data.energy = 3.0
     sun = bpy.data.objects.new("sun", sun_data); sc.collection.objects.link(sun)
     d = Vector(g2b(sun_dir()))
     sun.rotation_euler = d.to_track_quat('Z', 'Y').to_euler()
-    for mode in ('sun', 'sky'):
-        set_world(mode); sun.hide_render = (mode == 'sky')
+    for mode in ('sun', 'sky') + (('lamp',) if LAMPS else ()):
+        set_world(mode); sun.hide_render = (mode != 'sun')
+        for l in LAMPS:
+            l.hide_render = (mode != 'lamp')
         img.pixels.foreach_set(np.zeros(LM * LM * 4, np.float32))
         bpy.ops.object.select_all(action='DESELECT')
         for ob in objs:
@@ -728,7 +745,42 @@ def do_bakes(objs, gobo):
     sun.hide_render = True
 
 
+def export_animated(counts):
+    """ANIMATED pieces: one small glb per entry; each node is an empty at its pivot (the game rotates or
+    sways it) with the mesh as its child, so mesh quantisation never moves the pivot. Unlit, no lightmap."""
+    for spec in ANIMATED:
+        mname = f"{PREFIX}_anim_{spec.get('alpha', 'OPAQUE').lower()}"
+        mat = bpy.data.materials.get(mname) or bpy.data.materials.new(mname)
+        mat.use_nodes = False
+        sel = []
+        for nd in spec["nodes"]:
+            ob = make_object(nd["node"] + "_mesh", [nd["group"]])
+            me = ob.data
+            if not me.polygons:
+                raise SystemExit(f"animated group {nd['group']} is empty")
+            counts["ring_violations"] += sum(1 for v in me.vertices if v.co.z > 0.03 and in_clear_ring(v.co.x, -v.co.y))
+            piv = g2b(nd["pivot"])
+            for v in me.vertices:
+                v.co -= piv
+            me.uv_layers.remove(me.uv_layers["UV2"]); me.color_attributes.remove(me.color_attributes["Col"])
+            me.attributes.remove(me.attributes["lm"]); me.materials.append(mat)
+            me.uv_layers["UVMap"].active_render = True
+            node = bpy.data.objects.new(nd["node"], None); bpy.context.scene.collection.objects.link(node)
+            node.location = piv; ob.parent = node; ob.hide_render = True
+            counts[nd["node"]] = tris(ob); sel += [node, ob]
+        bpy.ops.object.select_all(action='DESELECT')
+        for o in sel:
+            o.select_set(True)
+        bpy.context.view_layer.objects.active = sel[0]
+        bpy.ops.export_scene.gltf(filepath=str(SRC / f"{spec['file']}.glb"), export_format='GLB', use_selection=True, export_yup=True,
+                                  export_apply=False, export_materials='EXPORT', export_image_format='NONE', export_vertex_color='NONE',
+                                  export_normals=True, export_tangents=False, export_animations=False, export_skins=False,
+                                  export_morph=False, export_extras=False)
+
+
 def export(path, objs, mats):
+    keep = [(ob, ms) for ob, ms in zip(objs, mats) if ob.data.polygons]      # an arena may have no cutouts or bulbs
+    objs, mats = [k[0] for k in keep], [k[1] for k in keep]
     bpy.ops.object.select_all(action='DESELECT')
     for ob, ms in zip(objs, mats):
         idx = [p.material_index for p in ob.data.polygons]
@@ -764,9 +816,16 @@ def main():
         print("TRIS stool", tris(st))
         export(SRC / "stool.glb", [st], [["stool"]])
         return
-    build_ground(); build_props(); build_table(); build_stool(); build_gobo()
+    if A is None:
+        build_ground(); build_props(); build_table(); build_stool(); build_gobo()
+    else:
+        A.build(sys.modules[__name__]); build_table(); build_stool()
+        if hasattr(A, "gobo"):
+            A.gobo(sys.modules[__name__])
+        if hasattr(A, "lights"):
+            A.lights(sys.modules[__name__])
     ground = make_object("ground", ["ground"]); props = make_object("props", ["props"])
-    cutout = make_object("warung_cutout", ["cutout"]); bulb = make_object("warung_bulbs", ["bulbs"])
+    cutout = make_object(f"{PREFIX}_cutout", ["cutout"]); bulb = make_object(f"{PREFIX}_bulbs", ["bulbs"])
     table = make_object("table_base", ["table"]); stool = make_object("stool", ["stool"]); gobo = make_object("gobo", ["gobo"])
     make_uv2(ground, LM_GROUND); make_uv2(props, LM_PROPS, white_corner=True); make_uv2(cutout, LM_CUTOUT)
     tr = (470 / LM, 0.0, 1.0, LM_TABLE[3]); make_uv2(table, tr)
@@ -774,30 +833,31 @@ def main():
         bulb.data.uv_layers["UV2"].data[li].uv = WHITE_UV
     # join ground + props -> one opaque mesh
     bpy.ops.object.select_all(action='DESELECT'); ground.select_set(True); props.select_set(True)
-    bpy.context.view_layer.objects.active = props; bpy.ops.object.join(); opaque = props; opaque.name = "warung_opaque"; opaque.data.name = "warung_opaque"
+    bpy.context.view_layer.objects.active = props; bpy.ops.object.join(); opaque = props; opaque.name = f"{PREFIX}_opaque"; opaque.data.name = f"{PREFIX}_opaque"
     counts = {o.name: tris(o) for o in (opaque, cutout, bulb, table, stool)}
     bad = sum(1 for o in (opaque, cutout, bulb) for v in o.data.vertices if v.co.z > 0.03 and in_clear_ring(v.co.x, -v.co.y))
     counts["ring_violations"] = bad
+    export_animated(counts)
     print("TRIS", counts)
     if STAGE != 'geo':
         img = bpy.data.images.new("lm_bake", LM, LM, alpha=True, float_buffer=True)
         img.colorspace_settings.name = 'Non-Color'
-        atlas = ENV / "warung_atlas.png"
+        atlas = ATLAS_PNG
         mo = bake_material("bk_opaque", atlas, img); mc = bake_material("bk_cutout", atlas, img, alpha=True)
-        mf = bake_material("bk_felt", ENV / "felt_warung.png", img, tile=True)
+        mf = bake_material("bk_felt", FELT_PNG, img, tile=True)
         opaque.data.materials.append(mo); cutout.data.materials.append(mc)
         table.data.materials.append(mo); table.data.materials.append(mf)
         mg = bpy.data.materials.new("bk_gobo"); gobo.data.materials.append(mg)
         bulb.hide_render = True; stool.hide_render = True
-        do_bakes([opaque, cutout, table], gobo)
+        do_bakes([o for o in (opaque, cutout, table) if o.data.polygons], gobo)
     gobo.hide_render = True
-    export(SRC / "warung_kopi.glb", [opaque, cutout, bulb], [["warung_opaque"], ["warung_cutout"], ["warung_bulbs"]])
+    export(SRC / f"{GLB}.glb", [opaque, cutout, bulb], [[f"{PREFIX}_opaque"], [f"{PREFIX}_cutout"], [f"{PREFIX}_bulbs"]])
     export(SRC / "table_base.glb", [table], [["table_wood", "felt"]])
     export(SRC / "stool.glb", [stool], [["stool"]])
     import json
     (SRC / "tris.json").write_text(json.dumps(counts, indent=1))
     if os.environ.get("ENV_SAVE_BLEND"):
-        bpy.ops.wm.save_as_mainfile(filepath=str(SRC / "warung_build.blend"))
+        bpy.ops.wm.save_as_mainfile(filepath=str(SRC / f"{PREFIX}_build.blend"))
 
 
 main()

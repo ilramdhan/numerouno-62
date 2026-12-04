@@ -1,5 +1,8 @@
 """Arena packaging + ledgers (BRIEF 4.3 / 4.4): meshopt glbs, material patch, KTX2, inspect, QA.
-Run last: .venv/bin/python -I scripts/env_finish.py   (after env_textures, env_build, env_lightmap, env_preview)"""
+Run last: .venv/bin/python -I scripts/env_finish.py   (after env_textures, env_build, env_lightmap, env_preview)
+ENV_ARENA=pasarmalam|rooftop|posronda packages that arena into assets/m4/arenas/<arena>/ (arena glb, animated
+glbs, three KTX2 textures) and writes src/finish.json + src/inspect_*.txt; the QA ledger for A2-A4 is written by
+scripts/env_qa_arenas.py."""
 import sys, json, struct, subprocess, shutil, re
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -18,7 +21,7 @@ def run(cmd):
     return p.returncode, (p.stdout + p.stderr)
 
 
-def ktx2():
+def ktx2(TEX=TEX, ENV=ENV):
     """PNG -> KTX2 (UASTC + full mip chain) with basisu. Returns {name: (ok, command)}."""
     out = {}
     exe = shutil.which("basisu")
@@ -44,8 +47,8 @@ def ktx2():
     return out
 
 
-def patch_glb(path, ext):
-    """Game-ready materials: unlit, cutout mask, emissive bulbs, external shared textures."""
+def patch_glb(path, ext, P="warung", emissive=(1.0, 0.78, 0.45)):
+    """Game-ready materials: unlit, cutout mask, emissive bulbs, external shared textures. P = arena prefix."""
     d = path.read_bytes()
     jl = struct.unpack("<I", d[12:16])[0]
     j = json.loads(d[20:20 + jl]); rest = d[20 + jl:]
@@ -78,18 +81,29 @@ def patch_glb(path, ext):
             pbr["roughnessFactor"] = 0.55
             m["extras"] = {"note": "COLOR_0 is white: tint with material.color"}
             continue
-        if n == "warung_bulbs":
-            pbr["baseColorTexture"] = {"index": tex("warung_atlas")}
-            m["emissiveFactor"] = [1.0, 0.78, 0.45]; m["emissiveTexture"] = {"index": tex("warung_atlas")}
+        if n == f"{P}_bulbs":
+            pbr["baseColorTexture"] = {"index": tex(f"{P}_atlas")}
+            m["emissiveFactor"] = list(emissive); m["emissiveTexture"] = {"index": tex(f"{P}_atlas")}
             m["extras"] = {"note": "string bulbs; raise emissive for night arenas"}
             continue
+        if n.startswith(f"{P}_anim_"):            # animated pieces (A2-A4): unlit atlas, no lightmap, moved by the game
+            mode = n.rsplit("_", 1)[1].upper()
+            pbr["baseColorTexture"] = {"index": tex(f"{P}_atlas")}
+            m["extensions"] = {"KHR_materials_unlit": {}}; used.add("KHR_materials_unlit")
+            m["doubleSided"] = True
+            if mode == "MASK":
+                m.update(alphaMode="MASK", alphaCutoff=0.5)
+            elif mode == "BLEND":
+                m["alphaMode"] = "BLEND"
+            m["extras"] = {"animated": True, "note": "no lightmap: the game moves the named parent node"}
+            continue
         if n == "felt":
-            pbr["baseColorTexture"] = {"index": tex("felt_warung", 1)}
+            pbr["baseColorTexture"] = {"index": tex(f"felt_{P}", 1)}
         else:
-            pbr["baseColorTexture"] = {"index": tex("warung_atlas")}
+            pbr["baseColorTexture"] = {"index": tex(f"{P}_atlas")}
         m["extensions"] = {"KHR_materials_unlit": {}}; used.add("KHR_materials_unlit")
-        m["extras"] = {"lightMap": f"warung_lightmap.{ext}", "lightMapTexCoord": 1, "lightMapColorSpace": "srgb", "vertexAO": "COLOR_0"}
-        if n == "warung_cutout":
+        m["extras"] = {"lightMap": f"{P}_lightmap.{ext}", "lightMapTexCoord": 1, "lightMapColorSpace": "srgb", "vertexAO": "COLOR_0"}
+        if n == f"{P}_cutout":
             m.update(alphaMode="MASK", alphaCutoff=0.5, doubleSided=True)
     j["extensionsUsed"] = sorted(used)
     if req:
@@ -114,7 +128,42 @@ def gpu_bytes(w, h, bpp, mips=True):
     return int(w * h * bpp / 8 * (4 / 3 if mips else 1))
 
 
+def main_arena():
+    """A2-A4: package one arena; numbers go to src/finish.json for scripts/env_qa_arenas.py."""
+    tex = {f"{PREFIX}_atlas": dict(srgb=True, wrap=False), f"{PREFIX}_lightmap": dict(srgb=True, wrap=False), f"felt_{PREFIX}": dict(srgb=True, wrap=True)}
+    k = ktx2(tex, OUT)
+    if not all(ok for ok, _ in k.values()):
+        raise SystemExit(f"KTX2 conversion failed: {[c for ok, c in k.values() if not ok]}")
+    rows = []
+    for name in [GLB] + [a["file"] for a in ANIMATED]:
+        src, dst = SRC / f"{name}.glb", OUT / f"{name}.glb"
+        rc, log = run(["npx", "--yes", "@gltf-transform/cli", "meshopt", str(src), str(dst)])
+        if rc != 0:
+            raise SystemExit(f"meshopt failed for {name}: {log[-600:]}")
+        j = patch_glb(dst, "ktx2", PREFIX, BULB_EMISSIVE)
+        tris, meshes, prims, attrs = glb_stats(j)
+        rc, log = run(["npx", "--yes", "@gltf-transform/cli", "inspect", str(dst)])
+        (SRC / f"inspect_{name}.txt").write_text(re.sub(r"\x1b\[[0-9;]*m", "", log).strip()[:6000] + "\n")
+        rows.append(dict(file=f"{name}.glb", tris=tris, meshes=meshes, prims=prims, bytes=dst.stat().st_size, attrs=attrs,
+                         nodes=[n.get("name") for n in j.get("nodes", [])], materials=[m["name"] for m in j.get("materials", [])]))
+    texs, gpu = [], 0
+    for name in tex:
+        im = Image.open(OUT / f"{name}.png"); w, h = im.size
+        c = gpu_bytes(w, h, 8); gpu += c
+        texs.append(dict(name=name, size=[w, h], mode=im.mode, png=(OUT / f"{name}.png").stat().st_size, ktx2=(OUT / f"{name}.ktx2").stat().st_size, gpu=c, cmd=k[name][1]))
+    counts = json.loads((SRC / "tris.json").read_text())
+    note = (SRC / "preview_note.txt").read_text().strip() if (SRC / "preview_note.txt").exists() else "not rendered yet"
+    fin = dict(arena=ARENA, title=TITLE, budget=A.BUDGET, rows=rows, textures=texs, gpu_ktx2=gpu, ring_violations=counts.get("ring_violations"),
+               animated=ANIMATED, preview_note=note)
+    (SRC / "finish.json").write_text(json.dumps(fin, indent=1))
+    total = sum(r["tris"] for r in rows)
+    print(f"{ARENA}: {total:,} tris of {A.BUDGET['tris']:,} ({', '.join(f'{r['file']} {r['tris']:,}' for r in rows)}); "
+          f"GPU {gpu / 2**20:.2f} MB of {A.BUDGET['gpu_mb']} MB; ring violations {counts.get('ring_violations')}")
+
+
 def main():
+    if A is not None:
+        return main_arena()
     k = ktx2()
     ext = "ktx2" if all(ok for ok, _ in k.values()) else "png"
     rows, inspect = [], []
