@@ -32,6 +32,8 @@ Daylight exposing low-poly edges is mitigated by soft gradient ambient (no harsh
 
 ## 3. Colour System
 
+> **Amended 2026-12-04 (user decision):** suit colours move to the familiar warm-red / yellow / green / blue families (Bara ▲ `#E0483E`, Kunyit ● `#F2C230`, Daun ◆ `#3FA65A`, Laut ★ `#2F7FD0`, starting values) so players read the rules instantly; wilds move to an ink field with a 4-colour shape pinwheel; the back moves to warm brown `#5A4636`. The other trade-dress limits stay (no oval, no border frame, no slanted numerals, wajik medallion, shape glyphs). This overrides the R/Y/G/B bans in §1 pillar 4, §8 and the table below. Source of truth for the new set: `production/asset-briefs/fable-asset-pack-prompt.md` §2.1. Accepted risk: closer to genre trade dress — legal re-check before launch.
+
 Suits are **named**, shaped, and coloured — the hue set deliberately avoids the R/Y/G/B quartet.
 
 Soft pastel fields, one shared dark warm ink. All ratios below verified 2026-12-03 by hand via WCAG 2.x relative luminance (sRGB linearisation, L = 0.2126R′+0.7152G′+0.0722B′, contrast = (L₁+0.05)/(L₂+0.05)).
