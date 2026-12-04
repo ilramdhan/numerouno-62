@@ -1,7 +1,7 @@
 // Wire protocol v1 (ADR-010: JSON; ADR-002: plain ws). Arch §4 message schema, §3 input validation.
 // Every inbound message is parsed here and rejected on failure; legality is the server's job (legalActions).
 import { z } from 'zod';
-import { KNOBS, RULES_VERSION, validateConfig, type Action, type GameEvent, type RoomConfig } from '@numerouno/rules';
+import { KNOBS, RULES_VERSION, legalActions, validateConfig, type Action, type CardId, type GameEvent, type GameState, type RoomConfig } from '@numerouno/rules';
 
 /** Bumped on any breaking wire change; every message carries it as `v`. */
 export const PROTOCOL_VERSION = 1;
@@ -54,14 +54,20 @@ export const actionSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('catch'), player: seat }),
 ]);
 
-// ponytail: mirrors rules `GameEvent` unredacted; M2-E1-S02 (ADR-004) replaces CardsDrawn with a count-only variant for opponents.
+/** Most legal actions in one view (a full hand of wilds × colors × targets stays far below). */
+export const MAX_LEGAL_ACTIONS = 4096;
+
+/**
+ * Rules `GameEvent` as it goes on the wire (ADR-004): `CardsDrawn` always has `count`; `cards` only for the drawer.
+ * Every other event is public as-is.
+ */
 export const gameEventSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('RoundStarted'), firstPlayer: seat, top: cardId }),
   z.strictObject({ type: z.literal('CardPlayed'), player: seat, card: cardId, color: color.optional() }),
   z.strictObject({ type: z.literal('CardsDiscarded'), player: seat, cards }),
   z.strictObject({ type: z.literal('HandsSwapped'), a: seat, b: seat }),
   z.strictObject({ type: z.literal('HandsRotated'), direction: z.union([z.literal(1), z.literal(-1)]) }),
-  z.strictObject({ type: z.literal('CardsDrawn'), player: seat, cards }),
+  z.strictObject({ type: z.literal('CardsDrawn'), player: seat, count, cards: cards.optional() }),
   z.strictObject({ type: z.literal('StackGrew'), total: count }),
   z.strictObject({ type: z.literal('StackResolved'), player: seat, total: count }),
   z.strictObject({ type: z.literal('TurnChanged'), player: seat }),
@@ -73,9 +79,70 @@ export const gameEventSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('RoundEnded'), winner: seat }),
 ]);
 
-// ponytail: placeholder until M2-E1-S02 owns PlayerView (ADR-004); only your own seat and hand for now.
-export const playerViewSchema = z.strictObject({ seat: seat.nullable(), hand: cards, seq: count });
+/**
+ * One viewer's redacted round state (ADR-004, arch §3). Never carries an opponent's card, the draw pile, the
+ * discard pile under its top (it holds swap overflow and Mercy-coin hands), out-of-play hands, or the RNG.
+ * `seat: null` is a spectator: no hand, no legal actions. Card faces: `buildDeck(config)[id]` (ids are canonical).
+ */
+export const playerViewSchema = z.strictObject({
+  seat: seat.nullable(),
+  seq: count,
+  phase: z.enum(['playing', 'roundOver']),
+  config: roomConfigSchema,
+  current: seat,
+  direction: z.union([z.literal(1), z.literal(-1)]),
+  activeColor: color.nullable(),
+  pendingDraw: z.strictObject({ total: count, lastValue: count }).nullable(),
+  catchWindow: z.strictObject({ offender: seat }).nullable(),
+  winner: seat.nullable(),
+  /** Per seat, public facts only. */
+  players: z.array(z.strictObject({ count, eliminated: z.boolean(), called: z.boolean() })).max(KNOBS.players.max).readonly(),
+  /** Coin sides are declared openly at game start (GDD §3.1 Coins). */
+  coins: z.array(z.enum(['mercy', 'noMercy']).nullable()).max(KNOBS.players.max).readonly(),
+  /** Your hand; empty for a spectator. */
+  hand: cards,
+  /** The card you drew this turn and may now play; null unless it is yours. */
+  drawn: cardId.nullable(),
+  discardTop: cardId,
+  discardCount: count,
+  drawCount: count,
+  /** Your legal actions now (rules `legalActions`); the server still validates every intent. */
+  legal: z.array(actionSchema).max(MAX_LEGAL_ACTIONS).readonly(),
+});
 export type PlayerView = z.infer<typeof playerViewSchema>;
+export type WireEvent = z.infer<typeof gameEventSchema>;
+/** A seat, or a spectator (sees no hand). */
+export type Viewer = number | 'spectator';
+
+/** Derives `viewer`'s redacted view from the full state (ADR-004). Pure; the server calls it per connection. */
+export function viewFor(state: GameState, viewer: Viewer): PlayerView {
+  const me = viewer === 'spectator' ? null : viewer;
+  if (me !== null && !state.players[me]) throw new RangeError(`viewer ${me}`);
+  return {
+    seat: me, seq: state.seq, phase: state.phase, config: state.config,
+    current: state.current, direction: state.direction, activeColor: state.activeColor,
+    pendingDraw: state.pendingDraw && { total: state.pendingDraw.total, lastValue: state.pendingDraw.lastValue },
+    catchWindow: state.catchWindow && { offender: state.catchWindow.offender },
+    winner: state.winner,
+    players: state.players.map(p => ({ count: p.hand.length, eliminated: p.eliminated, called: p.called })),
+    coins: [...state.coins],
+    hand: me === null ? [] : [...state.players[me]!.hand],
+    drawn: me !== null && state.current === me ? state.drawn : null,
+    discardTop: state.discardPile.at(-1)!,
+    discardCount: state.discardPile.length,
+    drawCount: state.drawPile.length,
+    legal: me === null ? [] : legalActions(state, me),
+  };
+}
+
+/** Redacts one rules event for `viewer`: a `CardsDrawn` keeps its card ids only for the drawer (ADR-004). */
+export function redactEvent(e: GameEvent, viewer: Viewer): WireEvent {
+  if (e.type !== 'CardsDrawn') return e;
+  return e.player === viewer ? { type: 'CardsDrawn', player: e.player, count: e.cards.length, cards: [...e.cards] } : { type: 'CardsDrawn', player: e.player, count: e.cards.length };
+}
+
+/** `redactEvent` over a batch. */
+export const redactEvents = (events: readonly GameEvent[], viewer: Viewer): WireEvent[] => events.map(e => redactEvent(e, viewer));
 
 const v = z.literal(PROTOCOL_VERSION);
 const msg = <T extends string, S extends z.ZodRawShape>(type: T, shape: S) => z.strictObject({ v, type: z.literal(type), ...shape });
@@ -144,5 +211,6 @@ export const encodeServerMessage = (m: ServerMessage): string => JSON.stringify(
 // Compile-time drift guard: the wire schemas must stay equal to the rules types (`pnpm --filter @numerouno/protocol build`).
 type Equal<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
 const actionsMatch: Equal<z.infer<typeof actionSchema>, Action> = true;
-const eventsMatch: Equal<z.infer<typeof gameEventSchema>, GameEvent> = true;
+type DrawnWire = { readonly type: 'CardsDrawn'; readonly player: number; readonly count: number; readonly cards?: readonly CardId[] };
+const eventsMatch: Equal<WireEvent, Exclude<GameEvent, { type: 'CardsDrawn' }> | DrawnWire> = true;
 void actionsMatch; void eventsMatch;

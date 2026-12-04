@@ -3,9 +3,10 @@ import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import {
   MAX_CLIENT_MESSAGE_CHARS, MAX_EVENTS_PER_BATCH, PROTOCOL_VERSION, ROOM_CODE_ALPHABET,
-  encodeClientMessage, encodeServerMessage, parseClientMessage, parseServerMessage,
+  encodeClientMessage, encodeServerMessage, parseClientMessage, parseServerMessage, viewFor,
   type ClientMessage, type ServerMessage,
 } from '@numerouno/protocol';
+import { startRound, validateConfig } from '@numerouno/rules';
 import normal from '../../../data/config/modes/normal.json';
 
 const config = { ...normal, players: 4 };
@@ -34,8 +35,9 @@ const serverSamples: ServerMessage[] = [
   { v, type: 'joined', code: 'ZZZ999', seat: 0, resumeToken: token },
   { v, type: 'roomUpdate', code: 'ABC234', host: 0, private: true, started: false, config: config as never, seats: [{ name: 'Budi', bot: false, connected: true, ready: false }, null] },
   { v, type: 'ack', id: 7 },
-  { v, type: 'events', seq: 3, events: [{ type: 'CardsDrawn', player: 1, cards: [1, 2] }, { type: 'HandsRotated', direction: -1 }, { type: 'RoundEnded', winner: 2 }] },
-  { v, type: 'snapshot', view: { seat: 1, hand: [5, 9], seq: 3 } },
+  { v, type: 'events', seq: 3, events: [{ type: 'CardsDrawn', player: 1, count: 2, cards: [1, 2] }, { type: 'CardsDrawn', player: 2, count: 3 }, { type: 'HandsRotated', direction: -1 }, { type: 'RoundEnded', winner: 2 }] },
+  { v, type: 'snapshot', view: viewFor(startRound(validateConfig(config), 7, 0).state, 1) },
+  { v, type: 'snapshot', view: viewFor(startRound(validateConfig(config), 7, 0).state, 'spectator') },
   { v, type: 'emote', seat: 2, emote: 0 },
   { v, type: 'error', code: 'illegalAction', id: 7 },
   { v, type: 'pong', t: 1 },
@@ -130,7 +132,8 @@ describe('property: generated valid messages round-trip', () => {
     fc.record({ v: fc.constant(v), type: fc.constantFrom('kick', 'transfer' as const), seat }),
   ) as fc.Arbitrary<ClientMessage>;
   const event = fc.oneof(
-    fc.record({ type: fc.constantFrom('CardsDrawn', 'CardsDiscarded' as const), player: seat, cards: fc.array(card, { maxLength: 30 }) }),
+    fc.record({ type: fc.constant('CardsDiscarded' as const), player: seat, cards: fc.array(card, { maxLength: 30 }) }),
+    fc.record({ type: fc.constant('CardsDrawn' as const), player: seat, count: fc.nat({ max: 30 }), cards: fc.array(card, { maxLength: 30 }) }, { requiredKeys: ['type', 'player', 'count'] }),
     fc.record({ type: fc.constant('CallCaught' as const), by: seat, offender: seat }),
     fc.record({ type: fc.constant('CardPlayed' as const), player: seat, card, color }, { requiredKeys: ['type', 'player', 'card'] }),
   );
