@@ -33,6 +33,8 @@ export function parseHudDebug(q: string | null): HudDebug {
 export function createHud(parent: HTMLElement, send: (a: Action) => void, opts: { reduced: boolean; debug: HudDebug }): { update(f: Frame, locked: boolean): void } {
   const root = document.createElement('div'); root.className = 'hud'; root.hidden = true; if (opts.reduced) root.classList.add('reduced');
   let chosen: Chosen = {}, pending = -1, view: OfflineView | null = null, seq = -1;
+  let rawView: OfflineView | null = null, locked_ = false, hintTimer: ReturnType<typeof setTimeout> | undefined;
+  const hint = document.createElement('div'); hint.className = 'hud-hint'; hint.setAttribute('role', 'alert'); hint.hidden = true;
   const status = document.createElement('div'); status.className = 'hud-status'; status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite');
   const win = document.createElement('div'); win.className = 'hud-win'; win.hidden = true;
   const seats = createSeats(), stack = createStack();
@@ -40,6 +42,12 @@ export function createHud(parent: HTMLElement, send: (a: Action) => void, opts: 
   const hand = createHand(id => {
     if (!view) return;
     chosen = {}; pending = id; tryPlay();
+  }, (_id, el) => { // F1: an unplayable card shakes and says why (reason from the unlocked view)
+    if (!rawView) return;
+    const v = rawView;
+    hint.textContent = v.phase !== 'playing' || v.current !== v.me || locked_ ? STR.rejectTurn : v.pendingDraw ? STR.rejectStack(v.pendingDraw.total) : STR.rejectMatch;
+    hint.hidden = false; clearTimeout(hintTimer); hintTimer = setTimeout(() => { hint.hidden = true; }, 2200);
+    el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
   });
   const ampun = createAmpun(type => { if (view) { const a = view.legal.find(x => x.type === type); if (a) send(a); } });
   const draw = btn('hud-draw', STR.draw, () => { const a = view?.legal.find(x => x.type === 'draw'); if (a) send(a); });
@@ -49,7 +57,7 @@ export function createHud(parent: HTMLElement, send: (a: Action) => void, opts: 
   const strip = document.createElement('div'); strip.className = 'hud-strip';
   strip.append(ownMeter.el, draw, pass);
   dock.append(strip, hand.el, ampun.el);
-  root.append(seats.el, status, stack.el, win, picker.el, dock);
+  root.append(seats.el, status, hint, stack.el, win, picker.el, dock);
   parent.append(root);
 
   function btn(cls: string, text: string, fn: () => void): HTMLButtonElement {
@@ -67,6 +75,7 @@ export function createHud(parent: HTMLElement, send: (a: Action) => void, opts: 
     if (!v) return;
     root.hidden = false;
     if (v.seq !== seq) { seq = v.seq; pending = -1; chosen = {}; } // a new snapshot closes any open pick
+    rawView = v; locked_ = locked;
     view = locked ? { ...v, legal: [] } : v;
     const d = opts.debug, lim = v.config.mercyLimit;
     const ps = pending >= 0 ? pickerState(view.legal, pending, chosen) : { kind: 'closed' as const };

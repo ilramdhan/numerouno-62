@@ -11,5 +11,6 @@ export const STR = {
   get pickColor() { return t('hud.pickColor'); }, get pickDiscard() { return t('hud.pickDiscard'); }, get pickTarget() { return t('hud.pickTarget'); },
   get pickTop() { return t('hud.pickTop'); }, get cancel() { return t('hud.cancel'); },
   wins: (n: string) => t('hud.wins', { n }), get hand() { return t('hud.hand'); }, mercyOf: (c: number, l: number) => t('hud.mercyOf', { c, l }),
+  get rejectTurn() { return t('hud.rejectTurn'); }, get rejectMatch() { return t('hud.rejectMatch'); }, rejectStack: (n: number) => t('hud.rejectStack', { n }),
   get colour() { return { red: t('colour.red'), yellow: t('colour.yellow'), green: t('colour.green'), blue: t('colour.blue') } as Record<string, string>; },
 };

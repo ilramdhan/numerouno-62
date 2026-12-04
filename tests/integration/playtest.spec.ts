@@ -33,12 +33,11 @@ async function humanTable(page: Page): Promise<void> {
   await expect(page.locator('.hud-status')).toHaveText('Giliranmu', { timeout: 30_000 });
 }
 
-// The unplayable card is a disabled button (src/client/hud/hand.ts) with no click handler: this measures what a player sees.
+// The unplayable card is an aria-disabled button (src/client/hud/hand.ts): the click must shake it and show a reason.
 test('clicking an unplayable card gives visible feedback within 500 ms @playtest', async ({ page }) => {
-  test.fail(true, 'M1-E5-S02 finding F1: no feedback exists for an unplayable card (disabled button, no handler). Remove when fixed.');
   test.setTimeout(60_000);
   await humanTable(page);
-  const card = page.locator('.hud-card:disabled').first();
+  const card = page.locator('.hud-card[aria-disabled=true]').first();
   if (!(await card.count())) test.skip(true, 'every card is playable on this seed');
   const box = (await card.boundingBox())!;
   // Control: the same window with no click. Feedback = a mutation that the idle table does not produce on its own.
@@ -50,12 +49,21 @@ test('clicking an unplayable card gives visible feedback within 500 ms @playtest
   }), ms);
   const idle = await watch(FEEDBACK_BUDGET_MS + 300);
   const clickWatch = watch(FEEDBACK_BUDGET_MS + 300);
+  await page.waitForTimeout(50); // let the observer attach before the click
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   const after = await clickWatch;
   console.log(`idle mutations: ${idle.length}; with click: ${after.length}; sample: ${after.slice(0, 3).join(' | ')}`);
-  const ms = after.length > idle.length ? Number(after[0]!.split('ms')[0]) : null;
+  // The idle HUD mutates every frame, so only mutations on the feedback elements count; the idle window must have none.
+  const fb = (l: string[]) => l.filter(x => /hud-hint|shake/.test(x));
+  expect(fb(idle), 'idle table must not produce feedback').toHaveLength(0);
+  const ms = fb(after).length ? Number(fb(after)[0]!.split('ms')[0]) : null;
   console.log(`unplayable-card feedback: ${ms === null ? 'none within 800 ms' : `${ms} ms`}`);
   await page.screenshot({ path: `${OUT}/unplayable-click.png` });
+  await page.screenshot({ path: 'production/qa/evidence/m1-e5-s03/feedback-landscape.png' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(300); // let the HUD relayout before re-triggering the hint
+  await page.locator('.hud-card[aria-disabled=true]').first().click({ force: true });
+  await page.screenshot({ path: 'production/qa/evidence/m1-e5-s03/feedback-portrait.png' });
   expect(ms, 'no visible feedback').not.toBeNull();
   expect(ms!).toBeLessThan(FEEDBACK_BUDGET_MS);
 });

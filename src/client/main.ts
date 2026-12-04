@@ -414,7 +414,7 @@ install({
 // ---- Menu (M1-E4-S05): the title scene shows it unless a QA param (?play=, ?cards=) asks for something else.
 // Start launches the offline match; ?play=offline|bots starts one at load with the noMercy preset.
 let menu: ReturnType<typeof createMenu> | undefined;
-if (playMode) startMatch({ ...noMercy, players: debugPlayers }, ['human', ...Array.from({ length: debugPlayers - 1 }, (_, i) => (['santai', 'lihai', 'kejam'] as const)[i % 3]!)], 1);
+if (playMode) startMatch({ ...noMercy, players: debugPlayers }, ['human', ...Array.from({ length: debugPlayers - 1 }, (_, i) => (['santai', 'lihai', 'kejam'] as const)[i % 3]!)], debugSeed ?? 1);
 else if (!cardsMode) {
   menu = createMenu(document.body, r => {
     menu!.hide(); setMuted(menu!.settings.muted);

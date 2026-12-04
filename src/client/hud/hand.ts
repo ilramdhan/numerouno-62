@@ -19,8 +19,8 @@ export function handState(view: OfflineView, locked: boolean): HandState {
   return { cards, draw: !locked && view.legal.some(a => a.type === 'draw'), pass: !locked && view.legal.some(a => a.type === 'pass') };
 }
 
-/** Horizontal strip of card buttons. Rebuilt only when the hand or playability changes. */
-export function createHand(onPick: (id: number) => void): { el: HTMLElement; update(s: HandState): void } {
+/** Horizontal strip (unplayable cards are aria-disabled, not disabled: still focusable; `onReject` gives the feedback) of card buttons. Rebuilt only when the hand or playability changes. */
+export function createHand(onPick: (id: number) => void, onReject: (id: number, el: HTMLElement) => void): { el: HTMLElement; update(s: HandState): void } {
   const el = document.createElement('div'); el.className = 'hud-hand'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', STR.hand);
   let key = '';
   return { el, update(s) {
@@ -30,12 +30,12 @@ export function createHand(onPick: (id: number) => void): { el: HTMLElement; upd
     const focused = (document.activeElement as HTMLElement | null)?.dataset.card;
     el.replaceChildren(...s.cards.map(c => {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'hud-card'; b.dataset.card = String(c.id); b.dataset.color = c.color;
-      b.disabled = !c.playable; b.classList.toggle('playable', c.playable);
+      b.setAttribute('aria-disabled', String(!c.playable)); b.classList.toggle('playable', c.playable);
       b.setAttribute('aria-label', `${c.label} ${STR.colour[c.color] ?? ''}`.trim());
       b.innerHTML = `<span class="hud-chip" aria-hidden="true">${c.glyph}</span><span class="hud-card-label" aria-hidden="true">${c.label}</span>`;
-      b.addEventListener('click', () => onPick(c.id));
+      b.addEventListener('click', () => c.playable ? onPick(c.id) : onReject(c.id, b)); // aria-disabled: focusable, never plays
       return b;
     }));
-    if (focused) el.querySelector<HTMLElement>(`[data-card="${focused}"]:not(:disabled)`)?.focus();
+    if (focused) el.querySelector<HTMLElement>(`[data-card="${focused}"]`)?.focus();
   } };
 }

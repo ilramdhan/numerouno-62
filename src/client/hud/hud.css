@@ -38,7 +38,10 @@
 .hud-btn:disabled { background: var(--panel); color: #6B6258; border-color: var(--mist); cursor: default; }
 .hud-hand { display: flex; gap: 6px; max-width: 100%; overflow-x: auto; padding: 14px 4px 4px; pointer-events: auto; scrollbar-width: thin; }
 .hud-card { flex: 0 0 auto; width: 52px; height: 76px; border-radius: 10px; background: var(--paper); border: 2px solid var(--mist); display: grid; place-items: center; gap: 0; padding: 2px; align-content: center; position: relative; }
-.hud-card:disabled { opacity: .7; cursor: default; }
+.hud-card[aria-disabled=true] { opacity: .7; cursor: default; }
+.hud-card.shake { animation: hud-shake .3s; }
+@keyframes hud-shake { 20%, 60% { translate: -5px 0; } 40%, 80% { translate: 5px 0; } }
+.hud-hint { position: absolute; top: 120px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--paper); border-radius: 16px; padding: 4px 14px; max-width: 90vw; text-align: center; }
 .hud-card.playable { border-color: var(--gold-dark); box-shadow: 0 0 0 2px var(--gold), 0 3px 6px rgba(59,51,44,.35); transform: translateY(-8px); }
 .hud-chip { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: var(--ink); font-size: 16px; line-height: 1; background: var(--chip, var(--paper)); }
 [data-color=red] { --chip: #D84436; } [data-color=yellow] { --chip: #F2C230; } [data-color=green] { --chip: #4EC283; } [data-color=blue] { --chip: #2F7FD0; } [data-color=wild] { --chip: #3B332C; }
@@ -64,5 +67,5 @@
   .hud-ampun { position: static; grid-column: 3; justify-self: end; }
   .hud-card { width: 60px; height: 88px; }
 }
-@media (orientation: portrait) { .hud-seats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; } .hud-seat { min-width: 0; } .hud-status { top: auto; bottom: 206px; } .hud-stack { top: 41%; } .hud-stack-box { width: 84px; height: 84px; } .hud-meter-large { width: 150px; } .hud-ampun { width: 84px; bottom: 112px; } .hud-seat { padding: 3px 5px; } .hud-meter-mini { width: 100%; } }
+@media (orientation: portrait) { .hud-seats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; } .hud-seat { min-width: 0; } .hud-status { top: auto; bottom: 206px; } .hud-hint { top: auto; bottom: 240px; } .hud-stack { top: 41%; } .hud-stack-box { width: 84px; height: 84px; } .hud-meter-large { width: 150px; } .hud-ampun { width: 84px; bottom: 112px; } .hud-seat { padding: 3px 5px; } .hud-meter-mini { width: 100%; } }
 .hud[hidden]{display:none}
