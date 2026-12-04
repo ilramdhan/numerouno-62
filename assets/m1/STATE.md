@@ -188,7 +188,7 @@ Open points: three.js loading of the external KTX2 URIs from the glb is unverifi
 Regenerate, in this order (each re-runnable):
 1. `.venv/bin/python -I scripts/avatar_textures.py` - palette strip (256 x 512) + `palette.json`, faces atlas (SVG -> PNG -> KTX2) + json, bot presets, `preview/avatars_faces.png`
 2. `blender -b -P scripts/avatar_build.py` - body, 8 hair, 6 tops, 4 accessories on the shared rig, `flair.glb` (4 unskinned meshes) -> `avatars/src/*.glb`, `build.json`
-3. `blender -b -P scripts/avatar_anim.py` - 21 clips -> `avatars/src/anims.glb`, `reach.json`; exits non-zero if a clip starts / ends on the wrong pose or a one-shot is over 2 s
+3. `blender -b -P scripts/avatar_anim.py` - 23 clips -> `avatars/src/anims.glb`, `reach.json`; exits non-zero if a clip starts / ends on the wrong pose, a one-shot is over 2 s, or a `_far` clip lifts the root
 4. `blender -b -P scripts/avatar_reach.py` - every clip as skinned geometry against the game's table and seats, n = 2-10 -> `avatars/src/clearance.json` (observations, no verdict;
    feeds the tables below). Its seat layout is a port of `src/client/scene/layout.ts`; `avatars/src/seats_game.json` (a node dump of `seatAnchors`) is compared when present.
 5. `.venv/bin/python -I scripts/avatar_reactions.py` - `avatars/reactions.json` (fails on an unknown clip / face / then / prop)
@@ -204,8 +204,8 @@ Shared constants: `scripts/avatar_common.py` (palette layout, bone list, kinds, 
 Results (shipped files): body 1,508 tris; hair peci 208, slick 308, hijab 288, bucket 272, helm_ojek 268, curly 308, ponytail 314, cap 277; tops tee 312, batik 330, jacket 376, jersey 313, koko 374, hoodie 374;
 accessories glasses 76, headphones 144, towel_shoulder 100, lollipop 44; flair kopi 104, teh 96, es_jeruk 111, gorengan 140 (one file, 451 tris).
 Worst legal avatar 2,482 tris (ponytail + jacket + headphones + gorengan; limit 5,000). 18 joints in every skin; `flair.glb` unskinned.
-Sizes: 20 mesh glbs 196,744 B together (body 18,224 B, flair 15,528 B); `anims.glb` 223,080 B with 21 clips
-(M1: 83,924 B with 8); `palette_strip.png` 16,021 B; `reactions.json` 6,805 B.
+Sizes: 20 mesh glbs 196,744 B together (body 18,224 B, flair 15,528 B); `anims.glb` 250,748 B with 23 clips
+(M1: 83,924 B with 8); `palette_strip.png` 16,021 B; `reactions.json` 8,051 B.
 Textures on the GPU: 1.83 MiB (strip 524,288 B + faces KTX2 1,398,128 B). QA "Avatars": PASS.
 
 Conventions the game needs: avatar local origin = floor under the stool centre (authored for a 0.46 m seat; the final stool is 0.45 m, the shorts sink 5 mm into it), front = +Z; skin / colourway /
@@ -252,6 +252,8 @@ Reach, measured from the clips (metres at avatar scale 1, forward of the seat ce
 | `angry` | 44 | 1.833 |  | 0.33 / 0.90 | 0.24 | 0.00 / 0.02 | 0.49 / 0.34 / 0.27 | 0.49 (hand.L, f26) | 0.37 (bucket) |
 | `taunt_wave` | 44 | 1.833 |  | 0.28 / 0.75 | 0.11 | 0.00 / 0.01 | 0.52 / 0.38 / 0.40 | 0.53 (hand.R, f7) | 0.50 (curly) |
 | `thumbs_up` | 40 | 1.667 |  | 0.47 / 0.87 | 0.18 | 0.00 / 0.00 | 0.40 / 0.35 / 0.34 | 0.40 (hand.R, f2) | 0.44 (bucket) |
+| `collapse_far` | 44 | 1.833 |  | 0.79 / 0.94 | 0.61 | 0.23 / 0.00 | 0.52 / 0.35 / 0.42 | 0.52 (hand.L, f13) | 0.53 (ponytail) |
+| `slump_idle_far` | 96 | 4.000 | yes | 0.79 / 0.95 | 0.60 | 0.23 / 0.00 | 0.43 / 0.30 / 0.30 | 0.41 (hand.R, f24) | 0.40 (bucket) |
 
 Table and neighbours, world metres, worst seat per seat count. Neighbour margin = distance from the avatar's nearest point to the line half-way between its seat's centre line
 and the next seat's; negative = across that line. An idle neighbour keeps 21 cm on its own side (body + tops) at 8 players, 12 cm with the widest hair:
@@ -279,6 +281,8 @@ and the next seat's; negative = across that line. An idle neighbour keeps 21 cm 
 | `angry` | 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 | 199 66 3 3 -2 -3 4 5 | 19 / 17 / 17 / 11 / 14 / 11 / 16 / 16 | 16 (8p) |
 | `taunt_wave` | 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 | 204 68 3 3 -2 -4 4 4 | 8 / 5 / 7 / 1 / 3 / 0 / 6 / 4 | 6 (8p) |
 | `thumbs_up` | 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 | 190 65 10 10 5 4 10 10 | 11 / 9 / 10 / 3 / 6 / 3 / 10 / 9 | 10 (8p) |
+| `collapse_far` | 0.0 0.0 0.0 0.0 0.0 0.0 0.0 1.0 1.0 | 166 55 0 0 -5 -7 1 2 | 5 / 3 / 4 / -4 / 0 / -3 / 3 / 2 | 3 (8p) |
+| `slump_idle_far` | 0.0 0.0 0.0 0.0 0.0 0.0 0.0 1.7 1.8 | 169 58 9 9 4 3 9 10 | 8 / 6 / 6 / -1 / 2 / 0 / 6 / 5 | 6 (8p) |
 
 Read-out:
 - **8 players is the tightest count**, not 10: at 9-10 the 0.85 avatar scale more than pays for the closer seats.
@@ -289,11 +293,57 @@ Read-out:
 - Only `collapse`, `slump_idle` and `draw_card_pile` enter the table slab (at most 2.3 cm at 2-8 players; 3.1 cm at 9-10).
 - `play_card` / `draw_card` lean from the spine only: the palm centre lands 0.61-0.62 m out, about 9 cm short of the real edge (fingertips reach it). `draw_card_pile`
   slides the root 0.12 m so both palms land on the rim. `collapse` slides the root 0.23 m forward, 0 up, and rests the chin on the table edge.
-- At 9-10 players the avatar is scaled 0.85 about the floor, so the table is 0.82-0.85 m away and 0.88 m high in avatar units: every table-contact clip falls
-  about 13 cm short and low (`collapse` reads as a head peeking over the rim). Tested game-side fix: scale about the table-edge point (move 0.107 m toward the table, 0.1125 m up).
+- At 9-10 players the avatar is scaled 0.85 about the floor, so the table is 0.82-0.85 m away and 0.88 m high in avatar units. `collapse_far` / `slump_idle_far` are the collapsed pair for
+  those seats (`reactions.json` `crowded`, played on the seat anchor with no nudge): hips on the stool, no root lift, face against the outside of the rim. The chin does NOT reach the
+  rim top; see the per-seat table. `play_card`, `draw_card` and `draw_card_pile` still fall about 13 cm short and low there.
 
-Open points: nothing loaded in three.js or on a device by the asset pipeline; the 9-10 player table contact and the `play_card` / `draw_card` hover need a game-side or animation follow-up
-(see DECISIONS "Residuals"); `drawPile: 3` and the `play_card` face `grin` are design calls to confirm; the towel is rigid; all colours need art-director sign-off.
+Collapsed rest pose at the 0.85-scale seats, avatar on its seat anchor (world cm; `clearance.json` -> `clips.<clip>.<n>.rest_seats`). `collapse` is the clip the far variant replaces there:
+
+| Players | Clip | Seat | Edge (m) | Chin vs table top | Head to edge (- = over the table) | Hand over table: gap | Penetration at rest (part) | Max penetration in clip (part, frame) | Chest to edge | Pelvis bottom vs stool top | vs idle | Highest in clip vs idle | Pelvis over the seat (idle) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 9 | `collapse` | 1 | 0.700 | -11.7 | -0.5 | - | 0.3 (head) | 1.5 (face, f19) | 13.0 | -10.9 | -4.5 | 3.2 | 6.5 (25.3) |
+| 9 | `collapse` | 2 | 0.717 | -11.7 | 1.1 | - | 1.5 (head) | 3.1 (head, f19) | 12.9 | -10.9 | -4.5 | 3.2 | 6.5 (25.3) |
+| 9 | `collapse` | 3 | 0.727 | -11.7 | 2.0 | - | 1.0 (head) | 2.9 (head, f19) | 13.2 | -10.9 | -4.5 | 3.2 | 6.5 (25.3) |
+| 9 | `collapse` | 4 | 0.705 | -11.7 | 0.2 | - | 1.4 (head) | 2.7 (head, f19) | 12.7 | -10.9 | -4.5 | 3.2 | 6.5 (25.3) |
+| 9 | `collapse` | 5 | 0.705 | -11.7 | -0.1 | -1.3 | 0.9 (hand.L) | 0.9 (hand.L, f44) | 13.3 | -10.9 | -4.5 | 3.2 | 6.5 (25.3) |
+| 9 | `collapse` | 6 | 0.727 | -11.7 | 0.4 | -4.2 | 2.7 (hand.L) | 2.7 (hand.L, f44) | 13.7 | -10.9 | -4.5 | 3.2 | 6.5 (25.3) |
+| 9 | `collapse` | 7 | 0.717 | -11.7 | -0.1 | -3.5 | 1.5 (hand.L) | 1.5 (hand.L, f44) | 13.4 | -10.9 | -4.5 | 3.2 | 6.5 (25.3) |
+| 9 | `collapse` | 8 | 0.700 | -11.7 | -0.4 | - | 0.6 (head) | 1.6 (face, f19) | 12.9 | -10.9 | -4.5 | 3.2 | 6.5 (25.3) |
+| 9 | `collapse_far` | 1 | 0.700 | -6.3 | -0.6 | -1.1 | 0.7 (hand.L) | 0.7 (hand.L, f41) | 19.4 | -7.8 | -1.4 | 0.0 | 7.3 (25.3) |
+| 9 | `collapse_far` | 2 | 0.717 | -6.3 | -1.4 | -1.0 | 1.0 (hand.L) | 1.0 (hand.L, f44) | 18.7 | -7.8 | -1.4 | 0.0 | 7.3 (25.3) |
+| 9 | `collapse_far` | 3 | 0.727 | -6.3 | -0.9 | -1.0 | 0.7 (hand.L) | 0.7 (hand.L, f42) | 18.7 | -7.8 | -1.4 | 0.0 | 7.3 (25.3) |
+| 9 | `collapse_far` | 4 | 0.705 | -6.3 | -1.3 | -1.1 | 1.0 (hand.L) | 1.0 (hand.L, f44) | 18.9 | -7.8 | -1.4 | 0.0 | 7.3 (25.3) |
+| 9 | `collapse_far` | 5 | 0.705 | -6.3 | 0.3 | 0.3 | 0.0 (head) | 0.4 (head, f19) | 19.4 | -7.8 | -1.4 | 0.0 | 7.3 (25.3) |
+| 9 | `collapse_far` | 6 | 0.727 | -6.3 | 1.5 | - | 0.0 (head) | 0.4 (head, f19) | 20.1 | -7.8 | -1.4 | 0.0 | 7.3 (25.3) |
+| 9 | `collapse_far` | 7 | 0.717 | -6.3 | 1.0 | - | 0.0 (head) | 0.4 (head, f19) | 19.8 | -7.8 | -1.4 | 0.0 | 7.3 (25.3) |
+| 9 | `collapse_far` | 8 | 0.700 | -6.3 | -0.7 | -1.1 | 0.7 (hand.L) | 0.8 (hand.L, f41) | 19.4 | -7.8 | -1.4 | 0.0 | 7.3 (25.3) |
+| 10 | `collapse` | 1 | 0.706 | -11.7 | -0.2 | -1.3 | 0.1 (head) | 0.8 (face, f19) | 13.3 | -10.9 | -4.5 | 3.2 | 6.5 (25.3) |
+| 10 | `collapse` | 2 | 0.705 | -11.7 | 0.1 | - | 1.5 (head) | 2.6 (head, f19) | 12.7 | -10.9 | -4.5 | 3.2 | 6.5 (25.3) |
+| 10 | `collapse` | 3 | 0.726 | -11.7 | 2.0 | - | 1.1 (head) | 3.0 (head, f19) | 13.1 | -10.9 | -4.5 | 3.2 | 6.5 (25.3) |
+| 10 | `collapse` | 4 | 0.718 | -11.7 | 1.2 | - | 1.3 (head) | 2.9 (head, f19) | 13.0 | -10.9 | -4.5 | 3.2 | 6.5 (25.3) |
+| 10 | `collapse` | 5 | 0.700 | -11.7 | -0.4 | - | 0.7 (head) | 1.6 (head, f19) | 12.8 | -10.9 | -4.5 | 3.2 | 6.5 (25.3) |
+| 10 | `collapse` | 6 | 0.718 | -11.7 | 0.1 | -3.5 | 2.2 (hand.L) | 2.2 (hand.L, f44) | 13.5 | -10.9 | -4.5 | 3.2 | 6.5 (25.3) |
+| 10 | `collapse` | 7 | 0.726 | -11.7 | 0.3 | -4.2 | 2.7 (hand.L) | 2.7 (hand.L, f44) | 13.6 | -10.9 | -4.5 | 3.2 | 6.5 (25.3) |
+| 10 | `collapse` | 8 | 0.705 | -11.7 | -0.2 | - | 0.1 (head) | 0.9 (face, f19) | 13.3 | -10.9 | -4.5 | 3.2 | 6.5 (25.3) |
+| 10 | `collapse` | 9 | 0.706 | -11.7 | 0.2 | - | 1.5 (head) | 2.7 (head, f19) | 12.7 | -10.9 | -4.5 | 3.2 | 6.5 (25.3) |
+| 10 | `collapse_far` | 1 | 0.706 | -6.3 | 0.4 | 0.3 | 0.0 (head) | 0.4 (head, f19) | 19.6 | -7.8 | -1.4 | 0.0 | 7.3 (25.3) |
+| 10 | `collapse_far` | 2 | 0.705 | -6.3 | -1.3 | -1.1 | 1.0 (hand.L) | 1.0 (hand.L, f44) | 19.2 | -7.8 | -1.4 | 0.0 | 7.3 (25.3) |
+| 10 | `collapse_far` | 3 | 0.726 | -6.3 | -1.0 | -1.0 | 0.8 (hand.L) | 0.8 (hand.L, f43) | 18.7 | -7.8 | -1.4 | 0.0 | 7.3 (25.3) |
+| 10 | `collapse_far` | 4 | 0.718 | -6.3 | -1.2 | -1.0 | 1.0 (hand.L) | 1.0 (hand.L, f44) | 18.7 | -7.8 | -1.4 | 0.0 | 7.3 (25.3) |
+| 10 | `collapse_far` | 5 | 0.700 | -6.3 | -0.7 | -1.1 | 0.7 (hand.L) | 0.8 (hand.L, f41) | 19.0 | -7.8 | -1.4 | 0.0 | 7.3 (25.3) |
+| 10 | `collapse_far` | 6 | 0.718 | -6.3 | 1.2 | - | 0.0 (head) | 0.4 (head, f19) | 19.8 | -7.8 | -1.4 | 0.0 | 7.3 (25.3) |
+| 10 | `collapse_far` | 7 | 0.726 | -6.3 | 1.4 | - | 0.0 (head) | 0.4 (head, f19) | 20.0 | -7.8 | -1.4 | 0.0 | 7.3 (25.3) |
+| 10 | `collapse_far` | 8 | 0.705 | -6.3 | 0.3 | 0.3 | 0.0 (head) | 0.4 (head, f19) | 19.6 | -7.8 | -1.4 | 0.0 | 7.3 (25.3) |
+| 10 | `collapse_far` | 9 | 0.706 | -6.3 | -1.4 | -1.1 | 1.0 (hand.L) | 1.0 (hand.L, f44) | 19.1 | -7.8 | -1.4 | 0.0 | 7.3 (25.3) |
+
+`slump_idle_far` rests on the same pose; over its loop the deepest point in the slab is 0.0 to 1.8 cm (the waving hand coming back down on the rim).
+
+Decided by the owner on 2026-12-04 (DECISIONS "Owner decisions"): all new colourways approved; `play_card` face `grin` with `smug` reserved for +6 and up; `drawPile: 3`; flair drawn in-game at 0.6x
+authored size (known issue, not to be fixed now: the gorengan plate touches a full fan corner at 3-4 players); the seat-0 avatar stays on, its position to be tuned with HUD story M1-E4-S04
+through `data/config/avatars.json`.
+
+Open points: nothing loaded in three.js or on a device by the asset pipeline; `play_card` / `draw_card` / `draw_card_pile` at 9-10 players and the `play_card` / `draw_card` hover at every
+count (DECISIONS "Residuals"); the towel is rigid.
 
 Files:
 - `avatars/acc_glasses.glb`
@@ -331,6 +381,8 @@ Files:
 - `preview/avatars_anim_clap.png`
 - `preview/avatars_anim_collapse.gif`
 - `preview/avatars_anim_collapse.png`
+- `preview/avatars_anim_collapse_far.gif`
+- `preview/avatars_anim_collapse_far.png`
 - `preview/avatars_anim_cry.gif`
 - `preview/avatars_anim_cry.png`
 - `preview/avatars_anim_draw_card.gif`
@@ -357,9 +409,12 @@ Files:
 - `preview/avatars_anim_shout.png`
 - `preview/avatars_anim_slump_idle.gif`
 - `preview/avatars_anim_slump_idle.png`
+- `preview/avatars_anim_slump_idle_far.gif`
+- `preview/avatars_anim_slump_idle_far.png`
 - `preview/avatars_anim_small_1.png`
 - `preview/avatars_anim_small_2.png`
 - `preview/avatars_anim_small_3.png`
+- `preview/avatars_anim_small_4.png`
 - `preview/avatars_anim_smug.gif`
 - `preview/avatars_anim_smug.png`
 - `preview/avatars_anim_sulk.gif`
@@ -381,6 +436,12 @@ Files:
 - `preview/avatars_seats_collapse_8p.png`
 - `preview/avatars_seats_collapse_8p_side.png`
 - `preview/avatars_seats_collapse_8p_side3.png`
+- `preview/avatars_seats_collapse_9p.png`
+- `preview/avatars_seats_collapse_9p_side.png`
+- `preview/avatars_seats_collapse_9p_side3.png`
+- `preview/avatars_seats_collapse_far_10p.png`
+- `preview/avatars_seats_collapse_far_10p_side.png`
+- `preview/avatars_seats_collapse_far_10p_side3.png`
 - `preview/avatars_seats_mix_10p.png`
 - `preview/avatars_seats_mix_10p_side.png`
 - `preview/avatars_seats_mix_10p_side3.png`

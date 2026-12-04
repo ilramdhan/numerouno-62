@@ -1,7 +1,7 @@
 <!-- final:qa:start -->
 ## Final summary (final QA pass, `scripts/qa_manifest.py` + `scripts/qa_audit.py`)
 
-Result: **70 PASS / 0 FAIL** in the table below; `manifest.json` has 405 files, 276 with a budget, 0 budget failures. Units: KB = 1024 B, MB/MiB = 1,048,576 B. All figures are computed from files (glTF JSON, KTX2 headers, Pillow); nothing was measured in a browser or on a device.
+Result: **72 PASS / 0 FAIL** in the table below; `manifest.json` has 416 files, 276 with a budget, 0 budget failures. Units: KB = 1024 B, MB/MiB = 1,048,576 B. All figures are computed from files (glTF JSON, KTX2 headers, Pillow); nothing was measured in a browser or on a device.
 
 | Budget | Value | Limit | Result |
 |---|---:|---:|---|
@@ -31,7 +31,7 @@ Result: **70 PASS / 0 FAIL** in the table below; `manifest.json` has 405 files, 
 | `env/table_base.glb` triangles | 930 | 3,000 | **PASS** |
 | `env/warung_kopi.glb` triangles | 13,404 | 25,000 | **PASS** |
 | `avatars/flair.glb` triangles per mesh (flair_es_jeruk 111, flair_gorengan 140, flair_kopi 104, flair_teh 96) | 140 | 150 | **PASS** |
-| `avatars/anims.glb` size | 223,080 B | 1,536,000 B | **PASS** |
+| `avatars/anims.glb` size | 250,748 B | 1,536,000 B | **PASS** |
 | `cards/card_atlas_4k.ktx2` GPU (assumption in manifest) | 22.4 MB (21.3 MiB) | 24 MiB | **PASS** |
 | `cards/card_atlas_2k.ktx2` GPU (assumption in manifest) | 2.8 MB (2.7 MiB) | 6 MiB | **PASS** |
 | `cards/card_atlas_2k.ktx2` GPU if ETC1S lands at 8 bpp | 5.3 MiB | 6 MiB | **PASS** |
@@ -59,14 +59,16 @@ Result: **70 PASS / 0 FAIL** in the table below; `manifest.json` has 405 files, 
 | Avatars: bot_presets.json: 10 bots, every mesh / offset / node resolves, no incompatible hair + accessory pair | 10 bots, 0 problems | 10 bots, 0 problems | **PASS** |
 | Avatars: M1 compatibility: the 48 M1 U offsets (same id at the same place), the 10 bot names and the M1 preset keys | 0 offsets moved; names and keys equal | 0 moved; equal | **PASS** |
 | Avatars: M1 file names still shipped | 15 of 15 | all | **PASS** |
-| Avatars: clips in anims.glb | 21: idle, play_card, draw_card, recoil, collapse, shout, win, clap, idle_b, fidget, draw_card_pile, smug, slump_idle, fist_pump, sulk, laugh, cry, shock, angry, taunt_wave, thumbs_up | the 21 names of `CLIPS`, in order (the 8 M1 names first) | **PASS** |
+| Avatars: clips in anims.glb | 23: idle, play_card, draw_card, recoil, collapse, shout, win, clap, idle_b, fidget, draw_card_pile, smug, slump_idle, fist_pump, sulk, laugh, cry, shock, angry, taunt_wave, thumbs_up, collapse_far, slump_idle_far | the 23 names of `CLIPS`, in order (the 8 M1 names first, then the 13 of the first M4-E1-S04 pass) | **PASS** |
+| Avatars: the 21 earlier clips are value-identical to anims.glb of commit e0a4798 (same channels, key times and key values in the packed file) | 21 of 21 identical, largest difference 0 | 21 identical, 0 | **PASS** |
 | Avatars: clip channels target the 18 bones by name | 18 target nodes, 0 unknown | 18, 0 | **PASS** |
-| Avatars: clip length: one-shots <= 2 s, loops (idle, idle_b, slump_idle) <= 4 s | longest one-shot 2.000 s, longest loop 4.000 s | 2 s / 4 s | **PASS** |
+| Avatars: clip length: one-shots <= 2 s, loops (idle, idle_b, slump_idle, slump_idle_far) <= 4 s | longest one-shot 2.000 s, longest loop 4.000 s | 2 s / 4 s | **PASS** |
 | Avatars: clips sampled at 24 fps (every key time on the 1/24 s grid) | 0 clips off the grid | 0 | **PASS** |
-| Avatars: clip poses in the packed file: start and end on the idle base pose; `collapse` ends collapsed; `slump_idle` starts and ends on `collapse`'s last frame (eps 0.002) | worst start 0.0e+00, worst end 0.0e+00 | 0.002 | **PASS** |
-| Avatars: `collapse` really ends away from the idle pose | 1.05 | > 0.05 | **PASS** |
-| Avatars: `avatars/anims.glb` size | 223,080 B | 1,500,000 B | **PASS** |
-| Avatars: reactions.json: every clip / face / then / prop resolves, every avatars.md section 3 row covered, the 6 emotes, clip table equals anims.glb | 18 reactions, 0 problems | 0 problems | **PASS** |
+| Avatars: clip poses in the packed file: start and end on the idle base pose; `collapse` / `collapse_far` end collapsed; `slump_idle` starts and ends on `collapse`'s last frame, `slump_idle_far` on `collapse_far`'s (eps 0.002) | worst start 0.0e+00, worst end 0.0e+00 | 0.002 | **PASS** |
+| Avatars: `collapse` and `collapse_far` really end away from the idle pose, and on different poses from each other | 1.05, 0.45 | > 0.05 | **PASS** |
+| Avatars: `collapse_far` / `slump_idle_far`: zero root lift on every key (|dy| <= 0.0001 m) and root forward slide <= 0.23 m | collapse_far dy +0.0000..+0.0000, forward 0.230; slump_idle_far dy +0.0000..+0.0000, forward 0.230 | 0 lift, <= 0.23 m | **PASS** |
+| Avatars: `avatars/anims.glb` size | 250,748 B | 1,500,000 B | **PASS** |
+| Avatars: reactions.json: every clip / face / then / prop resolves, every avatars.md section 3 row covered, the 6 emotes, clip table equals anims.glb, `crowded` overrides resolve (clip exists, is the registered variant, same loop flag) | 18 reactions, 0 problems | 0 problems | **PASS** |
 | Avatars: avatar textures on the GPU: palette strip (RGBA8, no mips) + faces atlas (KTX2 UASTC -> 8 bpp, all mips) | 524,288 + 1,398,128 = 1,922,416 B (1.83 MiB) | 4,194,304 B (4 MiB) | **PASS** |
 | Avatars: KTX2 where the M1 set had it: `faces_atlas.ktx2` 1024 x 1024, UASTC, sRGB, full mip chain | 1024 x 1024, UASTC, sRGB, 11 levels | 1024 x 1024, UASTC, sRGB, 11 levels | **PASS** |
 | Avatars: faces atlas unchanged from M1: 16 cells, same ids and indices, same PNG bytes | 16 cells, cells equal, PNG identical | 16, equal, identical | **PASS** |
@@ -99,7 +101,7 @@ Asset-driven calls only: 60. If each avatar's body, hair, top and accessory are 
 
 ### Completeness audit
 
-All files listed in BRIEF 2-6 (with ADDENDUM names) exist with the expected dimensions: 97 card cells and faces, 5 mode tiles, 3 legends, 21 clips by name (the 8 M1 names first), 8 hair, 6 tops, 4 accessories and 4 table-flair meshes, 16 faces, 10 bot presets, 6 skins, every KTX2 with a full mip chain.
+All files listed in BRIEF 2-6 (with ADDENDUM names) exist with the expected dimensions: 97 card cells and faces, 5 mode tiles, 3 legends, 23 clips by name (the 8 M1 names first), 8 hair, 6 tops, 4 accessories and 4 table-flair meshes, 16 faces, 10 bot presets, 6 skins, every KTX2 with a full mip chain.
 
 Notes: avatar joints: 18 (brief states 18, lists 16); icons_sprite symbols: 40; sticker atlas entries: 63 files
 
@@ -111,7 +113,8 @@ External or outside-pack references: 0
 - **Card confusion test.** SSIM >= 0.85 whole-corner threshold: 81 of 4,656 pairs flagged. 76 are the same face in two suits (accepted by the art director: suit glyph and colour carry the difference) and 5 are different faces (`n3` vs `n5` in four suits at 0.89, `n2_yellow` vs `n3_yellow` 0.854; the typeface). The local metric (worst tenth of the corner) passes all pairs (worst 0.569 against 0.60).
 - **Placeholder legend text.** Lines for the two coins and the two threat cards (`wildFinalAttack`, `wildSuddenDeath`) describe what is on the card, because BRIEF 3.2 states no rule; the real rule text must come from design. Card names in Indonesian are the pack author's labels and are **not signed off**.
 - **Hijab drape clips raised arms.** The drape is a single sheet; arms pass through it in `shout` / `win` / `clap` poses.
-- **Avatar set (M4-E1-S04) residuals.** At 9-10 players the 0.85 avatar scale leaves every table-contact clip about 13 cm short of the table; `play_card` / `draw_card` land the palm about 9 cm short of the real table edge at every count; in `smug` the leaning head carries hair up to 11 cm across the half-way line to the neighbour at 8 players (it does not reach an idle neighbour); the shoulder towel is rigid; the hoodie's hood is mostly hidden from the front. See DECISIONS "Avatars" -> Residuals and the clearance tables in STATE.
+- **Avatar set (M4-E1-S04) residuals.** At 9-10 players (0.85 avatar scale) the collapsed pair is `collapse_far` / `slump_idle_far`: hips on the stool, no root lift, face against the outside of the rim with the chin 6.3 cm below the table top (the rig cannot reach the rim top without lifting; the shipped `collapse` was 11.7 cm below); `play_card` / `draw_card` / `draw_card_pile` still fall about 13 cm short there; `play_card` / `draw_card` land the palm about 9 cm short of the real table edge at every count; in `smug` the leaning head carries hair up to 11 cm across the half-way line to the neighbour at 8 players (it does not reach an idle neighbour); the shoulder towel is rigid; the hoodie's hood is mostly hidden from the front. See DECISIONS "Avatars" and the clearance tables in STATE.
+- **Table flair is drawn at 0.6x its authored size in the game** (owner decision 2026-12-04). Known issue, recorded and not to be fixed now: at 3-4 players the gorengan plate touches a corner of a full card fan.
 - **Palette strip is 256 x 512**, not the 256 x 256 of `design/assets/avatars.md`; the mouth accessory is a lollipop; the body and flair are original, not restyled CC0 packs (amendment note at the end of that spec).
 - **Avatar bones.** The brief says 18 bones but lists 16; the rig has 18 including `leg.L` / `leg.R` (drop them and weight the shins to `root` if 16 was meant).
 - **External KTX2 references.** The environment and avatar glbs reference `warung_atlas.ktx2`, `felt_warung.ktx2`, `faces_atlas.ktx2` as external files (KHR_texture_basisu, no embedded fallback in the env glbs). Accepted by the art director for the arena; loading in three.js is only exercised by `viewer/index.html`, which has not been run by the pack author.
@@ -120,7 +123,7 @@ External or outside-pack references: 0
 - **Sun tint deviation.** The lightmap sun term has a golden grade (x1.0 / 0.94 / 0.82) over `#FFF5E6`; accepted by the art director (set `SUN_TINT` to ones to remove).
 - **Sticker pack is an addition** (33 stickers, 2048 atlas) that is not in the brief.
 - **KTX2 colour space.** All KTX2 files carry the sRGB transfer function in their data format descriptor (checked by `qa_lib.ktx2_info`). The lightmap and all colour atlases are therefore sRGB-flagged, which matches how they are meant to be sampled; KTX2Loader derives `colorSpace` from it.
-- **Meter amber, mode-tile tints, avatar colour picks (M1 and the M4-E1-S04 colourways)** are art-direction calls awaiting sign-off (DECISIONS: VFX and UI, UI modes, Avatars).
+- **Meter amber, mode-tile tints, M1 avatar colour picks** are art-direction calls awaiting sign-off (DECISIONS: VFX and UI, UI modes, Avatars). The M4-E1-S04 colourways, the `play_card` face `grin` and `drawPile: 3` were approved by the owner on 2026-12-04.
 - **Ink on Bara red** (+62 tag) is 2.83:1, below 3:1, kept because the ADDENDUM fixes it.
 - **Hero back** `card_back_hero.png`: the brief's "slot for the hero top card" was read as a reserved 49 px strip; confirm.
 - **Green** stays `#4EC283`: a truer grass green fails the deuteranopia / tritanopia checks.
@@ -670,7 +673,7 @@ No animations found.
 <!-- Avatars:start -->
 ## Avatars (BRIEF 5, extended by M4-E1-S04)
 
-Overall: **PASS** (28 of 28 blocking checks pass). Every number below is read from the SHIPPED files in `avatars/`
+Overall: **PASS** (30 of 30 blocking checks pass). Every number below is read from the SHIPPED files in `avatars/`
 (the meshopt glbs are decoded with gltf-transform's reader into `avatars/src/qa_decoded/` first; `scripts/qa_avatars.py`). The same check rows
 are repeated in the Final summary at the top of this file.
 
@@ -692,14 +695,16 @@ are repeated in the Final summary at the top of this file.
 | bot_presets.json: 10 bots, every mesh / offset / node resolves, no incompatible hair + accessory pair | 10 bots, 0 problems | 10 bots, 0 problems | PASS |
 | M1 compatibility: the 48 M1 U offsets (same id at the same place), the 10 bot names and the M1 preset keys | 0 offsets moved; names and keys equal | 0 moved; equal | PASS |
 | M1 file names still shipped | 15 of 15 | all | PASS |
-| clips in anims.glb | 21: idle, play_card, draw_card, recoil, collapse, shout, win, clap, idle_b, fidget, draw_card_pile, smug, slump_idle, fist_pump, sulk, laugh, cry, shock, angry, taunt_wave, thumbs_up | the 21 names of `CLIPS`, in order (the 8 M1 names first) | PASS |
+| clips in anims.glb | 23: idle, play_card, draw_card, recoil, collapse, shout, win, clap, idle_b, fidget, draw_card_pile, smug, slump_idle, fist_pump, sulk, laugh, cry, shock, angry, taunt_wave, thumbs_up, collapse_far, slump_idle_far | the 23 names of `CLIPS`, in order (the 8 M1 names first, then the 13 of the first M4-E1-S04 pass) | PASS |
+| the 21 earlier clips are value-identical to anims.glb of commit e0a4798 (same channels, key times and key values in the packed file) | 21 of 21 identical, largest difference 0 | 21 identical, 0 | PASS |
 | clip channels target the 18 bones by name | 18 target nodes, 0 unknown | 18, 0 | PASS |
-| clip length: one-shots <= 2 s, loops (idle, idle_b, slump_idle) <= 4 s | longest one-shot 2.000 s, longest loop 4.000 s | 2 s / 4 s | PASS |
+| clip length: one-shots <= 2 s, loops (idle, idle_b, slump_idle, slump_idle_far) <= 4 s | longest one-shot 2.000 s, longest loop 4.000 s | 2 s / 4 s | PASS |
 | clips sampled at 24 fps (every key time on the 1/24 s grid) | 0 clips off the grid | 0 | PASS |
-| clip poses in the packed file: start and end on the idle base pose; `collapse` ends collapsed; `slump_idle` starts and ends on `collapse`'s last frame (eps 0.002) | worst start 0.0e+00, worst end 0.0e+00 | 0.002 | PASS |
-| `collapse` really ends away from the idle pose | 1.05 | > 0.05 | PASS |
-| `avatars/anims.glb` size | 223,080 B | 1,500,000 B | PASS |
-| reactions.json: every clip / face / then / prop resolves, every avatars.md section 3 row covered, the 6 emotes, clip table equals anims.glb | 18 reactions, 0 problems | 0 problems | PASS |
+| clip poses in the packed file: start and end on the idle base pose; `collapse` / `collapse_far` end collapsed; `slump_idle` starts and ends on `collapse`'s last frame, `slump_idle_far` on `collapse_far`'s (eps 0.002) | worst start 0.0e+00, worst end 0.0e+00 | 0.002 | PASS |
+| `collapse` and `collapse_far` really end away from the idle pose, and on different poses from each other | 1.05, 0.45 | > 0.05 | PASS |
+| `collapse_far` / `slump_idle_far`: zero root lift on every key (|dy| <= 0.0001 m) and root forward slide <= 0.23 m | collapse_far dy +0.0000..+0.0000, forward 0.230; slump_idle_far dy +0.0000..+0.0000, forward 0.230 | 0 lift, <= 0.23 m | PASS |
+| `avatars/anims.glb` size | 250,748 B | 1,500,000 B | PASS |
+| reactions.json: every clip / face / then / prop resolves, every avatars.md section 3 row covered, the 6 emotes, clip table equals anims.glb, `crowded` overrides resolve (clip exists, is the registered variant, same loop flag) | 18 reactions, 0 problems | 0 problems | PASS |
 | avatar textures on the GPU: palette strip (RGBA8, no mips) + faces atlas (KTX2 UASTC -> 8 bpp, all mips) | 524,288 + 1,398,128 = 1,922,416 B (1.83 MiB) | 4,194,304 B (4 MiB) | PASS |
 | KTX2 where the M1 set had it: `faces_atlas.ktx2` 1024 x 1024, UASTC, sRGB, full mip chain | 1024 x 1024, UASTC, sRGB, 11 levels | 1024 x 1024, UASTC, sRGB, 11 levels | PASS |
 | faces atlas unchanged from M1: 16 cells, same ids and indices, same PNG bytes | 16 cells, cells equal, PNG identical | 16, equal, identical | PASS |
@@ -829,7 +834,7 @@ extra bones that make its stated 18 are `leg.L` / `leg.R` (see DECISIONS).
 | `play_card` | 1.250 | 30 | 2.0 |  | idle (0e+00) | idle (0e+00) | PASS |
 | `draw_card` | 1.250 | 30 | 2.0 |  | idle (0e+00) | idle (0e+00) | PASS |
 | `recoil` | 1.000 | 24 | 2.0 |  | idle (0e+00) | idle (0e+00) | PASS |
-| `collapse` | 1.833 | 44 | 2.0 |  | idle (0e+00) | collapsed (0e+00) | PASS |
+| `collapse` | 1.833 | 44 | 2.0 |  | idle (0e+00) | `collapse` end (0e+00) | PASS |
 | `shout` | 1.667 | 40 | 2.0 |  | idle (0e+00) | idle (0e+00) | PASS |
 | `win` | 2.000 | 48 | 2.0 |  | idle (0e+00) | idle (0e+00) | PASS |
 | `clap` | 1.500 | 36 | 2.0 |  | idle (0e+00) | idle (0e+00) | PASS |
@@ -837,7 +842,7 @@ extra bones that make its stated 18 are `leg.L` / `leg.R` (see DECISIONS).
 | `fidget` | 1.833 | 44 | 2.0 |  | idle (0e+00) | idle (0e+00) | PASS |
 | `draw_card_pile` | 2.000 | 48 | 2.0 |  | idle (0e+00) | idle (0e+00) | PASS |
 | `smug` | 1.667 | 40 | 2.0 |  | idle (0e+00) | idle (0e+00) | PASS |
-| `slump_idle` | 4.000 | 96 | 4.0 | yes | collapsed (0e+00) | collapsed (0e+00) | PASS |
+| `slump_idle` | 4.000 | 96 | 4.0 | yes | `collapse` end (0e+00) | `collapse` end (0e+00) | PASS |
 | `fist_pump` | 1.667 | 40 | 2.0 |  | idle (0e+00) | idle (0e+00) | PASS |
 | `sulk` | 2.000 | 48 | 2.0 |  | idle (0e+00) | idle (0e+00) | PASS |
 | `laugh` | 1.833 | 44 | 2.0 |  | idle (0e+00) | idle (0e+00) | PASS |
@@ -846,6 +851,13 @@ extra bones that make its stated 18 are `leg.L` / `leg.R` (see DECISIONS).
 | `angry` | 1.833 | 44 | 2.0 |  | idle (0e+00) | idle (0e+00) | PASS |
 | `taunt_wave` | 1.833 | 44 | 2.0 |  | idle (0e+00) | idle (0e+00) | PASS |
 | `thumbs_up` | 1.667 | 40 | 2.0 |  | idle (0e+00) | idle (0e+00) | PASS |
+| `collapse_far` | 1.833 | 44 | 2.0 |  | idle (0e+00) | `collapse_far` end (0e+00) | PASS |
+| `slump_idle_far` | 4.000 | 96 | 4.0 | yes | `collapse_far` end (0e+00) | `collapse_far` end (0e+00) | PASS |
+
+| Crowded-seat clip | Root translation keys | Root lift, lowest .. highest (m) | Root forward slide (m) | Sideways (m) | Result |
+|---|---|---|---|---|---|
+| `collapse_far` | 12 | +0.00000 .. +0.00000 | 0.2300 | 0.0000 | PASS |
+| `slump_idle_far` | 2 | +0.00000 .. +0.00000 | 0.2300 | 0.0000 | PASS |
 
 Clip rows are read from the packed `anims.glb` (decoded); the durations equal the Blender export's. "max diff" is the largest component difference between the
 clip's first / last key and the reference pose over all 54 channels (quaternions up to sign; limit 0.002, which covers the 16-bit rotation filter).
@@ -1177,6 +1189,10 @@ Previews are Blender renders of the same generator code with a stand-in hemisphe
 │ 19 │ taunt_wave     │ 54       │ 54       │ 2        │ 415       │ 4.1 KB   │
 ├────┼────────────────┼──────────┼──────────┼──────────┼───────────┼──────────┤
 │ 20 │ thumbs_up      │ 54       │ 54       │ 2        │ 341       │ 3.27 KB  │
+├────┼────────────────┼──────────┼──────────┼──────────┼───────────┼──────────┤
+│ 21 │ collapse_far   │ 54       │ 54       │ 2        │ 441       │ 4.84 KB  │
+├────┼────────────────┼──────────┼──────────┼──────────┼───────────┼──────────┤
+│ 22 │ slump_idle_far │ 54       │ 54       │ 4        │ 491       │ 5.57 KB  │
 └────┴────────────────┴──────────┴──────────┴──────────┴───────────┴──────────┘
 ```
 <!-- Avatars:end -->

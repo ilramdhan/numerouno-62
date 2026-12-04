@@ -55,7 +55,7 @@
   "id": "avatars.anims.glb",
   "path": "avatars/anims.glb",
   "format": "glb",
-  "bytes": 223080,
+  "bytes": 250748,
   "triangles": 0,
   "primitives": 0,
   "budget": {
@@ -271,7 +271,7 @@
   "id": "avatars.reactions.json",
   "path": "avatars/reactions.json",
   "format": "json",
-  "bytes": 6805,
+  "bytes": 8051,
   "budget": null,
   "pass": true
  },
@@ -2343,6 +2343,26 @@
   "pass": true
  },
  {
+  "id": "preview.avatars_anim_collapse_far.gif",
+  "path": "preview/avatars_anim_collapse_far.gif",
+  "format": "gif",
+  "bytes": 64637,
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_collapse_far.png",
+  "path": "preview/avatars_anim_collapse_far.png",
+  "format": "png",
+  "bytes": 325571,
+  "size": [
+   1190,
+   280
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
   "id": "preview.avatars_anim_cry.gif",
   "path": "preview/avatars_anim_cry.gif",
   "format": "gif",
@@ -2603,6 +2623,26 @@
   "pass": true
  },
  {
+  "id": "preview.avatars_anim_slump_idle_far.gif",
+  "path": "preview/avatars_anim_slump_idle_far.gif",
+  "format": "gif",
+  "bytes": 61304,
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_slump_idle_far.png",
+  "path": "preview/avatars_anim_slump_idle_far.png",
+  "format": "png",
+  "bytes": 312455,
+  "size": [
+   1190,
+   280
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
   "id": "preview.avatars_anim_small_1.png",
   "path": "preview/avatars_anim_small_1.png",
   "format": "png",
@@ -2634,6 +2674,18 @@
   "size": [
    976,
    1610
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_small_4.png",
+  "path": "preview/avatars_anim_small_4.png",
+  "format": "png",
+  "bytes": 392883,
+  "size": [
+   976,
+   460
   ],
   "budget": null,
   "pass": true
@@ -2802,10 +2854,10 @@
   "id": "preview.avatars_seats_collapse_10p.png",
   "path": "preview/avatars_seats_collapse_10p.png",
   "format": "png",
-  "bytes": 452922,
+  "bytes": 695136,
   "size": [
-   960,
-   540
+   1200,
+   675
   ],
   "budget": null,
   "pass": true
@@ -2814,10 +2866,10 @@
   "id": "preview.avatars_seats_collapse_10p_side.png",
   "path": "preview/avatars_seats_collapse_10p_side.png",
   "format": "png",
-  "bytes": 213367,
+  "bytes": 324184,
   "size": [
-   540,
-   420
+   675,
+   525
   ],
   "budget": null,
   "pass": true
@@ -2826,10 +2878,10 @@
   "id": "preview.avatars_seats_collapse_10p_side3.png",
   "path": "preview/avatars_seats_collapse_10p_side3.png",
   "format": "png",
-  "bytes": 215632,
+  "bytes": 324332,
   "size": [
-   540,
-   420
+   675,
+   525
   ],
   "budget": null,
   "pass": true
@@ -2863,6 +2915,78 @@
   "path": "preview/avatars_seats_collapse_8p_side3.png",
   "format": "png",
   "bytes": 216876,
+  "size": [
+   540,
+   420
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_seats_collapse_9p.png",
+  "path": "preview/avatars_seats_collapse_9p.png",
+  "format": "png",
+  "bytes": 693196,
+  "size": [
+   1200,
+   675
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_seats_collapse_9p_side.png",
+  "path": "preview/avatars_seats_collapse_9p_side.png",
+  "format": "png",
+  "bytes": 317035,
+  "size": [
+   675,
+   525
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_seats_collapse_9p_side3.png",
+  "path": "preview/avatars_seats_collapse_9p_side3.png",
+  "format": "png",
+  "bytes": 325872,
+  "size": [
+   675,
+   525
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_seats_collapse_far_10p.png",
+  "path": "preview/avatars_seats_collapse_far_10p.png",
+  "format": "png",
+  "bytes": 452737,
+  "size": [
+   960,
+   540
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_seats_collapse_far_10p_side.png",
+  "path": "preview/avatars_seats_collapse_far_10p_side.png",
+  "format": "png",
+  "bytes": 212745,
+  "size": [
+   540,
+   420
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_seats_collapse_far_10p_side3.png",
+  "path": "preview/avatars_seats_collapse_far_10p_side3.png",
+  "format": "png",
+  "bytes": 213880,
   "size": [
    540,
    420

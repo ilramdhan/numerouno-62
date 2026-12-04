@@ -1,4 +1,4 @@
-"""Avatar animation clips (BRIEF 5 + M4-E1-S04): 21 clips on the shared 18-bone rig, 24 fps.
+"""Avatar animation clips (BRIEF 5 + M4-E1-S04): 23 clips on the shared 18-bone rig, 24 fps.
     blender -b -P scripts/avatar_anim.py        -> avatars/src/anims.glb (skeleton + clips, no mesh)
                                                    avatars/src/reach.json (per-clip reach, lateral extent, pose check)
 Imported by avatar_preview.py and avatar_reach.py (apply_pose, make_actions, CLIPS_DEF).
@@ -183,6 +183,40 @@ def clip_collapse():
             (30, s(0, 62, 24, flag=1.0, wag=0.2)), (34, s(0, 30, 50, flag=1.0, wag=-0.15)), (39, s(0, 22, 34, flag=0.4)), (44, s())]
 
 
+def slump_far_pose(kickl=26, kickr=30, hd=0.0, roll=14.0, br=0.0, lift=0.0, wag=0.0, tw=0.0, rise=0.0):
+    """The collapsed pose for the 0.85-scale seats (9-10 players), where in avatar units the table edge is 0.82-0.86 m
+    away and its top 0.89 m high. Hips stay on the stool: the root slides the same 0.23 m as slump_pose and never
+    lifts. The fold is longer and flatter (less curl in the upper spine, neck stretched, head tipped back) so the face
+    leans against the outside of the rim with the brow over it, and the left arm is thrown over the rim with the limp
+    hand on the table. The chin itself cannot reach the rim top on this rig with seated hips (notes_anim.md section 11).
+    hd nods the head, br breathes, lift raises / wag swings the left forearm, tw swings the hanging arm, rise
+    straightens the spine (the landing bounce, done with the spine instead of a root lift)."""
+    pitch = FAR_FOLD[0] + FAR_FOLD[1] + FAR_FOLD[2] + br - rise
+    return P(loc=(0, -SLUMP_FWD, 0), root=(FAR_FOLD[0], 0, 0), spine1=(FAR_FOLD[1] + br * 0.5 - rise * 0.6, 0, FAR_TWIST * 0.4),
+             spine2=(FAR_FOLD[2] + br * 0.5 - rise * 0.4, 0, FAR_TWIST * 0.6), shoulder_L=(0, 0, FAR_SHRUG),
+             neck=(FAR_FOLD[3], roll * 0.4, -FAR_TWIST * 0.5), head=(FAR_FOLD[4] + hd - br + rise * 0.5, roll, -FAR_TWIST * 0.5 + 6),
+             leg_L=(kickl, 0, 0), leg_R=(kickr, 0, 0),
+             L=wr(pitch, (0.05, -0.44, 0.90), (0.0 + wag, -0.86, 0.58 + lift), (0.0, -1.0, -0.06 + lift * 0.5), (0, -0.12, -1.0)),
+             R=(w2c((-0.16, -0.10, -0.98), pitch), w2c((-0.05 + tw, -0.22, -0.97), pitch), None, None))
+
+
+FAR_FOLD = (10, 27.5, 8, -10, -6)                         # root, spine1, spine2, neck, head pitch of the far collapsed pose
+FAR_TWIST, FAR_SHRUG = -36, -40                          # spine twist (left shoulder forward) and left shoulder swing, degrees
+
+
+def clip_collapse_far():
+    """`collapse` for the 0.85-scale seats: same beats and timing, no root lift anywhere, ends on slump_far_pose()."""
+    ant = P(spine1=(-9, 0, 0), spine2=(-6, 0, 0), head=(-22, 0, 0), arms=both((0.5, -0.05, -0.86), (0.35, -0.1, -0.93)))
+    sway = P(spine1=(-7, 9, 0), spine2=(-4, 6, 0), head=(-16, 10, 0), arms=both((0.45, -0.05, -0.9), (0.3, -0.1, -0.95)))
+    tip = P(loc=(0, -0.08, 0), root=(10, 0, 0), spine1=(2, -5, 0), spine2=(0, -4, 0), head=(-30, -8, 0), leg_L=(20, 0, 0), leg_R=(35, 0, 0),
+            L=((0.34, -0.5, 0.80), (0.2, -0.3, 0.93), (0.1, -0.3, 0.95), (0, -1, 0.2)),
+            R=((-0.36, 0.30, -0.88), (-0.30, 0.20, -0.93), None, None))
+    s = slump_far_pose
+    return [(0, P()), (5, ant), (10, sway), (15, tip), (19, s(30, 30, hd=8, roll=4, lift=0.5)),
+            (22, s(52, 40, hd=-8, roll=8, lift=0.9, wag=0.2, rise=10)), (26, s(30, 30, hd=3, lift=0.5, wag=-0.2)),
+            (30, s(62, 24, lift=0.35, wag=0.15)), (34, s(30, 50, lift=0.2, wag=-0.1)), (39, s(22, 34, lift=0.08)), (44, s())]
+
+
 def clip_shout():
     ant = P(spine1=(14, 0, 0), spine2=(8, 0, 0), head=(4, 0, 0), arms=both((0.3, -0.3, -0.9), (-0.25, -0.6, 0.75)))
     def up(z, wob, a):
@@ -311,6 +345,19 @@ def clip_slump_idle():
     return keys(96, 8, k)
 
 
+def clip_slump_idle_far():
+    """Loop on the far collapsed pose (9-10 players): breathing, the head lolls, a leg twitches, the hand on the table
+    lifts for a weak wave and drops, the hanging arm swings."""
+    def k(t):
+        f = round(t * 96)
+        br = 1.6 * (1 - math.cos(2 * math.pi * 2 * t)) / 2
+        kick = {32: 30, 40: -8, 80: 16}.get(f, 0)
+        return slump_far_pose(26 + kick, 30 - kick * 0.5, hd=1.5 * S(t), roll=14 + 3 * S(t, 1, 0.25) - 3, br=br,
+                              lift={48: 0.4, 56: 0.8, 64: 0.8, 72: 0.3}.get(f, 0.0), wag={56: 0.2, 64: -0.2}.get(f, 0.0),
+                              tw={16: 0.10, 24: -0.06}.get(f, 0.0))
+    return keys(96, 8, k)
+
+
 def clip_fist_pump():
     """Eliminated someone: right fist punches the sky, yanks down, then both fists go up with a hop."""
     crouch = P(spine1=(14, 0, 0), spine2=(8, 0, 0), head=(0, 0, 0), arms=both((0.34, -0.3, -0.89), (-0.2, -0.5, 0.84)))
@@ -422,11 +469,14 @@ CLIPS_DEF = {"idle": clip_idle, "play_card": clip_play_card, "draw_card": clip_d
              "idle_b": clip_idle_b, "fidget": clip_fidget, "draw_card_pile": clip_draw_card_pile, "smug": clip_smug,
              "slump_idle": clip_slump_idle, "fist_pump": clip_fist_pump, "sulk": clip_sulk,
              "laugh": clip_laugh, "cry": clip_cry, "shock": clip_shock, "angry": clip_angry,
-             "taunt_wave": clip_taunt_wave, "thumbs_up": clip_thumbs_up}
+             "taunt_wave": clip_taunt_wave, "thumbs_up": clip_thumbs_up,
+             "collapse_far": clip_collapse_far, "slump_idle_far": clip_slump_idle_far}
 assert list(CLIPS_DEF) == CLIPS, (list(CLIPS_DEF), CLIPS)
-LOOPS = ["idle", "idle_b", "slump_idle"]                 # loopable (first key == last key); the only clips allowed over 2 s
-COLLAPSED_START = ["slump_idle"]                         # start on the collapsed pose instead of the idle base pose
-COLLAPSED_END = ["collapse", "slump_idle"]               # end on the collapsed pose instead of the idle base pose
+LOOPS = ["idle", "idle_b", "slump_idle", "slump_idle_far"]   # loopable (first key == last key); the only clips allowed over 2 s
+# clip -> the clip whose last frame it must start / end on (every other clip: the idle base pose)
+COLLAPSED_START = {"slump_idle": "collapse", "slump_idle_far": "collapse_far"}
+COLLAPSED_END = {"collapse": "collapse", "slump_idle": "collapse", "collapse_far": "collapse_far", "slump_idle_far": "collapse_far"}
+NO_ROOT_LIFT = ["collapse_far", "slump_idle_far"]        # the root may slide forward but never rise (hips stay on the stool)
 
 
 def clip_length(name):
@@ -478,7 +528,7 @@ def measure(rig, acts):
     def err(a, b):
         return max(min((a[n][0] - b[n][0]).magnitude, (a[n][0] + b[n][0]).magnitude) + (a[n][1] - b[n][1]).length for n in a)
     ref = {}
-    for key, clip, f in (("base", "idle", 0), ("slump", "collapse", clip_length("collapse"))):
+    for key, clip, f in [("base", "idle", 0)] + [(c, c, clip_length(c)) for c in sorted(set(COLLAPSED_END.values()))]:
         use_action(rig, acts[clip]); bpy.context.scene.frame_set(f); ref[key] = snap()
     reach = {}
     for name, act in acts.items():
@@ -502,9 +552,9 @@ def measure(rig, acts):
             rb = rig.pose.bones["root"]
             best["root"] = max(best["root"], round(-(rb.head.y), 3)); best["root_up"] = max(best["root_up"], round(rb.head.z - 0.5, 3))
             if f == 0:
-                best["start_err"] = round(err(snap(), ref["slump" if name in COLLAPSED_START else "base"]), 5)
+                best["start_err"] = round(err(snap(), ref[COLLAPSED_START.get(name, "base")]), 5)
             if f == L:
-                best["end_err"] = round(err(snap(), ref["slump" if name in COLLAPSED_END else "base"]), 5)
+                best["end_err"] = round(err(snap(), ref[COLLAPSED_END.get(name, "base")]), 5)
         best["lateral"]["max"] = max(best["lateral"].values())
         best["frames"] = L; best["seconds"] = round(L / 24, 3); best["loop"] = name in LOOPS
         reach[name] = best; print("REACH", name, best)
@@ -519,7 +569,8 @@ def main():
     import json
     reach = measure(rig, acts)
     (AV_SRC / "reach.json").write_text(json.dumps(reach, indent=1))
-    bad = [n for n, r in reach.items() if r["start_err"] > 1e-4 or r["end_err"] > 1e-4 or (r["seconds"] > 2.0 and n not in LOOPS)]
+    bad = [n for n, r in reach.items() if r["start_err"] > 1e-4 or r["end_err"] > 1e-4 or (r["seconds"] > 2.0 and n not in LOOPS)
+           or (n in NO_ROOT_LIFT and (r["root_up"] > 1e-5 or r["root"] > SLUMP_FWD + 1e-5))]
     bpy.context.scene.frame_set(0); ad.action = None; reset_pose(rig)
     for name, act in acts.items():
         tr = ad.nla_tracks.new(); tr.name = name

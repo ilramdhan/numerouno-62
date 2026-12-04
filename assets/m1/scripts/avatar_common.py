@@ -99,7 +99,7 @@ FLAIR_KINDS = ["kopi", "teh", "es_jeruk", "gorengan"]
 UNDER_HAIR = ["peci", "bucket", "helm_ojek", "cap"]     # hair meshes with a second primitive (material avatar_hair)
 # accessory -> hair kinds it must not be combined with (clipping); mirrored into palette.json
 ACC_INCOMPAT = {"headphones": ["helm_ojek", "bucket"]}
-CLIPS = ["idle", "play_card", "draw_card", "recoil", "collapse", "shout", "win", "clap", "idle_b", "fidget", "draw_card_pile", "smug", "slump_idle", "fist_pump", "sulk", "laugh", "cry", "shock", "angry", "taunt_wave", "thumbs_up"]
+CLIPS = ["idle", "play_card", "draw_card", "recoil", "collapse", "shout", "win", "clap", "idle_b", "fidget", "draw_card_pile", "smug", "slump_idle", "fist_pump", "sulk", "laugh", "cry", "shock", "angry", "taunt_wave", "thumbs_up", "collapse_far", "slump_idle_far"]
 BUDGET = {"base_body": 2500, "hair": 500, "top": 400, "acc": 200, "flair": 150, "avatar_total": 5000, "anims_bytes": 1_500_000}
 
 

@@ -14,7 +14,7 @@ import qa_avatars
 GT = ["npx", "--yes", "@gltf-transform/cli"]
 SKINNED = ["base_body"] + [f"hair_{k}" for k in HAIR_KINDS] + [f"top_{k}" for k in TOP_KINDS] + [f"acc_{k}" for k in ACC_KINDS]
 MESHES = SKINNED + ["flair"]          # flair.glb: 4 unskinned meshes, one material, budget per mesh
-LOOPS = ("idle", "idle_b", "slump_idle")      # the only clips allowed past 2 s (authored at 4 s)
+LOOPS = ("idle", "idle_b", "slump_idle", "slump_idle_far")      # the only clips allowed past 2 s (authored at 4 s)
 
 
 def budget_of(name):
@@ -69,7 +69,7 @@ Order of reasons throughout: legibility at 48 px head height first, then warmth 
 - **Three new tops: `jersey`, `koko`, `hoodie`** (6 with the M1 three). `jersey` is named by the spec: vertical stripes, contrast sleeves, V collar, and no crest, number or sponsor; the four
   colour sets are original, not a club or national kit. `koko` (plain baju koko: stand collar, placket and cuffs in one flat trim colour, 3/4 sleeves) and `hoodie` (hood down, pocket, drawstrings,
   long sleeves) were picked because a collar-and-placket and a hood are readable shapes where a second tee would only be a colour.
-- **Colourways** (all from the brand families, all awaiting art-director sign-off like the M1 colours):
+- **Colourways** (all from the brand families; **approved as they are by the owner on 2026-12-04**, see "Owner decisions" below):
   - helm shell / stripe (6): #E9B93A/#3B332C, #D9584A/#FAF3E7, #3F86C9/#F2C230, #E8DCC4/#D9584A, #2F8C83/#E9B93A, #55B383/#FAF3E7; visor and strap ink.
   - cap / brim (6): #D9584A/#FAF3E7, #3F86C9/#F2C230, #4D4640/#D9584A, #55B383/#3B332C, #E8DCC4/#3F86C9, #E9B93A/#3B332C.
   - ponytail scrunchie per hair colour (6): #D9584A, #F2C230, #55B383, #3F86C9, #FAF3E7, #E0735C. `curly` and `ponytail` use the M1 hair row.
@@ -102,31 +102,56 @@ Order of reasons throughout: legibility at 48 px head height first, then warmth 
   point in the slab 0.9-1.1 cm), face upright and lolled 30 degrees toward the table centre so the dizzy face reads, left hand held up limp ("ampun"), widest point 0.52 m.
   A seated chibi (0.67 m hip to head) cannot lie on a table 0.70 m away without leaving the stool, so the chin is the only contact and nothing depends on the exact table height.
   `slump_idle` loops on that end pose. The other 7 M1 clips are unchanged key for key.
-- **13 new clips, 21 in all** (`avatars.md` says "~20"): `idle_b`, `fidget`, `draw_card_pile`, `smug`, `slump_idle`, `fist_pump`, `sulk`, and the six emotes `laugh`, `cry`, `shock`, `angry`,
-  `taunt_wave`, `thumbs_up`. One-shots are at most 2.0 s and start and end on the idle base pose; the three loops (`idle`, `idle_b`, `slump_idle`) are 4.0 s. First key of every new one-shot is at
+- **13 new clips in the first pass, 21 then; 23 with the two crowded-seat variants below** (`avatars.md` says "~20"): `idle_b`, `fidget`, `draw_card_pile`, `smug`, `slump_idle`, `fist_pump`, `sulk`, and the six emotes `laugh`, `cry`, `shock`, `angry`,
+  `taunt_wave`, `thumbs_up`. One-shots are at most 2.0 s and start and end on the idle base pose; the loops (`idle`, `idle_b`, `slump_idle`, and later `slump_idle_far`) are 4.0 s. First key of every new one-shot is at
   frame 3 and already a clear pose change. Comedy rules: nothing touches or points at another seat; `angry` shakes fists at the sky; `taunt_wave` is a wave.
-- **`reactions.json` thresholds: `bigDraw: 6`, `drawPile: 3`.** 6 is the value the game already uses. 3 is a pick: a +2 stays a plain draw, a +4 or a three-card draw-until-playable hauls a pile.
-  A design call to confirm.
-- **`play_card` face `smug` -> `grin`** so that the smug face means the big-draw lean-in only (`big_draw_played`). `big_draw_received` keeps the shipped `shock` and adds the spec's sweat-drop as the settle face.
+- **`reactions.json` thresholds: `bigDraw: 6`, `drawPile: 3`.** 6 is the value the game already uses. 3: a +2 stays a plain draw, a +4 or a three-card draw-until-playable hauls a pile.
+  **Approved by the owner on 2026-12-04.**
+- **`play_card` face `smug` -> `grin`** so that the smug face means the big-draw lean-in only (`big_draw_played`, +6 and up). `big_draw_received` keeps the shipped `shock` and adds the spec's
+  sweat-drop as the settle face. **Approved by the owner on 2026-12-04.**
 - **Ponytail narrowed.** The first version was a side ponytail 0.51 m from the centre line, which touched the neighbour at 8 players. It now rises up-and-back from the crown with a modest lean:
   0.318 m in the bind pose (bucket 0.345, curly 0.335). Re-measured on the final mesh: {pony_idle} cm clear of the half-way line in `idle` at 8 players; worst {pony_worst} cm in `{pony_clip}`, where the
   head lean takes every hair across the line (STATE, per-hair column).
 
+- **`collapse_far` / `slump_idle_far` for the 0.85-scale seats (9-10 players; second pass, 2026-12-04).** At those seats the table is 0.82-0.85 m away and 0.88 m high in avatar units, so
+  the shipped `collapse` leaves the chin {far_old_chin} cm below the table top. The game's first fix nudged a collapsed avatar 0.107 m forward and 0.1125 m up, which left it hanging about
+  11 cm over its stool. Owner's call: no root lift, hips on the stool, reach the rim by posing. The two clips are that pose (root pitch 10 deg, spine1 27.5, spine2 8, neck -10, head -6,
+  spine twisted 36 deg so the left arm goes over the rim; root slides 0.23 m forward like `collapse` and 0.000 m up on every frame; the landing bounce is a 10 deg spine straighten, not a lift).
+  **Stated plainly: with the hips seated and no root lift the rig cannot put the chin on the rim top at 0.85 scale.** Hip to chin is about 0.66 avatar units, hip to the nearest rim-top
+  point 0.72-0.75; a search of the fold space gives either the chin at rim height but 14-17 cm short of the edge, or the head touching the rim with the chin at best 6 cm below its top.
+  The delivered pose is the second: **the face rests against the outside of the rim, brow level with the edge, chin {far_chin} cm below the table top (was {far_old_chin}), at every 9- and 10-player seat;
+  the pelvis never rises** (highest point in the clip = idle height; it ends {far_pelvis} cm lower from the root pitch). Measured at the real seats (STATE has every seat): head {far_head} cm from the edge
+  (negative = over the table), fingertips of the left hand on the rim ({far_pen} cm into it at rest), chest {far_chest} cm clear of the edge. Each cm of slide given back costs about 1 cm of chin height.
+  Cost: the far seats show mostly hair with the eyes at rim level (the head leans 29 deg onto the rim), less face than the 2-8 player chin-on-table pose; and as with the shipped `collapse`,
+  only the rear {far_seat} cm of the pelvis stays over the flat seat (idle 25.3 cm), so it reads as perched on the front lip of the stool. Wired through `reactions.json`:
+  `thresholds.crowdedScaleBelow: 1.0` (keyed on the seat's scale, not the player count), `mercy_eliminated.crowded.clip = collapse_far`, `slump.crowded.clip = slump_idle_far`.
+  **The earlier game-side forward / up nudge is being removed**: these clips are measured, and meant to be played, on the seat anchor. `collapse`, `slump_idle` and the other 19 clips are
+  untouched (QA compares them value for value with the previously shipped file).
+
+### Owner decisions, 2026-12-04 (decided; no longer open)
+
+1. **All new colourways are approved as they are** (headwear, tops, accessories, flair; the hexes listed above).
+2. **`play_card` shows the `grin` face; `smug` is reserved for the big-draw lean-in (+6 and up).** Approved.
+3. **`thresholds.drawPile: 3`** approved.
+4. **Table flair is drawn in the game at 0.6x its authored size** (`data/config/avatars.json` -> `flair.scale`; the meshes stay authored at 1.15x life size). Approved.
+   Known issue, recorded and **not to be fixed now**: at 3-4 players the gorengan plate touches a corner of a full card fan.
+5. **The seat-0 (local player) avatar stays on.** Its position will be tuned together with the HUD story M1-E4-S04, through `data/config/avatars.json` (`seat0`).
+
 Residuals (known, not fixed in this story):
-- **9-10 players.** The 0.85 avatar scale is about the floor, so the table is 0.82-0.85 m away and 0.88 m high in avatar units and every table-contact clip falls about 13 cm short and low.
-  A game-side fix was measured (scale about the table-edge point: 0.107 m toward the table, 0.1125 m up; then 9-10 players measure like 2-8) but changes how the avatar sits on its stool.
+- **9-10 players, other table-contact clips.** `collapse` / `slump_idle` are covered by the far variants above. `play_card`, `draw_card` and `draw_card_pile` still fall about 13 cm short and low
+  at the 0.85-scale seats (the table is 0.82-0.85 m away and 0.88 m high in avatar units).
 - **`play_card` / `draw_card`** were left as authored: the palm centre lands 0.61-0.62 m out, about 9 cm short of the real table edge (fingertips reach it). A 0.10-0.12 m root slide like
   `draw_card_pile`'s would close it.
 - **Hair vs neighbours at 7-8 players.** In `smug` (and `collapse` / `slump_idle` with the cap) the leaning head carries hair up to {hair_worst} cm across the half-way line. It does not reach an idle neighbour.
+- **Gorengan plate vs a full fan** at 3-4 players (owner decision 4).
 - **The towel is rigid** on the torso: a raised left arm (`win`, `clap`) passes through it.
 - **The hood is mostly hidden from the front**; it reads from the side and from behind (the near seats).
 - **Glasses** sit about where the brow decals are; expressions still read but brows are partly covered.
 - **`collapse` drops the head near that seat's flair**; the game may hide or nudge the flair during that clip.
-- **Colours** of everything new need art-director sign-off.
 """
 
 LICENSES_MD = """## Avatars (BRIEF 5 + M4-E1-S04 "Avatar set + emotes")
-No external sources. Meshes (body, 8 hair, 6 tops, 4 accessories, 4 table-flair props), rig, 21 clips, palette strip, batik motif, faces and
+No external sources. Meshes (body, 8 hair, 6 tops, 4 accessories, 4 table-flair props), rig, 23 clips, palette strip, batik motif, faces and
 `reactions.json` are original work generated by `scripts/avatar_*.py`. No third-party mesh, texture, motion data or scan is included.
 The plan (`design/assets/avatars.md` sections 5-6) lists "CC0 (Quaternius) restyled" for the body and "CC0 (Kenney)" for the flair props: **neither pack was used**,
 nothing was downloaded. Jersey colour sets are original (no club or national kit); the helmet, cap and props carry no marks or brands.
@@ -259,6 +284,8 @@ def main():
         ok = ok and d0 is not None and abs(d0 - dur) < 1e-3
         allok &= ok
         crow.append(f"| `{c}` | {dur:.3f} | {fr} | {lim:.1f} | {'yes' if loop else ''} | {s_on} ({ds:.0e}) | {e_on} ({de:.0e}) | {pf(ok)} |")
+    farq = ["| Crowded-seat clip | Root translation keys | Root lift, lowest .. highest (m) | Root forward slide (m) | Sideways (m) | Result |", "|---|---|---|---|---|---|"] + \
+        [f"| `{c}` | {nk} | {lo:+.5f} .. {hi:+.5f} | {fwd:.4f} | {side:.4f} | {pf(ok)} |" for c, nk, hi, lo, fwd, side, ok in qd.get("far", [])]
     worst = qd["worst"]
     tex = {p: (AV / p).stat().st_size for p in ("palette_strip.png", "faces_atlas.png", "faces_atlas.ktx2")}
     tx = qd["tex"]
@@ -316,6 +343,8 @@ extra bones that make its stated 18 are `leg.L` / `leg.R` (see DECISIONS).
 {chr(10).join(uvt)}
 
 {chr(10).join(crow)}
+
+{chr(10).join(farq)}
 
 Clip rows are read from the packed `anims.glb` (decoded); the durations equal the Blender export's. "max diff" is the largest component difference between the
 clip's first / last key and the reference pose over all 54 channels (quaternions up to sign; limit {qa_avatars.POSE_EPS:g}, which covers the 16-bit rotation filter).
@@ -382,12 +411,27 @@ Previews are Blender renders of the same generator code with a stand-in hemisphe
     files = sorted(str(p.relative_to(ROOT)) for p in AV.iterdir() if p.is_file()) + sorted(str(p.relative_to(ROOT)) for p in PREVIEW.glob("avatars_*")) \
         + sorted(str(p.relative_to(ROOT)) for p in (ROOT / "scripts").glob("avatar_*")) + sorted(str(p.relative_to(ROOT)) for p in (ROOT / "scripts").glob("qa_avatars*")) \
         + ["scripts/qa_glb_decode.cjs"]
+    c1 = lambda v: "-" if v is None else f"{v * 100 + 0.0:.1f}".replace("-0.0", "0.0")      # noqa: E731
+    frows = ["| Players | Clip | Seat | Edge (m) | Chin vs table top | Head to edge (- = over the table) | Hand over table: gap | Penetration at rest (part) | Max penetration in clip (part, frame) | Chest to edge | Pelvis bottom vs stool top | vs idle | Highest in clip vs idle | Pelvis over the seat (idle) |",
+             "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    far = {}
+    for n in ("9", "10"):
+        for c in ("collapse", "collapse_far"):
+            for r in clr["clips"].get(c, {}).get(n, {}).get("rest_seats", []):
+                far.setdefault(c, []).append(r)
+                frows.append(f"| {n} | `{c}` | {r['seat']} | {r['edge']:.3f} | {c1(r['chin_vs_table_top'])} | {c1(r['head_to_edge'])} | {c1(r['hand_over_table_gap'])} | {c1(r['pen_end'])} ({r['pen_end_part']}) | "
+                             f"{c1(r['pen_clip'])} ({r['pen_clip_part']}, f{r['pen_clip_frame']}) | {c1(r['chest_to_edge'])} | {c1(r['pelvis_bottom_vs_stool_top'])} | {c1(r['pelvis_bottom_vs_idle'])} | "
+                             f"{c1(r['pelvis_highest_bottom_vs_idle'])} | {c1(r['pelvis_on_seat'])} ({c1(r['pelvis_on_seat_idle'])}) |")
+    far_md = "\n".join(frows)
+    rng = lambda c, k: (lambda v: f"{c1(min(v))} to {c1(max(v))}" if v and min(v) != max(v) else (c1(v[0]) if v else "-"))([r[k] for r in far.get(c, []) if r[k] is not None])   # noqa: E731
+    sfp = [r["pen_clip"] for n in ("9", "10") for r in clr["clips"].get("slump_idle_far", {}).get(n, {}).get("rest_seats", [])]
+    slump_far_pen = f"{c1(min(sfp))} to {c1(max(sfp))}" if sfp else "-"
     tri = lambda kinds, pre: ", ".join(f"{k} {st[pre + k]['tris']}" for k in kinds)        # noqa: E731
     state = f"""## Avatars (BRIEF 5; extended by M4-E1-S04 "Avatar set + emotes") - DONE 2026-12-04
 Regenerate, in this order (each re-runnable):
 1. `.venv/bin/python -I scripts/avatar_textures.py` - palette strip (256 x 512) + `palette.json`, faces atlas (SVG -> PNG -> KTX2) + json, bot presets, `preview/avatars_faces.png`
 2. `blender -b -P scripts/avatar_build.py` - body, 8 hair, 6 tops, 4 accessories on the shared rig, `flair.glb` (4 unskinned meshes) -> `avatars/src/*.glb`, `build.json`
-3. `blender -b -P scripts/avatar_anim.py` - 21 clips -> `avatars/src/anims.glb`, `reach.json`; exits non-zero if a clip starts / ends on the wrong pose or a one-shot is over 2 s
+3. `blender -b -P scripts/avatar_anim.py` - 23 clips -> `avatars/src/anims.glb`, `reach.json`; exits non-zero if a clip starts / ends on the wrong pose, a one-shot is over 2 s, or a `_far` clip lifts the root
 4. `blender -b -P scripts/avatar_reach.py` - every clip as skinned geometry against the game's table and seats, n = 2-10 -> `avatars/src/clearance.json` (observations, no verdict;
    feeds the tables below). Its seat layout is a port of `src/client/scene/layout.ts`; `avatars/src/seats_game.json` (a node dump of `seatAnchors`) is compared when present.
 5. `.venv/bin/python -I scripts/avatar_reactions.py` - `avatars/reactions.json` (fails on an unknown clip / face / then / prop)
@@ -434,11 +478,22 @@ Read-out:
 - Only `collapse`, `slump_idle` and `draw_card_pile` enter the table slab (at most 2.3 cm at 2-8 players; 3.1 cm at 9-10).
 - `play_card` / `draw_card` lean from the spine only: the palm centre lands 0.61-0.62 m out, about 9 cm short of the real edge (fingertips reach it). `draw_card_pile`
   slides the root 0.12 m so both palms land on the rim. `collapse` slides the root 0.23 m forward, 0 up, and rests the chin on the table edge.
-- At 9-10 players the avatar is scaled 0.85 about the floor, so the table is 0.82-0.85 m away and 0.88 m high in avatar units: every table-contact clip falls
-  about 13 cm short and low (`collapse` reads as a head peeking over the rim). Tested game-side fix: scale about the table-edge point (move 0.107 m toward the table, 0.1125 m up).
+- At 9-10 players the avatar is scaled 0.85 about the floor, so the table is 0.82-0.85 m away and 0.88 m high in avatar units. `collapse_far` / `slump_idle_far` are the collapsed pair for
+  those seats (`reactions.json` `crowded`, played on the seat anchor with no nudge): hips on the stool, no root lift, face against the outside of the rim. The chin does NOT reach the
+  rim top; see the per-seat table. `play_card`, `draw_card` and `draw_card_pile` still fall about 13 cm short and low there.
 
-Open points: nothing loaded in three.js or on a device by the asset pipeline; the 9-10 player table contact and the `play_card` / `draw_card` hover need a game-side or animation follow-up
-(see DECISIONS "Residuals"); `drawPile: 3` and the `play_card` face `grin` are design calls to confirm; the towel is rigid; all colours need art-director sign-off.
+Collapsed rest pose at the 0.85-scale seats, avatar on its seat anchor (world cm; `clearance.json` -> `clips.<clip>.<n>.rest_seats`). `collapse` is the clip the far variant replaces there:
+
+{far_md}
+
+`slump_idle_far` rests on the same pose; over its loop the deepest point in the slab is {slump_far_pen} cm (the waving hand coming back down on the rim).
+
+Decided by the owner on 2026-12-04 (DECISIONS "Owner decisions"): all new colourways approved; `play_card` face `grin` with `smug` reserved for +6 and up; `drawPile: 3`; flair drawn in-game at 0.6x
+authored size (known issue, not to be fixed now: the gorengan plate touches a full fan corner at 3-4 players); the seat-0 avatar stays on, its position to be tuned with HUD story M1-E4-S04
+through `data/config/avatars.json`.
+
+Open points: nothing loaded in three.js or on a device by the asset pipeline; `play_card` / `draw_card` / `draw_card_pile` at 9-10 players and the `play_card` / `draw_card` hover at every
+count (DECISIONS "Residuals"); the towel is rigid.
 
 Files:
 """ + "\n".join(f"- `{f}`" for f in files)
@@ -446,7 +501,11 @@ Files:
 
     p8 = clr["clips"].get("idle", {}).get("8", {}).get("neighbour_margin_by_hair", {}).get("ponytail")
     upsert_section(ROOT / "DECISIONS.md", "Avatars", DECISIONS_MD.format(flair_bytes=st["flair"]["bytes"], pony_idle=cm(p8), pony_worst=cm(pony_worst[0]),
-                                                                       pony_clip=pony_worst[1], hair_worst=cm(-any_worst[0])))
+                                                                       pony_clip=pony_worst[1], hair_worst=cm(-any_worst[0]),
+                                                                       far_chin=rng("collapse_far", "chin_vs_table_top").lstrip("-"), far_old_chin=rng("collapse", "chin_vs_table_top").lstrip("-"),
+                                                                       far_pelvis=rng("collapse_far", "pelvis_bottom_vs_idle").lstrip("-"), far_head=rng("collapse_far", "head_to_edge"),
+                                                                       far_pen=rng("collapse_far", "pen_end"), far_chest=rng("collapse_far", "chest_to_edge"),
+                                                                       far_seat=rng("collapse_far", "pelvis_on_seat")))
     upsert_section(ROOT / "LICENSES.md", "Avatars", LICENSES_MD)
     print("QA Avatars:", pf(allok), f"({sum(1 for r in qrows if r[3])} of {len(qrows)} checks)")
     for p in qd.get("problems", []):

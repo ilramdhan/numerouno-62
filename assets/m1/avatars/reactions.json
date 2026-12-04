@@ -15,7 +15,8 @@
    "loop": "optional, true: loop until replaced",
    "then": "optional reaction key to start when this clip ends (collapse -> slump shares its end pose: cross-fade 0 is fine)",
    "queue": "optional, true: start when the one-shot now playing on this avatar ends, instead of cutting it",
-   "choice": "instead of clip/face: a list of {clip, face, weight}; pick one at random per avatar"
+   "choice": "instead of clip/face: a list of {clip, face, weight}; pick one at random per avatar",
+   "crowded": "optional object of field overrides (today only `clip`) used instead of the row's own when the avatar's seat scale is below thresholds.crowdedScaleBelow; every field it does not name (face, prop, hold, loop, then) is the row's. A `then` row applies its own `crowded` the same way, so mercy_eliminated -> slump stays a matched pair"
   },
   "notes": [
    "Draw rows: count >= thresholds.bigDraw -> big_draw_received; count >= thresholds.drawPile -> draw_card_pile; else draw_card.",
@@ -23,12 +24,14 @@
    "An eliminated avatar ignores every later reaction (stays in slump) until the next round.",
    "idles: play `idle` by default and cross-fade to another entry now and then; all idles start and end on the same pose.",
    "Every clip but collapse and slump_idle starts and ends on the idle base pose (frame 0 of idle).",
-   "Clips with rootMotion move the root bone (seat slide / half-stand); they return to the seat unless endsOn is collapsed."
+   "Clips with rootMotion move the root bone (seat slide / half-stand); they return to the seat unless endsOn is collapsed.",
+   "collapse_far / slump_idle_far are collapse / slump_idle for the 0.85-scale seats (clips.<name>.variantOf, seatScale): same length and beats, they start / end like their originals but on their own collapsed pose, so pair collapse_far only with slump_idle_far. They need no seat offset: play them with the avatar on its seat anchor (no forward / up nudge)."
   ]
  },
  "thresholds": {
   "drawPile": 3,
-  "bigDraw": 6
+  "bigDraw": 6,
+  "crowdedScaleBelow": 1.0
  },
  "reactions": {
   "play_card": {
@@ -61,12 +64,18 @@
    "face": "dizzy",
    "prop": "speech_ampun",
    "hold": true,
-   "then": "slump"
+   "then": "slump",
+   "crowded": {
+    "clip": "collapse_far"
+   }
   },
   "slump": {
    "clip": "slump_idle",
    "face": "dizzy",
-   "loop": true
+   "loop": true,
+   "crowded": {
+    "clip": "slump_idle_far"
+   }
   },
   "eliminator": {
    "clip": "fist_pump",
@@ -319,6 +328,26 @@
    "rootMotion": false,
    "startsOn": "idle",
    "endsOn": "idle"
+  },
+  "collapse_far": {
+   "seconds": 1.833,
+   "frames": 44,
+   "loop": false,
+   "rootMotion": true,
+   "startsOn": "idle",
+   "endsOn": "collapsed",
+   "variantOf": "collapse",
+   "seatScale": 0.85
+  },
+  "slump_idle_far": {
+   "seconds": 4.0,
+   "frames": 96,
+   "loop": true,
+   "rootMotion": true,
+   "startsOn": "collapsed",
+   "endsOn": "collapsed",
+   "variantOf": "slump_idle",
+   "seatScale": 0.85
   }
  }
 }

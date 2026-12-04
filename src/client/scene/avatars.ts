@@ -3,7 +3,7 @@
 // on cloned palette textures (no mips), face swap by UV offset on the faces atlas, clips from
 // anims.glb. M4-E1-S04: which clip + face an event plays is data (assets/m1/avatars/reactions.json via
 // avatarReactions.ts: thresholds, `then` chains, holds, loops, queued rows, settle faces), every clip the
-// file names is registered, idles alternate, each seat gets a table flair (one merged mesh: one draw
+// file names is registered (the `crowded` far-reach collapse pair for 0.85-scale seats included), idles alternate, each seat gets a table flair (one merged mesh: one draw
 // call for the whole table), and the layer's own numbers live in data/config/avatars.json
 // (avatarConfig.ts). The local seat's avatar is built only when that config says so (it must never cover
 // the player's own hand). Skinned mixers update at 30 Hz.
@@ -95,8 +95,8 @@ type Bot = {
   mats: THREE.MeshBasicMaterial[];
   desat: number;
   rng: () => number;
-  /** Seat pose: where the root rests, and how far the crowded-table collapse slide has run (0..1). */
-  base: THREE.Vector3; yaw: number; scale: number; slide: number;
+  /** Seat scale from the layout (not the local seat's own config scale): picks reactions.json `crowded` clips. */
+  seatScale: number;
   setFace(id: string): void;
 };
 
@@ -239,13 +239,14 @@ export function createAvatarLayer(assets: M1Assets, options: AvatarLayerOptions 
     };
     const mats: THREE.MeshBasicMaterial[] = [];
     rig.traverse(o => { if ((o as THREE.Mesh).isMesh) mats.push((o as THREE.Mesh).material as THREE.MeshBasicMaterial); });
-    const bot: Bot = { root: rig, mixer, actions, idle, setFace, down: false, mats, desat: 0, rng, base: new THREE.Vector3(), yaw: 0, scale: 1, slide: 0 };
+    const bot: Bot = { root: rig, mixer, actions, idle, setFace, down: false, mats, desat: 0, rng, seatScale: 1 };
 
     mixer.addEventListener('finished', e => {
       const a = e.action as THREE.AnimationAction, r = bot.reaction;
       if (a !== bot.current || !r) return;
-      const next = r.then === undefined ? null : resolveReaction(table, r.then, r.player, bot.rng);
-      if (next) start(bot, seat, next, cfg.blend.thenFade, true); // collapse → slump_idle: same pose, a short cross-fade, no pop
+      // collapse → slump_idle (or the far pair, by the same seat scale): same pose, a short cross-fade, no pop
+      const next = r.then === undefined ? null : resolveReaction(table, r.then, r.player, bot.rng, bot.seatScale);
+      if (next) start(bot, seat, next, cfg.blend.thenFade, true);
       else if (r.hold) return; // held on its last frame
       else if (bot.queued) { const q = bot.queued; toIdle(bot, a); start(bot, seat, q, cfg.blend.fade); }
       else toIdle(bot, a);
@@ -313,11 +314,6 @@ export function createAvatarLayer(assets: M1Assets, options: AvatarLayerOptions 
   const presetOf = (seat: number): Preset => PRESETS[(seat + PRESETS.length - 1) % PRESETS.length]!;
   /** `player`'s bot: seats are relative to you (layout.ts: index 0 = you). */
   const seatOf = (player: number, me: number): number => (((player - me) % seats) + seats) % seats;
-  const place = (b: Bot): void => {
-    // Crowded table: a collapsed avatar slides toward the table (and up) so the chin reaches the rim (config crowdedCollapse).
-    const k = b.slide * b.slide * (3 - 2 * b.slide), c = cfg.crowdedCollapse;
-    b.root.position.set(b.base.x + Math.sin(b.yaw) * c.forward * k, b.base.y + c.up * k, b.base.z + Math.cos(b.yaw) * c.forward * k);
-  };
 
   return {
     group,
@@ -338,12 +334,10 @@ export function createAvatarLayer(assets: M1Assets, options: AvatarLayerOptions 
         const bot = buildBot(presetOf(seat), seat);
         const own = seat === 0 ? cfg.seat0 : undefined;
         const at = avatarRoot(a, own?.back, own?.drop); // avatar origin = floor under the stool centre
-        bot.base.set(at.x, at.y, at.z);
-        bot.yaw = a.yaw; // glb front is +Z; yaw turns +Z toward the table centre
-        bot.scale = a.scale * (own?.scale ?? 1);
-        bot.root.rotation.y = bot.yaw;
-        bot.root.scale.setScalar(bot.scale);
-        place(bot);
+        bot.root.position.set(at.x, at.y, at.z); // an eliminated avatar stays here: the crowded-seat reach is in the clip
+        bot.root.rotation.y = a.yaw; // glb front is +Z; yaw turns +Z toward the table centre
+        bot.root.scale.setScalar(a.scale * (own?.scale ?? 1));
+        bot.seatScale = a.scale;
         group.add(bot.root);
         bots[seat] = bot;
       }
@@ -351,13 +345,14 @@ export function createAvatarLayer(assets: M1Assets, options: AvatarLayerOptions 
     },
     onEvent(e, me) {
       const out = (p: number): boolean => bots[seatOf(p, me)]?.down ?? false;
-      for (const r of reactionsFor(table, e, { players: seats, isOut: out, rng: tableRng })) {
+      const scaleOf = (p: number): number => bots[seatOf(p, me)]?.seatScale ?? 1;
+      for (const r of reactionsFor(table, e, { players: seats, isOut: out, rng: tableRng, scaleOf })) {
         const seat = seatOf(r.player, me), b = bots[seat];
         if (b) start(b, seat, r, cfg.blend.fade); // a seat without an avatar has nothing to move
       }
     },
     playReaction(player, me, key) {
-      const seat = seatOf(player, me), b = bots[seat], r = b && resolveReaction(table, key, player, b.rng);
+      const seat = seatOf(player, me), b = bots[seat], r = b && resolveReaction(table, key, player, b.rng, b.seatScale);
       return b && r ? start(b, seat, r, cfg.blend.fade) : false;
     },
     setDesaturation(player, me, amount) {
@@ -376,15 +371,10 @@ export function createAvatarLayer(assets: M1Assets, options: AvatarLayerOptions 
         if (acc < step) return;
         const t = acc;
         acc = 0;
-        const c = cfg.crowdedCollapse;
         for (const b of bots) {
           if (!b) continue;
           b.mixer.update(t);
           if (b.settle && b.current && b.current.time >= b.settle.at) { b.setFace(b.settle.face); b.settle = undefined; }
-          if (b.down && b.slide < 1 && b.scale < 1 && (c.forward > 0 || c.up > 0)) {
-            b.slide = c.blend > 0 ? Math.min(1, b.slide + t / c.blend) : 1;
-            place(b);
-          }
         }
       };
     })(),

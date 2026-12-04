@@ -24,7 +24,7 @@ has to be read as "not checked".
 | Arena | `assets/m1/env/` | `assets/m1/scripts/env_*.py` | 2026-12-04 |
 | VFX, UI, stickers | `assets/m1/vfx/`, `assets/m1/ui/` except the icon sprite, `assets/m1/stickers/` | `assets/m1/scripts/vfx_*.py`, `ui_*.py`, `stickers_*.py` | 2026-12-04 |
 | Avatars, M1 set | `assets/m1/avatars/`: `base_body.glb`, `hair_{peci,slick,hijab,bucket}.glb`, `top_{tee,batik,jacket}.glb`, `palette_strip.png`, `palette.json`, `faces_atlas.{png,ktx2,json}`, `bot_presets.json`, the 8 M1 clips in `anims.glb` | `assets/m1/scripts/avatar_*.py` | 2026-12-04 |
-| Avatars, M4-E1-S04 "Avatar set + emotes" | `assets/m1/avatars/`: `hair_{helm_ojek,curly,ponytail,cap}.glb`, `top_{jersey,koko,hoodie}.glb`, `acc_{glasses,headphones,towel_shoulder,lollipop}.glb`, `flair.glb`, the 13 new clips and the re-authored `collapse` in `anims.glb`, the 21 new palette rows, `reactions.json` | `assets/m1/scripts/avatar_*.py` (meshes, rig, clips and textures are generated in code) | 2026-12-04 |
+| Avatars, M4-E1-S04 "Avatar set + emotes" | `assets/m1/avatars/`: `hair_{helm_ojek,curly,ponytail,cap}.glb`, `top_{jersey,koko,hoodie}.glb`, `acc_{glasses,headphones,towel_shoulder,lollipop}.glb`, `flair.glb`, the 15 new clips (incl. `collapse_far`, `slump_idle_far`) and the re-authored `collapse` in `anims.glb`, the 21 new palette rows, `reactions.json` | `assets/m1/scripts/avatar_*.py` (meshes, rig, clips and textures are generated in code) | 2026-12-04 |
 
 ## Notes
 

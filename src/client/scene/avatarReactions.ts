@@ -23,6 +23,12 @@ export interface ReactionRow {
   readonly prop?: string; readonly then?: string;
   readonly hold?: boolean; readonly loop?: boolean; readonly queue?: boolean;
   readonly settleFace?: string; readonly settleAt?: number;
+  /**
+   * Field overrides for a crowded seat (seat scale below `thresholds.crowdedScaleBelow`): the avatar is smaller
+   * there, so the table is further away in its own units and needs a longer-reaching clip. What it does not name
+   * stays the row's own.
+   */
+  readonly crowded?: { readonly clip?: string; readonly face?: string };
 }
 
 /** One row of `clips` in reactions.json. */
@@ -31,7 +37,8 @@ export interface ClipInfo { readonly seconds: number; readonly loop: boolean; re
 /** The parsed, validated reactions.json. */
 export interface ReactionTable {
   /** Draw counts: `count >= bigDraw` → big_draw_received, `count >= drawPile` → draw_card_pile, else draw_card. */
-  readonly thresholds: { readonly drawPile: number; readonly bigDraw: number };
+  /** `crowdedScaleBelow`: a seat whose scale (layout.ts `seatAnchors`) is below it takes a row's `crowded` overrides; absent = no seat is crowded. */
+  readonly thresholds: { readonly drawPile: number; readonly bigDraw: number; readonly crowdedScaleBelow?: number };
   readonly reactions: Readonly<Record<string, ReactionRow>>;
   /** Speech bursts / VFX a reaction may name (HUD/VFX territory: surfaced as data, not drawn by the avatar layer). */
   readonly props: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
@@ -71,6 +78,8 @@ export interface ReactionContext {
   readonly isOut?: (player: number) => boolean;
   /** Cosmetic RNG in [0, 1) for `choice` rows — never the rules RNG. Default: always the first pick. */
   readonly rng?: () => number;
+  /** Seat scale of a player's avatar (layout.ts `seatAnchors`), for `crowded` rows. Default: 1 for everyone. */
+  readonly scaleOf?: (player: number) => number;
 }
 
 /** Every reactions.json key the event mapping below (and the layer's chaining) reads; the unit test checks the shipped file has them all. */
@@ -81,7 +90,7 @@ const isDict = (x: unknown): x is Dict => typeof x === 'object' && x !== null &&
 
 /**
  * Validates a parsed reactions.json and returns it typed. Throws on anything the layer could not play:
- * a missing section, a reaction naming a clip that is not in `clips`, a `then` or `prop` that does not
+ * a missing section, a reaction (or its `crowded` override) naming a clip that is not in `clips`, a `then` or `prop` that does not
  * exist, an empty `choice`, an idle that is not a loop, an emote without its `emote_<name>` row, or
  * thresholds that are not `0 < drawPile < bigDraw` (no silent fallback: a broken asset must be seen).
  */
@@ -91,6 +100,7 @@ export function loadReactions(raw: unknown): ReactionTable {
   const { thresholds, reactions, props, emotes, idles, clips } = raw;
   if (!isDict(thresholds) || !isDict(reactions) || !isDict(props) || !isDict(clips) || !Array.isArray(emotes) || !Array.isArray(idles)) return fail('a section is missing (thresholds, reactions, props, emotes, idles, clips)');
   const { drawPile, bigDraw } = thresholds;
+  if (thresholds['crowdedScaleBelow'] !== undefined && typeof thresholds['crowdedScaleBelow'] !== 'number') fail('thresholds.crowdedScaleBelow is not a number');
   if (typeof drawPile !== 'number' || typeof bigDraw !== 'number' || !(drawPile > 0 && drawPile < bigDraw)) fail(`thresholds must be 0 < drawPile < bigDraw, got ${String(drawPile)} / ${String(bigDraw)}`);
   const clip = (name: unknown, at: string): void => { if (typeof name !== 'string' || !isDict(clips[name])) fail(`${at}: clip ${String(name)} is not in clips`); };
   for (const [key, row] of Object.entries(reactions)) {
@@ -101,6 +111,10 @@ export function loadReactions(raw: unknown): ReactionTable {
       if (!isDict(p)) return fail(`reactions.${key}: a pick is not an object`);
       clip(p['clip'], `reactions.${key}`);
       if (typeof p['face'] !== 'string') fail(`reactions.${key}: face missing`);
+    }
+    if (row['crowded'] !== undefined) {
+      if (!isDict(row['crowded'])) return fail(`reactions.${key}.crowded is not an object`);
+      if (row['crowded']['clip'] !== undefined) clip(row['crowded']['clip'], `reactions.${key}.crowded`);
     }
     if (row['then'] !== undefined && !isDict(reactions[row['then'] as string])) fail(`reactions.${key}.then: ${String(row['then'])} is not a reaction`);
     if (row['prop'] !== undefined && !isDict(props[row['prop'] as string])) fail(`reactions.${key}.prop: ${String(row['prop'])} is not in props`);
@@ -114,18 +128,23 @@ export function loadReactions(raw: unknown): ReactionTable {
   return raw as unknown as ReactionTable;
 }
 
-/** Every clip name a reaction or an idle can play, each once: what the layer registers on a mixer. */
+/** Every clip name a reaction (its `crowded` override included) or an idle can play, each once: what the layer registers on a mixer. */
 export function usedClips(table: ReactionTable): string[] {
   const names = new Set<string>(table.idles);
-  for (const row of Object.values(table.reactions)) for (const p of row.choice ?? [row]) names.add(p.clip!);
+  for (const row of Object.values(table.reactions)) {
+    for (const p of row.choice ?? [row]) names.add(p.clip!);
+    if (row.crowded?.clip !== undefined) names.add(row.crowded.clip);
+  }
   return [...names];
 }
 
 /**
  * The reaction `key` of the table for `player`, or null when the table has no such key. A `choice` row
- * picks one clip + face by weight with `rng` (default: the first pick).
+ * picks one clip + face by weight with `rng` (default: the first pick). `scale` is the avatar's seat scale
+ * (default 1): below `thresholds.crowdedScaleBelow` the row's `crowded` overrides apply. A `then` row must be
+ * resolved with the same scale, so a chained pair (collapse → slump) switches together.
  */
-export function resolveReaction(table: ReactionTable, key: string, player: number, rng: () => number = () => 0): Reaction | null {
+export function resolveReaction(table: ReactionTable, key: string, player: number, rng: () => number = () => 0, scale = 1): Reaction | null {
   const row = Object.hasOwn(table.reactions, key) ? table.reactions[key] : undefined;
   if (!row) return null;
   let pick: { readonly clip?: string; readonly face?: string } = row;
@@ -135,6 +154,8 @@ export function resolveReaction(table: ReactionTable, key: string, player: numbe
     pick = row.choice[row.choice.length - 1]!;
     for (const c of row.choice) { x -= c.weight ?? 1; if (x < 0) { pick = c; break; } }
   }
+  const line = table.thresholds.crowdedScaleBelow;
+  if (row.crowded && line !== undefined && scale < line) pick = { ...pick, ...row.crowded };
   return {
     player, key, clip: pick.clip!, face: pick.face!, hold: row.hold === true, loop: row.loop === true, queue: row.queue === true,
     ...(row.then !== undefined && { then: row.then }), ...(row.prop !== undefined && { prop: row.prop }),
@@ -150,13 +171,13 @@ const num = (e: AvatarEvent, field: string): number | undefined => {
 /**
  * Every reaction one host event starts, in order (the event's own player first). CardPlayed → play_card;
  * CardsDrawn → draw_card / draw_card_pile / big_draw_received by the table's thresholds; PlayerEliminated →
- * mercy_eliminated; MercyCalled → mercy_call; RoundEnded → win for the winner and, when `ctx.players` is
+ * mercy_eliminated (the `crowded` clip on a seat `ctx.scaleOf` reports as small); MercyCalled → mercy_call; RoundEnded → win for the winner and, when `ctx.players` is
  * given, lose (a clap-or-sulk pick by `ctx.rng`) for every other player who is not out. Any other event,
  * or one without its player, gives [].
  */
 export function reactionsFor(table: ReactionTable, e: AvatarEvent, ctx: ReactionContext = {}): Reaction[] {
   const one = (key: string, player: number | undefined): Reaction[] => {
-    const r = player === undefined ? null : resolveReaction(table, key, player, ctx.rng);
+    const r = player === undefined ? null : resolveReaction(table, key, player, ctx.rng, ctx.scaleOf?.(player));
     return r ? [r] : [];
   };
   switch (e.type) {

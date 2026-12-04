@@ -38,9 +38,19 @@ UV_EPS = 1.5e-3           # UV units (0.38 px of the 256 px width)
 IBM_EPS = 1e-4
 POSE_EPS = 2e-3
 GPU_LIMIT = 4 * 1024 * 1024
-LOOPS = ("idle", "idle_b", "slump_idle")
+LOOPS = ("idle", "idle_b", "slump_idle", "slump_idle_far")
 LIMIT_LOOP, LIMIT_ONESHOT = 4.0, 2.0
-COLLAPSED_START, COLLAPSED_END = ("slump_idle",), ("collapse", "slump_idle")
+# clip -> the clip whose LAST frame it must start / end on (every other clip: the idle base pose). As in avatar_anim.py.
+COLLAPSED_START = {"slump_idle": "collapse", "slump_idle_far": "collapse_far"}
+COLLAPSED_END = {"collapse": "collapse", "slump_idle": "collapse", "collapse_far": "collapse_far", "slump_idle_far": "collapse_far"}
+# crowded-seat variants (0.85-scale seats): played on the seat anchor with the hips on the stool, so the root may slide
+# forward as far as `collapse` does but must never rise.
+FAR_VARIANTS = {"collapse_far": "collapse", "slump_idle_far": "slump_idle"}
+NO_LIFT_EPS, MAX_SLIDE = 1e-4, 0.23
+# The 21 clips of the first M4-E1-S04 pass must stay value-identical: reference = anims.glb as shipped in this commit.
+CLIPS_REF_COMMIT = "e0a4798"
+CLIPS_REF = ["idle", "play_card", "draw_card", "recoil", "collapse", "shout", "win", "clap", "idle_b", "fidget", "draw_card_pile", "smug",
+             "slump_idle", "fist_pump", "sulk", "laugh", "cry", "shock", "angry", "taunt_wave", "thumbs_up"]
 # rows whose cells are 64 px (4 variants); every other row has 32 px cells
 WIDE_PREFIX = ("tee_", "batik_", "jacket_", "jersey_", "koko_", "hoodie_", "glasses", "phones_", "towel", "lolli")
 FIXED_ROWS = ("pants", "shoe", "ink", "paper")          # the same colour in every cell: any U is right
@@ -187,6 +197,30 @@ def pose_at(j, blob, anim, end):
         v = accessor(j, blob, s["output"])
         out[(j["nodes"][ch["target"]["node"]].get("name"), ch["target"]["path"])] = v[-1 if end else 0]
     return out
+
+
+def clip_keys(j, blob, anim):
+    """{(bone, path): (times, values)} of one animation."""
+    out = {}
+    for ch in anim["channels"]:
+        sm = anim["samplers"][ch["sampler"]]
+        out[(j["nodes"][ch["target"]["node"]].get("name"), ch["target"]["path"])] = (accessor(j, blob, sm["input"])[:, 0], accessor(j, blob, sm["output"]))
+    return out
+
+
+def reference_anims():
+    """Decoded anims.glb of CLIPS_REF_COMMIT (git show), or None when git / the commit is not available."""
+    import subprocess
+    ref_dir = SRC / "qa_ref"
+    (ref_dir / "in").mkdir(parents=True, exist_ok=True)
+    try:
+        raw = subprocess.run(["git", "-C", str(ROOT), "show", f"{CLIPS_REF_COMMIT}:assets/m1/avatars/anims.glb"], capture_output=True, timeout=60)
+    except Exception:                                                                    # noqa: BLE001
+        return None
+    if raw.returncode or raw.stdout[:4] != b"glTF":
+        return None
+    (ref_dir / "in" / "anims.glb").write_bytes(raw.stdout)
+    return glb_chunks(decoded_glbs([ref_dir / "in" / "anims.glb"], ref_dir / "out")["anims"])
 
 
 def pose_diff(a, b):
@@ -392,34 +426,72 @@ def run(validate=True):
     j, blob = D["anims"]
     anims = {a["name"]: a for a in j["animations"]}
     names = [a["name"] for a in j["animations"]]
-    add("clips in anims.glb", f"{len(names)}: {', '.join(names)}", f"the {len(ac.CLIPS)} names of `CLIPS`, in order (the 8 M1 names first)",
-        names == ac.CLIPS and names[:8] == M1["clips"])
+    add("clips in anims.glb", f"{len(names)}: {', '.join(names)}", f"the {len(ac.CLIPS)} names of `CLIPS`, in order (the 8 M1 names first, then the 13 of the first M4-E1-S04 pass)",
+        names == ac.CLIPS and names[:8] == M1["clips"] and names[:21] == CLIPS_REF and len(names) == 23)
+    ref = reference_anims()
+    if ref is None:
+        add(f"the 21 earlier clips are value-identical to anims.glb of commit {CLIPS_REF_COMMIT}", "reference not readable (git show failed)", "identical", False)
+    else:
+        rj_, rblob = ref
+        ranims = {a["name"]: a for a in rj_["animations"]}
+        worst_ref, differ = 0.0, []
+        for c in CLIPS_REF:
+            if c not in anims or c not in ranims:
+                differ.append(c); continue
+            ka, kb = clip_keys(j, blob, anims[c]), clip_keys(rj_, rblob, ranims[c])
+            same = set(ka) == set(kb) and all(ka[k][0].shape == kb[k][0].shape and ka[k][1].shape == kb[k][1].shape for k in ka)
+            d = max((max(float(np.abs(ka[k][0] - kb[k][0]).max()), float(np.abs(ka[k][1] - kb[k][1]).max())) for k in ka), default=0.0) if same else float("inf")
+            worst_ref = max(worst_ref, d)
+            if d > 0:
+                differ.append(c)
+        add(f"the 21 earlier clips are value-identical to anims.glb of commit {CLIPS_REF_COMMIT} (same channels, key times and key values in the packed file)",
+            f"{len(CLIPS_REF) - len(differ)} of 21 identical, largest difference {worst_ref:g}", "21 identical, 0", not differ, f"differ: {differ}")
     targets = {j["nodes"][c["target"]["node"]].get("name") for a in j["animations"] for c in a["channels"]}
     add("clip channels target the 18 bones by name", f"{len(targets)} target nodes, {len(targets - set(ac.BONES))} unknown", "18, 0", targets == set(ac.BONES))
     clip_rows, bad_dur, bad_fps, bad_pose = [], [], [], []
     base = pose_at(j, blob, anims["idle"], False) if "idle" in anims else {}
-    coll = pose_at(j, blob, anims["collapse"], True) if "collapse" in anims else {}
+    ends = {c: pose_at(j, blob, anims[c], True) for c in set(COLLAPSED_END.values()) if c in anims}     # the collapsed poses
+    coll = ends.get("collapse", {})
     for c in names:
         a = anims[c]
         times = np.concatenate([accessor(j, blob, s["input"])[:, 0] for s in a["samplers"]])
         dur = float(times.max()); lim = LIMIT_LOOP if c in LOOPS else LIMIT_ONESHOT
         offgrid = float(np.abs(times * 24 - np.round(times * 24)).max())
-        ds = pose_diff(pose_at(j, blob, a, False), coll if c in COLLAPSED_START else base)
-        de = pose_diff(pose_at(j, blob, a, True), coll if c in COLLAPSED_END else base)
+        ds = pose_diff(pose_at(j, blob, a, False), ends.get(COLLAPSED_START[c], {}) if c in COLLAPSED_START else base)
+        de = pose_diff(pose_at(j, blob, a, True), ends.get(COLLAPSED_END[c], {}) if c in COLLAPSED_END else base)
         okd = dur <= lim + 1e-6 and float(times.min()) < 1e-6
         okf = offgrid <= 1e-3
         okp = ds <= POSE_EPS and de <= POSE_EPS
-        clip_rows.append((c, dur, round(dur * 24), lim, c in LOOPS, "collapsed" if c in COLLAPSED_START else "idle", ds,
-                          "collapsed" if c in COLLAPSED_END else "idle", de, okd and okf and okp))
+        clip_rows.append((c, dur, round(dur * 24), lim, c in LOOPS, f"`{COLLAPSED_START[c]}` end" if c in COLLAPSED_START else "idle", ds,
+                          f"`{COLLAPSED_END[c]}` end" if c in COLLAPSED_END else "idle", de, okd and okf and okp))
         bad_dur += [] if okd else [c]; bad_fps += [] if okf else [c]; bad_pose += [] if okp else [c]
     detail["clips"] = clip_rows
     add(f"clip length: one-shots <= {LIMIT_ONESHOT:g} s, loops ({', '.join(LOOPS)}) <= {LIMIT_LOOP:g} s", f"longest one-shot {max((r[1] for r in clip_rows if not r[4]), default=0):.3f} s, longest loop {max((r[1] for r in clip_rows if r[4]), default=0):.3f} s",
         f"{LIMIT_ONESHOT:g} s / {LIMIT_LOOP:g} s", not bad_dur and len(clip_rows) == len(ac.CLIPS), f"{bad_dur}")
     add("clips sampled at 24 fps (every key time on the 1/24 s grid)", f"{len(bad_fps)} clips off the grid", "0", not bad_fps, f"{bad_fps}")
-    add(f"clip poses in the packed file: start and end on the idle base pose; `collapse` ends collapsed; `slump_idle` starts and ends on `collapse`'s last frame (eps {POSE_EPS:g})",
+    add(f"clip poses in the packed file: start and end on the idle base pose; `collapse` / `collapse_far` end collapsed; `slump_idle` starts and ends on `collapse`'s last frame, `slump_idle_far` on `collapse_far`'s (eps {POSE_EPS:g})",
         f"worst start {max((r[6] for r in clip_rows), default=9):.1e}, worst end {max((r[8] for r in clip_rows), default=9):.1e}", f"{POSE_EPS:g}", not bad_pose and bool(base), f"{bad_pose}")
-    sep = pose_diff(coll, base) if coll and base else 0.0
-    add("`collapse` really ends away from the idle pose", f"{sep:.2f}", "> 0.05", sep > 0.05)
+    sep = min((pose_diff(e, base) for e in ends.values()), default=0.0) if base and len(ends) == 2 else 0.0
+    sep2 = pose_diff(ends["collapse"], ends["collapse_far"]) if len(ends) == 2 else 0.0
+    add("`collapse` and `collapse_far` really end away from the idle pose, and on different poses from each other", f"{sep:.2f}, {sep2:.2f}", "> 0.05", sep > 0.05 and sep2 > 0.05)
+    # crowded-seat variants: root translation on every key (keys are linearly interpolated, so keys bound every frame)
+    root0 = base.get(("root", "translation"))
+    far_rows, far_bad = [], []
+    for c in FAR_VARIANTS:
+        if c not in anims or root0 is None:
+            far_bad.append(c); continue
+        k = clip_keys(j, blob, anims[c]).get(("root", "translation"))
+        if k is None:
+            far_bad.append(c); continue
+        d = k[1] - root0                                   # glTF: +Y up, +Z = the avatar's front
+        lift, drop, fwd, side = float(d[:, 1].max()), float(d[:, 1].min()), float(d[:, 2].max()), float(np.abs(d[:, 0]).max())
+        ok = abs(lift) <= NO_LIFT_EPS and abs(drop) <= NO_LIFT_EPS and fwd <= MAX_SLIDE + NO_LIFT_EPS
+        far_rows.append((c, len(k[0]), lift, drop, fwd, side, ok))
+        if not ok:
+            far_bad.append(c)
+    detail["far"] = far_rows
+    add(f"`collapse_far` / `slump_idle_far`: zero root lift on every key (|dy| <= {NO_LIFT_EPS:g} m) and root forward slide <= {MAX_SLIDE:g} m",
+        "; ".join(f"{r[0]} dy {r[3]:+.4f}..{r[2]:+.4f}, forward {r[4]:.3f}" for r in far_rows) or "no data", f"0 lift, <= {MAX_SLIDE:g} m", not far_bad and len(far_rows) == 2, f"{far_bad}")
     nbytes = (AV / "anims.glb").stat().st_size
     add("`avatars/anims.glb` size", f"{nbytes:,} B", f"{ac.BUDGET['anims_bytes']:,} B", nbytes <= ac.BUDGET["anims_bytes"])
 
@@ -430,6 +502,7 @@ def run(validate=True):
     try:
         rj = json.loads((AV / "reactions.json").read_text())
         R = rj["reactions"]
+        n_crowded = 0
         for key, r in R.items():
             for e in (r["choice"] if "choice" in r else [r]):
                 if e.get("clip") not in names:
@@ -441,6 +514,25 @@ def run(validate=True):
                 rerr.append(f"{key}: then {r['then']}")
             if "prop" in r and r["prop"] not in rj["props"]:
                 rerr.append(f"{key}: prop {r['prop']}")
+            if "crowded" in r:                          # 0.85-scale seats: field overrides; the clip must be the registered variant
+                cc = r["crowded"].get("clip")
+                n_crowded += 1
+                if cc not in names:
+                    rerr.append(f"{key}: crowded clip {cc} is not in anims.glb")
+                elif rj["clips"].get(cc, {}).get("variantOf") != r.get("clip") or FAR_VARIANTS.get(cc) != r.get("clip"):
+                    rerr.append(f"{key}: crowded clip {cc} is not the registered variant of {r.get('clip')}")
+                elif rj["clips"][cc]["loop"] != rj["clips"][r["clip"]]["loop"] or bool(r.get("loop")) != rj["clips"][cc]["loop"]:
+                    rerr.append(f"{key}: crowded clip {cc} has a different loop flag")
+                elif rj["clips"][cc].get("seatScale") != 0.85:
+                    rerr.append(f"{key}: crowded clip {cc} seatScale")
+                if set(r["crowded"]) - {"clip", "face", "settleFace", "settleAt", "prop"}:
+                    rerr.append(f"{key}: crowded overrides {sorted(r['crowded'])}")
+                if "then" in r and "crowded" not in R.get(r["then"], {}):
+                    rerr.append(f"{key}: crowded, but its `then` row {r['then']} is not")
+        if n_crowded != len(FAR_VARIANTS) or sorted(R[k]["crowded"]["clip"] for k in R if "crowded" in R[k]) != sorted(FAR_VARIANTS):
+            rerr.append("crowded overrides do not cover exactly collapse_far and slump_idle_far")
+        if not 0 < rj["thresholds"].get("crowdedScaleBelow", 0) <= 1:
+            rerr.append("thresholds.crowdedScaleBelow must be in (0, 1]")
         for ev, keys in SPEC_REACTIONS.items():
             rerr += [f"avatars.md row '{ev}': no reaction {k}" for k in keys if k not in R]
         if "mercy_eliminated" in R:
@@ -456,14 +548,16 @@ def run(validate=True):
         for c in names:
             rc = rj["clips"].get(c)
             row = next(x for x in clip_rows if x[0] == c)
-            if not rc or abs(rc["seconds"] - row[1]) > 1e-3 or rc["frames"] != row[2] or rc["loop"] != row[4] or rc["startsOn"] != row[5] or rc["endsOn"] != row[7]:
+            if not rc or abs(rc["seconds"] - row[1]) > 1e-3 or rc["frames"] != row[2] or rc["loop"] != row[4] or rc["startsOn"] != ("collapsed" if c in COLLAPSED_START else "idle") or rc["endsOn"] != ("collapsed" if c in COLLAPSED_END else "idle") \
+                    or rc.get("variantOf") != FAR_VARIANTS.get(c):
                 rerr.append(f"clips.{c} disagrees with anims.glb")
         if set(rj["clips"]) != set(names):
             rerr.append("clips keys differ from anims.glb")
         n_r = len(R)
     except Exception as ex:                                                              # noqa: BLE001
         rerr.append(f"{type(ex).__name__}: {ex}"); n_r = 0
-    add("reactions.json: every clip / face / then / prop resolves, every avatars.md section 3 row covered, the 6 emotes, clip table equals anims.glb",
+    add("reactions.json: every clip / face / then / prop resolves, every avatars.md section 3 row covered, the 6 emotes, clip table equals anims.glb, "
+        "`crowded` overrides resolve (clip exists, is the registered variant, same loop flag)",
         f"{n_r} reactions, {len(rerr)} problems", "0 problems", not rerr, "; ".join(rerr))
 
     # ------------------------------------------------------------------ 6. textures

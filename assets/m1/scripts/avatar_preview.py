@@ -299,9 +299,11 @@ CLIP_FACE = {"idle": ["neutral", "neutral", "blink", "neutral", "neutral", "grin
              "shock": ["neutral", "shock", "shock", "shock", "shock", "sweat", "sweat"],
              "angry": ["neutral", "angry", "angry", "angry", "angry", "angry", "sulk"],
              "taunt_wave": ["grin", "wink", "wink", "laugh", "wink", "laugh", "grin"],
-             "thumbs_up": ["neutral", "grin", "wink", "wink", "grin", "grin", "neutral"]}
+             "thumbs_up": ["neutral", "grin", "wink", "wink", "grin", "grin", "neutral"],
+             "collapse_far": ["sweat", "dizzy", "dizzy", "cry", "dizzy", "dizzy", "dizzy"],
+             "slump_idle_far": ["dizzy", "dizzy", "dizzy", "cry", "dizzy", "sleep", "dizzy"]}
 # contact-sheet frames per clip (7 each); clips not listed are sampled evenly
-CLIP_FRAMES = {"collapse": [0, 7, 12, 16, 20, 24, 44], "shout": [0, 4, 9, 13, 21, 29, 37], "win": [0, 5, 10, 15, 20, 30, 44],
+CLIP_FRAMES = {"collapse": [0, 7, 12, 16, 20, 24, 44], "collapse_far": [0, 7, 12, 16, 20, 24, 44], "slump_idle_far": [0, 16, 40, 48, 56, 72, 96], "shout": [0, 4, 9, 13, 21, 29, 37], "win": [0, 5, 10, 15, 20, 30, 44],
                "fidget": [0, 3, 7, 13, 24, 28, 37], "draw_card_pile": [0, 3, 7, 16, 21, 26, 41], "smug": [0, 3, 8, 14, 20, 26, 35],
                "slump_idle": [0, 16, 40, 48, 56, 72, 96], "fist_pump": [0, 3, 7, 13, 17, 24, 34], "sulk": [0, 3, 8, 19, 29, 33, 44],
                "laugh": [0, 3, 6, 15, 24, 33, 40], "cry": [0, 3, 9, 18, 22, 28, 41], "shock": [0, 3, 6, 12, 18, 26, 32],
@@ -331,7 +333,10 @@ CLIP_LOOK = {"idle": (2, "slick", 0, "tee", 1), "play_card": (4, "bucket", 0, "t
              "smug": (2, "peci", 0, "batik", 3), "slump_idle": (2, "slick", 1, "jacket", 0), "fist_pump": (4, "slick", 0, "tee", 3),
              "sulk": (1, "bucket", 3, "jacket", 2), "laugh": (3, "hijab", 1, "batik", 1), "cry": (0, "slick", 4, "tee", 1),
              "shock": (5, "peci", 0, "tee", 0), "angry": (2, "bucket", 0, "jacket", 3), "taunt_wave": (4, "hijab", 4, "tee", 2),
-             "thumbs_up": (1, "peci", 0, "batik", 1)}
+             "thumbs_up": (1, "peci", 0, "batik", 1),
+             "collapse_far": (2, "slick", 1, "jacket", 0), "slump_idle_far": (2, "slick", 1, "jacket", 0)}
+# clips authored for the crowded seats (9-10 players) are shown at the game's 0.85 avatar scale: table and stool stay full size
+CLIP_SCALE = {"collapse_far": 0.85, "slump_idle_far": 0.85}
 
 
 def shot_anims(clips):
@@ -349,7 +354,7 @@ def shot_anims(clips):
             for pb in driver.pose.bones:
                 rig.pose.bones[pb.name].rotation_quaternion = pb.rotation_quaternion.copy()
                 rig.pose.bones[pb.name].location = pb.location.copy()
-            loc = right * (k * dx); rig.location = loc
+            loc = right * (k * dx); rig.location = loc; rig.scale = (CLIP_SCALE.get(clip, 1.0),) * 3
             simple_stool(loc, "#3F86C9")
             table_standin(loc)
         bpy.context.scene.frame_set(0)
@@ -415,7 +420,7 @@ def shot_gif(clips):
     for clip in clips:
         ab.reset()
         skin, hair, hv, top, cw = CLIP_LOOK[clip]
-        rig = make_avatar(skin, hair, hv, top, cw, "neutral")
+        rig = make_avatar(skin, hair, hv, top, cw, "neutral"); rig.scale = (CLIP_SCALE.get(clip, 1.0),) * 3
         acts = aa.make_actions(rig); aa.use_action(rig, acts[clip])
         simple_stool(Vector((0, 0, 0)), "#3F86C9")
         table_standin()

@@ -204,7 +204,7 @@ Order of reasons throughout: legibility at 48 px head height first, then warmth 
 - **Three new tops: `jersey`, `koko`, `hoodie`** (6 with the M1 three). `jersey` is named by the spec: vertical stripes, contrast sleeves, V collar, and no crest, number or sponsor; the four
   colour sets are original, not a club or national kit. `koko` (plain baju koko: stand collar, placket and cuffs in one flat trim colour, 3/4 sleeves) and `hoodie` (hood down, pocket, drawstrings,
   long sleeves) were picked because a collar-and-placket and a hood are readable shapes where a second tee would only be a colour.
-- **Colourways** (all from the brand families, all awaiting art-director sign-off like the M1 colours):
+- **Colourways** (all from the brand families; **approved as they are by the owner on 2026-12-04**, see "Owner decisions" below):
   - helm shell / stripe (6): #E9B93A/#3B332C, #D9584A/#FAF3E7, #3F86C9/#F2C230, #E8DCC4/#D9584A, #2F8C83/#E9B93A, #55B383/#FAF3E7; visor and strap ink.
   - cap / brim (6): #D9584A/#FAF3E7, #3F86C9/#F2C230, #4D4640/#D9584A, #55B383/#3B332C, #E8DCC4/#3F86C9, #E9B93A/#3B332C.
   - ponytail scrunchie per hair colour (6): #D9584A, #F2C230, #55B383, #3F86C9, #FAF3E7, #E0735C. `curly` and `ponytail` use the M1 hair row.
@@ -237,27 +237,52 @@ Order of reasons throughout: legibility at 48 px head height first, then warmth 
   point in the slab 0.9-1.1 cm), face upright and lolled 30 degrees toward the table centre so the dizzy face reads, left hand held up limp ("ampun"), widest point 0.52 m.
   A seated chibi (0.67 m hip to head) cannot lie on a table 0.70 m away without leaving the stool, so the chin is the only contact and nothing depends on the exact table height.
   `slump_idle` loops on that end pose. The other 7 M1 clips are unchanged key for key.
-- **13 new clips, 21 in all** (`avatars.md` says "~20"): `idle_b`, `fidget`, `draw_card_pile`, `smug`, `slump_idle`, `fist_pump`, `sulk`, and the six emotes `laugh`, `cry`, `shock`, `angry`,
-  `taunt_wave`, `thumbs_up`. One-shots are at most 2.0 s and start and end on the idle base pose; the three loops (`idle`, `idle_b`, `slump_idle`) are 4.0 s. First key of every new one-shot is at
+- **13 new clips in the first pass, 21 then; 23 with the two crowded-seat variants below** (`avatars.md` says "~20"): `idle_b`, `fidget`, `draw_card_pile`, `smug`, `slump_idle`, `fist_pump`, `sulk`, and the six emotes `laugh`, `cry`, `shock`, `angry`,
+  `taunt_wave`, `thumbs_up`. One-shots are at most 2.0 s and start and end on the idle base pose; the loops (`idle`, `idle_b`, `slump_idle`, and later `slump_idle_far`) are 4.0 s. First key of every new one-shot is at
   frame 3 and already a clear pose change. Comedy rules: nothing touches or points at another seat; `angry` shakes fists at the sky; `taunt_wave` is a wave.
-- **`reactions.json` thresholds: `bigDraw: 6`, `drawPile: 3`.** 6 is the value the game already uses. 3 is a pick: a +2 stays a plain draw, a +4 or a three-card draw-until-playable hauls a pile.
-  A design call to confirm.
-- **`play_card` face `smug` -> `grin`** so that the smug face means the big-draw lean-in only (`big_draw_played`). `big_draw_received` keeps the shipped `shock` and adds the spec's sweat-drop as the settle face.
+- **`reactions.json` thresholds: `bigDraw: 6`, `drawPile: 3`.** 6 is the value the game already uses. 3: a +2 stays a plain draw, a +4 or a three-card draw-until-playable hauls a pile.
+  **Approved by the owner on 2026-12-04.**
+- **`play_card` face `smug` -> `grin`** so that the smug face means the big-draw lean-in only (`big_draw_played`, +6 and up). `big_draw_received` keeps the shipped `shock` and adds the spec's
+  sweat-drop as the settle face. **Approved by the owner on 2026-12-04.**
 - **Ponytail narrowed.** The first version was a side ponytail 0.51 m from the centre line, which touched the neighbour at 8 players. It now rises up-and-back from the crown with a modest lean:
   0.318 m in the bind pose (bucket 0.345, curly 0.335). Re-measured on the final mesh: 19 cm clear of the half-way line in `idle` at 8 players; worst -11 cm in `smug`, where the
   head lean takes every hair across the line (STATE, per-hair column).
 
+- **`collapse_far` / `slump_idle_far` for the 0.85-scale seats (9-10 players; second pass, 2026-12-04).** At those seats the table is 0.82-0.85 m away and 0.88 m high in avatar units, so
+  the shipped `collapse` leaves the chin 11.7 cm below the table top. The game's first fix nudged a collapsed avatar 0.107 m forward and 0.1125 m up, which left it hanging about
+  11 cm over its stool. Owner's call: no root lift, hips on the stool, reach the rim by posing. The two clips are that pose (root pitch 10 deg, spine1 27.5, spine2 8, neck -10, head -6,
+  spine twisted 36 deg so the left arm goes over the rim; root slides 0.23 m forward like `collapse` and 0.000 m up on every frame; the landing bounce is a 10 deg spine straighten, not a lift).
+  **Stated plainly: with the hips seated and no root lift the rig cannot put the chin on the rim top at 0.85 scale.** Hip to chin is about 0.66 avatar units, hip to the nearest rim-top
+  point 0.72-0.75; a search of the fold space gives either the chin at rim height but 14-17 cm short of the edge, or the head touching the rim with the chin at best 6 cm below its top.
+  The delivered pose is the second: **the face rests against the outside of the rim, brow level with the edge, chin 6.3 cm below the table top (was 11.7), at every 9- and 10-player seat;
+  the pelvis never rises** (highest point in the clip = idle height; it ends 1.4 cm lower from the root pitch). Measured at the real seats (STATE has every seat): head -1.4 to 1.5 cm from the edge
+  (negative = over the table), fingertips of the left hand on the rim (0.0 to 1.0 cm into it at rest), chest 18.7 to 20.1 cm clear of the edge. Each cm of slide given back costs about 1 cm of chin height.
+  Cost: the far seats show mostly hair with the eyes at rim level (the head leans 29 deg onto the rim), less face than the 2-8 player chin-on-table pose; and as with the shipped `collapse`,
+  only the rear 7.3 cm of the pelvis stays over the flat seat (idle 25.3 cm), so it reads as perched on the front lip of the stool. Wired through `reactions.json`:
+  `thresholds.crowdedScaleBelow: 1.0` (keyed on the seat's scale, not the player count), `mercy_eliminated.crowded.clip = collapse_far`, `slump.crowded.clip = slump_idle_far`.
+  **The earlier game-side forward / up nudge is being removed**: these clips are measured, and meant to be played, on the seat anchor. `collapse`, `slump_idle` and the other 19 clips are
+  untouched (QA compares them value for value with the previously shipped file).
+
+### Owner decisions, 2026-12-04 (decided; no longer open)
+
+1. **All new colourways are approved as they are** (headwear, tops, accessories, flair; the hexes listed above).
+2. **`play_card` shows the `grin` face; `smug` is reserved for the big-draw lean-in (+6 and up).** Approved.
+3. **`thresholds.drawPile: 3`** approved.
+4. **Table flair is drawn in the game at 0.6x its authored size** (`data/config/avatars.json` -> `flair.scale`; the meshes stay authored at 1.15x life size). Approved.
+   Known issue, recorded and **not to be fixed now**: at 3-4 players the gorengan plate touches a corner of a full card fan.
+5. **The seat-0 (local player) avatar stays on.** Its position will be tuned together with the HUD story M1-E4-S04, through `data/config/avatars.json` (`seat0`).
+
 Residuals (known, not fixed in this story):
-- **9-10 players.** The 0.85 avatar scale is about the floor, so the table is 0.82-0.85 m away and 0.88 m high in avatar units and every table-contact clip falls about 13 cm short and low.
-  A game-side fix was measured (scale about the table-edge point: 0.107 m toward the table, 0.1125 m up; then 9-10 players measure like 2-8) but changes how the avatar sits on its stool.
+- **9-10 players, other table-contact clips.** `collapse` / `slump_idle` are covered by the far variants above. `play_card`, `draw_card` and `draw_card_pile` still fall about 13 cm short and low
+  at the 0.85-scale seats (the table is 0.82-0.85 m away and 0.88 m high in avatar units).
 - **`play_card` / `draw_card`** were left as authored: the palm centre lands 0.61-0.62 m out, about 9 cm short of the real table edge (fingertips reach it). A 0.10-0.12 m root slide like
   `draw_card_pile`'s would close it.
 - **Hair vs neighbours at 7-8 players.** In `smug` (and `collapse` / `slump_idle` with the cap) the leaning head carries hair up to 11 cm across the half-way line. It does not reach an idle neighbour.
+- **Gorengan plate vs a full fan** at 3-4 players (owner decision 4).
 - **The towel is rigid** on the torso: a raised left arm (`win`, `clap`) passes through it.
 - **The hood is mostly hidden from the front**; it reads from the side and from behind (the near seats).
 - **Glasses** sit about where the brow decals are; expressions still read but brows are partly covered.
 - **`collapse` drops the head near that seat's flair**; the game may hide or nudge the flair during that clip.
-- **Colours** of everything new need art-director sign-off.
 <!-- Avatars:end -->
 
 <!-- vfx-ui:fix1:start -->

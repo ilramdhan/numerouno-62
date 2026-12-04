@@ -20,10 +20,5 @@
     "back": { "value": 0.7, "min": 0, "max": 1.5 },
     "drop": { "value": 0, "min": 0, "max": 1 },
     "scale": { "value": 1, "min": 0.5, "max": 1.2 }
-  },
-  "crowdedCollapse": {
-    "forward": { "value": 0.107, "min": 0, "max": 0.15 },
-    "up": { "value": 0.1125, "min": 0, "max": 0.15 },
-    "blend": { "value": 0.8, "min": 0, "max": 2 }
   }
 }

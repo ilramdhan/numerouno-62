@@ -30,6 +30,7 @@ describe('loadReactions', () => {
         expect(table.clips, `${key}.clip`).toHaveProperty(pick.clip!);
         expect(faces.has(pick.face!), `${key}.face ${pick.face}`).toBe(true);
       }
+      if (row.crowded?.clip) expect(table.clips, `${key}.crowded.clip`).toHaveProperty(row.crowded.clip);
       if (row.settleFace) expect(faces.has(row.settleFace), `${key}.settleFace`).toBe(true);
       if (row.then) expect(table.reactions, `${key}.then`).toHaveProperty(row.then);
       if (row.prop) expect(table.props, `${key}.prop`).toHaveProperty(row.prop);
@@ -42,6 +43,7 @@ describe('loadReactions', () => {
     const clips = usedClips(table);
     expect(new Set(clips).size).toBe(clips.length);
     for (const name of ['idle', 'idle_b', 'collapse', 'slump_idle', 'clap', 'sulk', 'recoil', 'draw_card_pile']) expect(clips).toContain(name);
+    for (const row of Object.values(shipped.reactions)) if ('crowded' in row) expect(clips, 'crowded clip').toContain(row.crowded.clip);
   });
 
   it('throws on a file that names a missing clip, a missing `then` or inverted thresholds', () => {
@@ -49,6 +51,7 @@ describe('loadReactions', () => {
     expect(() => loadReactions(bad(t => { t.reactions.play_card.clip = 'nope'; }))).toThrow(/nope/);
     expect(() => loadReactions(bad(t => { t.reactions.mercy_eliminated.then = 'nope'; }))).toThrow(/nope/);
     expect(() => loadReactions(bad(t => { t.thresholds.drawPile = t.thresholds.bigDraw; }))).toThrow(/thresholds/);
+    expect(() => loadReactions(bad(t => { t.reactions.mercy_eliminated.crowded.clip = 'nope_far'; }))).toThrow(/nope_far/);
     expect(() => loadReactions(null)).toThrow();
   });
 });
@@ -126,6 +129,43 @@ describe('resolveReaction', () => {
   it('flags a queued reaction', () => {
     expect(resolveReaction(table, 'big_draw_played', 0)?.queue).toBe(true);
     expect(resolveReaction(table, 'play_card', 0)?.queue).toBe(false);
+  });
+});
+
+describe('crowded seats (seat scale below thresholds.crowdedScaleBelow)', () => {
+  const line = shipped.thresholds.crowdedScaleBelow, CROWDED = 0.85; // layout.ts crowdedScale at 9-10 players
+  const far = shipped.reactions.mercy_eliminated.crowded.clip, farSlump = shipped.reactions.slump.crowded.clip;
+
+  it('a crowded seat collapses with the far clip and chains into the far slump', () => {
+    const r = reactionFor(table, { type: 'PlayerEliminated', player: 4 }, { scaleOf: () => CROWDED });
+    expect(r).toMatchObject({ player: 4, key: 'mercy_eliminated', clip: far, face: 'dizzy', hold: true, then: 'slump', prop: 'speech_ampun' });
+    expect(resolveReaction(table, r!.then!, 4, undefined, CROWDED)).toMatchObject({ clip: farSlump, face: 'dizzy', loop: true });
+  });
+
+  it('a full-size seat keeps the normal pair', () => {
+    const r = reactionFor(table, { type: 'PlayerEliminated', player: 4 }, { scaleOf: () => 1 });
+    expect(r).toMatchObject({ clip: 'collapse', then: 'slump' });
+    expect(resolveReaction(table, r!.then!, 4, undefined, 1)).toMatchObject({ clip: 'slump_idle' });
+    expect(reactionFor(table, { type: 'PlayerEliminated', player: 4 })?.clip).toBe('collapse');
+  });
+
+  it('never mixes the pair: both rows switch at the same scale', () => {
+    for (const scale of [0.5, CROWDED, line - 0.001, line, 1.2]) {
+      const a = resolveReaction(table, 'mercy_eliminated', 0, undefined, scale)!, b = resolveReaction(table, a.then!, 0, undefined, scale)!;
+      expect([a.clip, b.clip], `scale ${scale}`).toEqual(scale < line ? [far, farSlump] : ['collapse', 'slump_idle']);
+    }
+  });
+
+  it('asks the scale per player and leaves rows without `crowded` alone', () => {
+    const scaleOf = (p: number): number => (p === 2 ? CROWDED : 1);
+    expect(reactionFor(table, { type: 'PlayerEliminated', player: 2 }, { scaleOf })?.clip).toBe(far);
+    expect(reactionFor(table, { type: 'PlayerEliminated', player: 3 }, { scaleOf })?.clip).toBe('collapse');
+    expect(reactionFor(table, { type: 'CardPlayed', player: 2 }, { scaleOf })?.clip).toBe(shipped.reactions.play_card.clip);
+  });
+
+  it('without a crowdedScaleBelow threshold no seat is crowded', () => {
+    const t2 = loadReactions({ ...shipped, thresholds: { drawPile: 3, bigDraw: 6 } });
+    expect(resolveReaction(t2, 'mercy_eliminated', 0, undefined, CROWDED)?.clip).toBe('collapse');
   });
 });
 

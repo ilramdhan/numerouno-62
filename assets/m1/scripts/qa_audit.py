@@ -138,7 +138,7 @@ def completeness():
             missing.append(f"warung mesh {m['name']} lacks COLOR_0 or TEXCOORD_1")
 
     # section 5
-    # section 5, extended by M4-E1-S04 (design/assets/avatars.md): 8 hair, 6 tops, 4 accessories, flair, 21 clips, reactions
+    # section 5, extended by M4-E1-S04 (design/assets/avatars.md): 8 hair, 6 tops, 4 accessories, flair, 23 clips, reactions
     for f in ["base_body", "anims", "flair"] + [f"hair_{k}" for k in HAIR_KINDS] + [f"top_{k}" for k in TOP_KINDS] + [f"acc_{k}" for k in ACC_KINDS]:
         need(f"avatars/{f}.glb")
     if (len(HAIR_KINDS), len(TOP_KINDS), len(ACC_KINDS) + 1, len(FLAIR_KINDS)) != (8, 6, 5, 4):
@@ -152,7 +152,7 @@ def completeness():
         missing.append(f"faces_atlas.json ids differ: {faces}")
     clips = glb_stats(ROOT / "avatars/anims.glb")["animations"]
     wantc = list(CLIPS)
-    if clips != wantc or clips[:8] != "idle play_card draw_card recoil collapse shout win clap".split() or len(clips) != 21:
+    if clips != wantc or clips[:8] != "idle play_card draw_card recoil collapse shout win clap".split() or len(clips) != 23:
         missing.append(f"anims.glb clips {clips}")
     bots = jload("avatars/bot_presets.json")["bots"]
     if len(bots) != 10:
@@ -290,7 +290,8 @@ NOTES_ISSUES = """\
 - **Card confusion test.** SSIM >= 0.85 whole-corner threshold: 81 of 4,656 pairs flagged. 76 are the same face in two suits (accepted by the art director: suit glyph and colour carry the difference) and 5 are different faces (`n3` vs `n5` in four suits at 0.89, `n2_yellow` vs `n3_yellow` 0.854; the typeface). The local metric (worst tenth of the corner) passes all pairs (worst 0.569 against 0.60).
 - **Placeholder legend text.** Lines for the two coins and the two threat cards (`wildFinalAttack`, `wildSuddenDeath`) describe what is on the card, because BRIEF 3.2 states no rule; the real rule text must come from design. Card names in Indonesian are the pack author's labels and are **not signed off**.
 - **Hijab drape clips raised arms.** The drape is a single sheet; arms pass through it in `shout` / `win` / `clap` poses.
-- **Avatar set (M4-E1-S04) residuals.** At 9-10 players the 0.85 avatar scale leaves every table-contact clip about 13 cm short of the table; `play_card` / `draw_card` land the palm about 9 cm short of the real table edge at every count; in `smug` the leaning head carries hair up to 11 cm across the half-way line to the neighbour at 8 players (it does not reach an idle neighbour); the shoulder towel is rigid; the hoodie's hood is mostly hidden from the front. See DECISIONS "Avatars" -> Residuals and the clearance tables in STATE.
+- **Avatar set (M4-E1-S04) residuals.** At 9-10 players (0.85 avatar scale) the collapsed pair is `collapse_far` / `slump_idle_far`: hips on the stool, no root lift, face against the outside of the rim with the chin 6.3 cm below the table top (the rig cannot reach the rim top without lifting; the shipped `collapse` was 11.7 cm below); `play_card` / `draw_card` / `draw_card_pile` still fall about 13 cm short there; `play_card` / `draw_card` land the palm about 9 cm short of the real table edge at every count; in `smug` the leaning head carries hair up to 11 cm across the half-way line to the neighbour at 8 players (it does not reach an idle neighbour); the shoulder towel is rigid; the hoodie's hood is mostly hidden from the front. See DECISIONS "Avatars" and the clearance tables in STATE.
+- **Table flair is drawn at 0.6x its authored size in the game** (owner decision 2026-12-04). Known issue, recorded and not to be fixed now: at 3-4 players the gorengan plate touches a corner of a full card fan.
 - **Palette strip is 256 x 512**, not the 256 x 256 of `design/assets/avatars.md`; the mouth accessory is a lollipop; the body and flair are original, not restyled CC0 packs (amendment note at the end of that spec).
 - **Avatar bones.** The brief says 18 bones but lists 16; the rig has 18 including `leg.L` / `leg.R` (drop them and weight the shins to `root` if 16 was meant).
 - **External KTX2 references.** The environment and avatar glbs reference `warung_atlas.ktx2`, `felt_warung.ktx2`, `faces_atlas.ktx2` as external files (KHR_texture_basisu, no embedded fallback in the env glbs). Accepted by the art director for the arena; loading in three.js is only exercised by `viewer/index.html`, which has not been run by the pack author.
@@ -299,7 +300,7 @@ NOTES_ISSUES = """\
 - **Sun tint deviation.** The lightmap sun term has a golden grade (x1.0 / 0.94 / 0.82) over `#FFF5E6`; accepted by the art director (set `SUN_TINT` to ones to remove).
 - **Sticker pack is an addition** (33 stickers, 2048 atlas) that is not in the brief.
 - **KTX2 colour space.** All KTX2 files carry the sRGB transfer function in their data format descriptor (checked by `qa_lib.ktx2_info`). The lightmap and all colour atlases are therefore sRGB-flagged, which matches how they are meant to be sampled; KTX2Loader derives `colorSpace` from it.
-- **Meter amber, mode-tile tints, avatar colour picks (M1 and the M4-E1-S04 colourways)** are art-direction calls awaiting sign-off (DECISIONS: VFX and UI, UI modes, Avatars).
+- **Meter amber, mode-tile tints, M1 avatar colour picks** are art-direction calls awaiting sign-off (DECISIONS: VFX and UI, UI modes, Avatars). The M4-E1-S04 colourways, the `play_card` face `grin` and `drawPile: 3` were approved by the owner on 2026-12-04.
 - **Ink on Bara red** (+62 tag) is 2.83:1, below 3:1, kept because the ADDENDUM fixes it.
 - **Hero back** `card_back_hero.png`: the brief's "slot for the hero top card" was read as a reserved 49 px strip; confirm.
 - **Green** stays `#4EC283`: a truer grass green fails the deuteranopia / tritanopia checks.
@@ -375,7 +376,7 @@ def main():
             "Skinned avatar materials are separate clones (one UV offset each), so they cannot batch.", "",
             "### Completeness audit", ""]
     out += ([f"Missing or misnamed: {len(missing)}"] + [f"- {m}" for m in missing]) if missing else \
-        ["All files listed in BRIEF 2-6 (with ADDENDUM names) exist with the expected dimensions: 97 card cells and faces, 5 mode tiles, 3 legends, 21 clips by name (the 8 M1 names first), 8 hair, 6 tops, 4 accessories and 4 table-flair meshes, 16 faces, 10 bot presets, 6 skins, every KTX2 with a full mip chain."]
+        ["All files listed in BRIEF 2-6 (with ADDENDUM names) exist with the expected dimensions: 97 card cells and faces, 5 mode tiles, 3 legends, 23 clips by name (the 8 M1 names first), 8 hair, 6 tops, 4 accessories and 4 table-flair meshes, 16 faces, 10 bot presets, 6 skins, every KTX2 with a full mip chain."]
     out += ["", "Notes: " + "; ".join(notes), "",
             f"SVGs containing `<text`: {len(bad_text)}" + (": " + ", ".join(bad_text) if bad_text else ""),
             f"External or outside-pack references: {len(bad_ref)}" + ("".join("\n- " + b for b in bad_ref)),

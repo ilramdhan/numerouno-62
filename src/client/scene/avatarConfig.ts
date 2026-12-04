@@ -1,6 +1,6 @@
 // M4-E1-S04 avatar tuning: data/config/avatars.json holds every number the avatar layer adds on top of the
 // asset pack (blend times, the alternate-idle chance, where the table flair sits, the local seat's own
-// avatar, the crowded-table collapse nudge) as { value, min, max } knobs or plain switches. This module
+// avatar) as { value, min, max } knobs or plain switches. This module
 // validates the parsed file the way motionConfig.ts validates motion.json — a missing knob takes its
 // default, a value outside its safe range is clamped — and holds the pure seat math that uses it.
 // Pure: no three.js, no DOM, no file access (the caller imports the JSON and passes it in).
@@ -48,17 +48,6 @@ export const AVATAR_DEFAULTS = {
     drop: { value: 0, min: 0, max: 1 },
     /** Its scale, multiplied into the seat's own. */
     scale: { value: 1, min: 0.5, max: 1.2 },
-  },
-  crowdedCollapse: {
-    /**
-     * At a crowded table (seat scale < 1) a collapsed avatar slides this far toward the table, so its chin reaches the
-     * rim: (1 − scale) × the 0.71 m to the table edge (assets/m1 avatar notes; forward alone sinks the face into the rim).
-     */
-    forward: { value: 0.107, min: 0, max: 0.15 },
-    /** …and this far up: (1 − scale) × the 0.75 m table height. */
-    up: { value: 0.1125, min: 0, max: 0.15 },
-    /** Seconds the slide takes, from the start of the collapse. */
-    blend: { value: 0.8, min: 0, max: 2 },
   },
 } as const;
 
