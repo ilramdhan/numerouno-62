@@ -181,3 +181,6 @@ docs/research/*.pdf
 dist-single/
 .vitest/
 /playwright-report/
+
+# M1 asset QA previews (regenerate via assets/m1/scripts, see assets/m1/README.md)
+assets/m1/preview/
