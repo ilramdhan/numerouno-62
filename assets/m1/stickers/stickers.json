@@ -1,0 +1,420 @@
+{
+ "version": 1,
+ "viewBox": 256,
+ "packs": [
+  {
+   "id": "reaksi",
+   "name_id": "Reaksi main",
+   "name_en": "Game reactions",
+   "stickers": [
+    {
+     "id": "kena",
+     "text_id": null,
+     "text_en": null,
+     "label_id": "Kena tumpukan +10",
+     "label_en": "Hit by a +10 stack",
+     "trigger": "You receive a large stacked draw penalty",
+     "files": [
+      "kena.svg"
+     ]
+    },
+    {
+     "id": "tumpuk",
+     "text_id": "TUMPUK!",
+     "text_en": "STACK IT!",
+     "label_id": "Tumpuk lagi!",
+     "label_en": "Stack it on!",
+     "trigger": "You or an opponent stacks a draw card onward",
+     "files": [
+      "tumpuk_id.svg",
+      "tumpuk_en.svg"
+     ]
+    },
+    {
+     "id": "lewat",
+     "text_id": "LEWAT!",
+     "text_en": "SKIP!",
+     "label_id": "Kena lewat",
+     "label_en": "Skipped",
+     "trigger": "You are skipped",
+     "files": [
+      "lewat_id.svg",
+      "lewat_en.svg"
+     ]
+    },
+    {
+     "id": "balik",
+     "text_id": "BALIK!",
+     "text_en": "REVERSE",
+     "label_id": "Arah dibalik",
+     "label_en": "Direction reversed",
+     "trigger": "A reverse card is played",
+     "files": [
+      "balik_id.svg",
+      "balik_en.svg"
+     ]
+    },
+    {
+     "id": "satu",
+     "text_id": "TINGGAL SATU!",
+     "text_en": "LAST CARD!",
+     "label_id": "Tinggal satu kartu",
+     "label_en": "One card left",
+     "trigger": "Player is down to one card",
+     "files": [
+      "satu_id.svg",
+      "satu_en.svg"
+     ]
+    },
+    {
+     "id": "menang",
+     "text_id": "MENANG!",
+     "text_en": "WIN!",
+     "label_id": "Menang",
+     "label_en": "Winner",
+     "trigger": "You win the round",
+     "files": [
+      "menang_id.svg",
+      "menang_en.svg"
+     ]
+    },
+    {
+     "id": "kalah",
+     "text_id": "KALAH!",
+     "text_en": "LOST!",
+     "label_id": "Kalah",
+     "label_en": "Lost",
+     "trigger": "You lose the round",
+     "files": [
+      "kalah_id.svg",
+      "kalah_en.svg"
+     ]
+    },
+    {
+     "id": "gugur",
+     "text_id": "GUGUR!",
+     "text_en": "OUT!",
+     "label_id": "Gugur",
+     "label_en": "Eliminated",
+     "trigger": "A player is eliminated by Mercy overflow",
+     "files": [
+      "gugur_id.svg",
+      "gugur_en.svg"
+     ]
+    },
+    {
+     "id": "nyaris",
+     "text_id": "FIUH!",
+     "text_en": "PHEW!",
+     "label_id": "Fiuh, nyaris",
+     "label_en": "Phew, close call",
+     "trigger": "Survived a close call",
+     "files": [
+      "nyaris_id.svg",
+      "nyaris_en.svg"
+     ]
+    },
+    {
+     "id": "hoki",
+     "text_id": "HOKI!",
+     "text_en": "LUCKY!",
+     "label_id": "Hoki",
+     "label_en": "Lucky",
+     "trigger": "A lucky draw or perfect card",
+     "files": [
+      "hoki_id.svg",
+      "hoki_en.svg"
+     ]
+    },
+    {
+     "id": "ampun",
+     "text_id": "AMPUN!",
+     "text_en": "MERCY!",
+     "label_id": "Ampun",
+     "label_en": "Mercy",
+     "trigger": "Hit hard, begging for mercy",
+     "files": [
+      "ampun_id.svg",
+      "ampun_en.svg"
+     ]
+    },
+    {
+     "id": "warna",
+     "text_id": null,
+     "text_en": null,
+     "label_id": "Ganti warna",
+     "label_en": "Colour change",
+     "trigger": "A wild card is played",
+     "files": [
+      "warna.svg"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ngobrol",
+   "name_id": "Ngobrol warung",
+   "name_en": "Table talk",
+   "stickers": [
+    {
+     "id": "halo",
+     "text_id": "HALO!",
+     "text_en": "HI!",
+     "label_id": "Halo",
+     "label_en": "Hi",
+     "trigger": "Greeting when the match starts",
+     "files": [
+      "halo_id.svg",
+      "halo_en.svg"
+     ]
+    },
+    {
+     "id": "gg",
+     "text_id": "MAIN BAGUS!",
+     "text_en": "GOOD GAME!",
+     "label_id": "Main bagus",
+     "label_en": "Good game",
+     "trigger": "End of match",
+     "files": [
+      "gg_id.svg",
+      "gg_en.svg"
+     ]
+    },
+    {
+     "id": "makasih",
+     "text_id": "MAKASIH",
+     "text_en": "THANKS",
+     "label_id": "Makasih",
+     "label_en": "Thanks",
+     "trigger": "Thanking a player",
+     "files": [
+      "makasih_id.svg",
+      "makasih_en.svg"
+     ]
+    },
+    {
+     "id": "maaf",
+     "text_id": "MAAF YA!",
+     "text_en": "SORRY!",
+     "label_id": "Maaf ya",
+     "label_en": "Sorry",
+     "trigger": "Apologising after a hard hit",
+     "files": [
+      "maaf_id.svg",
+      "maaf_en.svg"
+     ]
+    },
+    {
+     "id": "buruan",
+     "text_id": "BURUAN!",
+     "text_en": "HURRY!",
+     "label_id": "Buruan",
+     "label_en": "Hurry up",
+     "trigger": "Nudge a slow player",
+     "files": [
+      "buruan_id.svg",
+      "buruan_en.svg"
+     ]
+    },
+    {
+     "id": "bentar",
+     "text_id": "BENTAR YA!",
+     "text_en": "BRB!",
+     "label_id": "Bentar ya",
+     "label_en": "Be right back",
+     "trigger": "Asking for a moment",
+     "files": [
+      "bentar_id.svg",
+      "bentar_en.svg"
+     ]
+    },
+    {
+     "id": "ketawa",
+     "text_id": null,
+     "text_en": null,
+     "label_id": "Ketawa",
+     "label_en": "Laughing",
+     "trigger": "Something funny happened",
+     "files": [
+      "ketawa.svg"
+     ]
+    },
+    {
+     "id": "keren",
+     "text_id": "KEREN!",
+     "text_en": "WELL PLAYED",
+     "label_id": "Keren",
+     "label_en": "Well played",
+     "trigger": "Compliment a good move",
+     "files": [
+      "keren_id.svg",
+      "keren_en.svg"
+     ]
+    },
+    {
+     "id": "lagi",
+     "text_id": "LAGI?",
+     "text_en": "AGAIN?",
+     "label_id": "Main lagi?",
+     "label_en": "Rematch?",
+     "trigger": "Ask for a rematch",
+     "files": [
+      "lagi_id.svg",
+      "lagi_en.svg"
+     ]
+    },
+    {
+     "id": "malam",
+     "text_id": "MALAM!",
+     "text_en": "NIGHT!",
+     "label_id": "Selamat malam",
+     "label_en": "Good night",
+     "trigger": "Leaving the table",
+     "files": [
+      "malam_id.svg",
+      "malam_en.svg"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "usil",
+   "name_id": "Usil",
+   "name_en": "Playful teasing",
+   "stickers": [
+    {
+     "id": "sabar",
+     "text_id": "SABAR YA!",
+     "text_en": "HOLD ON!",
+     "label_id": "Sabar ya",
+     "label_en": "Be patient",
+     "trigger": "Teasing a player about to be hit",
+     "files": [
+      "sabar_id.svg",
+      "sabar_en.svg"
+     ]
+    },
+    {
+     "id": "kasihan",
+     "text_id": "KASIHAN",
+     "text_en": "POOR YOU",
+     "label_id": "Kasihan",
+     "label_en": "Poor you",
+     "trigger": "Friendly sympathy after a bad draw",
+     "files": [
+      "kasihan_id.svg",
+      "kasihan_en.svg"
+     ]
+    },
+    {
+     "id": "gaskeun",
+     "text_id": "GAS KEUN!",
+     "text_en": "LET'S GO!",
+     "label_id": "Gaskeun",
+     "label_en": "Let's go",
+     "trigger": "Hype before a big play",
+     "files": [
+      "gaskeun_id.svg",
+      "gaskeun_en.svg"
+     ]
+    },
+    {
+     "id": "mantap",
+     "text_id": "MANTAP!",
+     "text_en": "NICE!",
+     "label_id": "Mantap",
+     "label_en": "Nice",
+     "trigger": "Praise a clever play",
+     "files": [
+      "mantap_id.svg",
+      "mantap_en.svg"
+     ]
+    },
+    {
+     "id": "santuy",
+     "text_id": "SANTUY",
+     "text_en": "CHILL",
+     "label_id": "Santuy",
+     "label_en": "Chill",
+     "trigger": "Staying relaxed under pressure",
+     "files": [
+      "santuy_id.svg",
+      "santuy_en.svg"
+     ]
+    },
+    {
+     "id": "wkwk",
+     "text_id": "WKWK",
+     "text_en": "LOL",
+     "label_id": "Wkwk",
+     "label_en": "LOL",
+     "trigger": "Laughing at a funny moment",
+     "files": [
+      "wkwk_id.svg",
+      "wkwk_en.svg"
+     ]
+    },
+    {
+     "id": "aduh",
+     "text_id": "ADUH!",
+     "text_en": "OUCH!",
+     "label_id": "Aduh",
+     "label_en": "Ouch",
+     "trigger": "Taking a painful card",
+     "files": [
+      "aduh_id.svg",
+      "aduh_en.svg"
+     ]
+    },
+    {
+     "id": "zonk",
+     "text_id": "ZONK!",
+     "text_en": "NOPE!",
+     "label_id": "Zonk",
+     "label_en": "Nope",
+     "trigger": "Unlucky draw or a missed chance",
+     "files": [
+      "zonk_id.svg",
+      "zonk_en.svg"
+     ]
+    },
+    {
+     "id": "ngopi",
+     "text_id": "NGOPI DULU",
+     "text_en": "COFFEE BREAK",
+     "label_id": "Ngopi dulu",
+     "label_en": "Coffee break",
+     "trigger": "Taking a short break",
+     "files": [
+      "ngopi_id.svg",
+      "ngopi_en.svg"
+     ]
+    },
+    {
+     "id": "panas",
+     "text_id": "PANAS!",
+     "text_en": "ON FIRE!",
+     "label_id": "Panas",
+     "label_en": "On fire",
+     "trigger": "A hot streak or tense match",
+     "files": [
+      "panas_id.svg",
+      "panas_en.svg"
+     ]
+    },
+    {
+     "id": "hore",
+     "text_id": "HORE!",
+     "text_en": "YAY!",
+     "label_id": "Hore",
+     "label_en": "Yay",
+     "trigger": "Celebration",
+     "files": [
+      "hore_id.svg",
+      "hore_en.svg"
+     ]
+    }
+   ]
+  }
+ ]
+}

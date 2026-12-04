@@ -1,0 +1,3747 @@
+[
+ {
+  "id": "avatars.anims.glb",
+  "path": "avatars/anims.glb",
+  "format": "glb",
+  "bytes": 83924,
+  "triangles": 0,
+  "primitives": 0,
+  "budget": {
+   "bytes": 1536000
+  },
+  "pass": true
+ },
+ {
+  "id": "avatars.base_body.glb",
+  "path": "avatars/base_body.glb",
+  "format": "glb",
+  "bytes": 18304,
+  "triangles": 1508,
+  "primitives": 2,
+  "trianglesInspect": 1508,
+  "budget": {
+   "triangles": 2500
+  },
+  "pass": true
+ },
+ {
+  "id": "avatars.bot_presets.json",
+  "path": "avatars/bot_presets.json",
+  "format": "json",
+  "bytes": 4492,
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "avatars.faces_atlas.json",
+  "path": "avatars/faces_atlas.json",
+  "format": "json",
+  "bytes": 2768,
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "avatars.faces_atlas.ktx2",
+  "path": "avatars/faces_atlas.ktx2",
+  "format": "ktx2/uastc",
+  "bytes": 178617,
+  "size": [
+   1024,
+   1024
+  ],
+  "mips": 11,
+  "colourSpace": "sRGB",
+  "gpuBytes": 1398128,
+  "budget": null,
+  "pass": true,
+  "note": "UASTC assumed transcoded to BC7/ASTC 4x4 at 8 bpp incl. mips"
+ },
+ {
+  "id": "avatars.faces_atlas.png",
+  "path": "avatars/faces_atlas.png",
+  "format": "png",
+  "bytes": 135042,
+  "size": [
+   1024,
+   1024
+  ],
+  "gpuBytes": 5592405,
+  "budget": null,
+  "pass": true,
+  "note": "PNG loaded raw: RGBA8 x4/3 mips; source of the KTX2 next to it; not loaded at runtime"
+ },
+ {
+  "id": "avatars.hair_bucket.glb",
+  "path": "avatars/hair_bucket.glb",
+  "format": "glb",
+  "bytes": 11012,
+  "triangles": 272,
+  "primitives": 2,
+  "trianglesInspect": 272,
+  "budget": {
+   "triangles": 500
+  },
+  "pass": true
+ },
+ {
+  "id": "avatars.hair_hijab.glb",
+  "path": "avatars/hair_hijab.glb",
+  "format": "glb",
+  "bytes": 8656,
+  "triangles": 288,
+  "primitives": 1,
+  "trianglesInspect": 288,
+  "budget": {
+   "triangles": 500
+  },
+  "pass": true
+ },
+ {
+  "id": "avatars.hair_peci.glb",
+  "path": "avatars/hair_peci.glb",
+  "format": "glb",
+  "bytes": 10264,
+  "triangles": 208,
+  "primitives": 2,
+  "trianglesInspect": 208,
+  "budget": {
+   "triangles": 500
+  },
+  "pass": true
+ },
+ {
+  "id": "avatars.hair_slick.glb",
+  "path": "avatars/hair_slick.glb",
+  "format": "glb",
+  "bytes": 8468,
+  "triangles": 308,
+  "primitives": 1,
+  "trianglesInspect": 308,
+  "budget": {
+   "triangles": 500
+  },
+  "pass": true
+ },
+ {
+  "id": "avatars.palette.json",
+  "path": "avatars/palette.json",
+  "format": "json",
+  "bytes": 7066,
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "avatars.palette_strip.png",
+  "path": "avatars/palette_strip.png",
+  "format": "png",
+  "bytes": 13507,
+  "size": [
+   256,
+   256
+  ],
+  "gpuBytes": 262144,
+  "budget": null,
+  "pass": true,
+  "note": "PNG loaded raw: RGBA8, no mips"
+ },
+ {
+  "id": "avatars.top_batik.glb",
+  "path": "avatars/top_batik.glb",
+  "format": "glb",
+  "bytes": 9364,
+  "triangles": 330,
+  "primitives": 1,
+  "trianglesInspect": 330,
+  "budget": {
+   "triangles": 400
+  },
+  "pass": true
+ },
+ {
+  "id": "avatars.top_jacket.glb",
+  "path": "avatars/top_jacket.glb",
+  "format": "glb",
+  "bytes": 9900,
+  "triangles": 376,
+  "primitives": 1,
+  "trianglesInspect": 376,
+  "budget": {
+   "triangles": 400
+  },
+  "pass": true
+ },
+ {
+  "id": "avatars.top_tee.glb",
+  "path": "avatars/top_tee.glb",
+  "format": "glb",
+  "bytes": 8928,
+  "triangles": 312,
+  "primitives": 1,
+  "trianglesInspect": 312,
+  "budget": {
+   "triangles": 400
+  },
+  "pass": true
+ },
+ {
+  "id": "brand.fonts.Baloo2-ExtraBold.woff2",
+  "path": "brand/fonts/Baloo2-ExtraBold.woff2",
+  "format": "woff2",
+  "bytes": 20340,
+  "budget": {
+   "group": "fonts",
+   "bytes": 184320
+  },
+  "pass": true,
+  "groupTotal": 86404
+ },
+ {
+  "id": "brand.fonts.Baloo2-SemiBold.woff2",
+  "path": "brand/fonts/Baloo2-SemiBold.woff2",
+  "format": "woff2",
+  "bytes": 21600,
+  "budget": {
+   "group": "fonts",
+   "bytes": 184320
+  },
+  "pass": true,
+  "groupTotal": 86404
+ },
+ {
+  "id": "brand.fonts.Bungee-Regular.woff2",
+  "path": "brand/fonts/Bungee-Regular.woff2",
+  "format": "woff2",
+  "bytes": 10392,
+  "budget": {
+   "group": "fonts",
+   "bytes": 184320
+  },
+  "pass": true,
+  "groupTotal": 86404
+ },
+ {
+  "id": "brand.fonts.OFL-Baloo2.txt",
+  "path": "brand/fonts/OFL-Baloo2.txt",
+  "format": "txt",
+  "bytes": 4384,
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "brand.fonts.OFL-Bungee.txt",
+  "path": "brand/fonts/OFL-Bungee.txt",
+  "format": "txt",
+  "bytes": 4473,
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "brand.fonts.OFL-PlusJakartaSans.txt",
+  "path": "brand/fonts/OFL-PlusJakartaSans.txt",
+  "format": "txt",
+  "bytes": 4402,
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "brand.fonts.PlusJakartaSans-Bold.woff2",
+  "path": "brand/fonts/PlusJakartaSans-Bold.woff2",
+  "format": "woff2",
+  "bytes": 11548,
+  "budget": {
+   "group": "fonts",
+   "bytes": 184320
+  },
+  "pass": true,
+  "groupTotal": 86404
+ },
+ {
+  "id": "brand.fonts.PlusJakartaSans-Regular.woff2",
+  "path": "brand/fonts/PlusJakartaSans-Regular.woff2",
+  "format": "woff2",
+  "bytes": 11040,
+  "budget": {
+   "group": "fonts",
+   "bytes": 184320
+  },
+  "pass": true,
+  "groupTotal": 86404
+ },
+ {
+  "id": "brand.fonts.PlusJakartaSans-SemiBold.woff2",
+  "path": "brand/fonts/PlusJakartaSans-SemiBold.woff2",
+  "format": "woff2",
+  "bytes": 11484,
+  "budget": {
+   "group": "fonts",
+   "bytes": 184320
+  },
+  "pass": true,
+  "groupTotal": 86404
+ },
+ {
+  "id": "brand.glyphs.glyphs_sprite.svg",
+  "path": "brand/glyphs/glyphs_sprite.svg",
+  "format": "svg",
+  "bytes": 1790,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "brand.glyphs.suit_bara.svg",
+  "path": "brand/glyphs/suit_bara.svg",
+  "format": "svg",
+  "bytes": 238,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "brand.glyphs.suit_daun.svg",
+  "path": "brand/glyphs/suit_daun.svg",
+  "format": "svg",
+  "bytes": 269,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "brand.glyphs.suit_kunyit.svg",
+  "path": "brand/glyphs/suit_kunyit.svg",
+  "format": "svg",
+  "bytes": 198,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "brand.glyphs.suit_laut.svg",
+  "path": "brand/glyphs/suit_laut.svg",
+  "format": "svg",
+  "bytes": 467,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "brand.glyphs.wild_pinwheel.svg",
+  "path": "brand/glyphs/wild_pinwheel.svg",
+  "format": "svg",
+  "bytes": 809,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "brand.logo.ampun_burst.svg",
+  "path": "brand/logo/ampun_burst.svg",
+  "format": "svg",
+  "bytes": 10263,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "brand.logo.app_icon_192.png",
+  "path": "brand/logo/app_icon_192.png",
+  "format": "png",
+  "bytes": 13769,
+  "size": [
+   192,
+   192
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "brand.logo.app_icon_512.png",
+  "path": "brand/logo/app_icon_512.png",
+  "format": "png",
+  "bytes": 36265,
+  "size": [
+   512,
+   512
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "brand.logo.app_icon_96.png",
+  "path": "brand/logo/app_icon_96.png",
+  "format": "png",
+  "bytes": 6941,
+  "size": [
+   96,
+   96
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "brand.logo.app_icon_maskable_512.png",
+  "path": "brand/logo/app_icon_maskable_512.png",
+  "format": "png",
+  "bytes": 31077,
+  "size": [
+   512,
+   512
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "brand.logo.favicon.svg",
+  "path": "brand/logo/favicon.svg",
+  "format": "svg",
+  "bytes": 1154,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "brand.logo.logo_full.svg",
+  "path": "brand/logo/logo_full.svg",
+  "format": "svg",
+  "bytes": 13748,
+  "budget": {
+   "bytes": 40960
+  },
+  "pass": true
+ },
+ {
+  "id": "brand.logo.logo_full_2x.png",
+  "path": "brand/logo/logo_full@2x.png",
+  "format": "png",
+  "bytes": 54793,
+  "size": [
+   1024,
+   520
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "brand.logo.logo_mono.svg",
+  "path": "brand/logo/logo_mono.svg",
+  "format": "svg",
+  "bytes": 10576,
+  "budget": {
+   "bytes": 20480
+  },
+  "pass": true
+ },
+ {
+  "id": "brand.palette.css",
+  "path": "brand/palette.css",
+  "format": "css",
+  "bytes": 1154,
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "brand.palette.json",
+  "path": "brand/palette.json",
+  "format": "json",
+  "bytes": 6484,
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "cards.card_atlas.json",
+  "path": "cards/card_atlas.json",
+  "format": "json",
+  "bytes": 20554,
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "cards.card_atlas_2k.ktx2",
+  "path": "cards/card_atlas_2k.ktx2",
+  "format": "ktx2/etc1s",
+  "bytes": 467257,
+  "size": [
+   2048,
+   2048
+  ],
+  "mips": 12,
+  "colourSpace": "sRGB",
+  "gpuBytes": 2796216,
+  "gpuBytesWorstCase": 5592432,
+  "budget": {
+   "gpuBytes": 6291456
+  },
+  "pass": true,
+  "note": "ETC1S assumed transcoded to 4 bpp incl. mips; gpuBytesWorstCase is the 8 bpp target"
+ },
+ {
+  "id": "cards.card_atlas_2k.png",
+  "path": "cards/card_atlas_2k.png",
+  "format": "png",
+  "bytes": 1005173,
+  "size": [
+   2048,
+   2048
+  ],
+  "gpuBytes": 22369621,
+  "budget": null,
+  "pass": true,
+  "note": "PNG loaded raw: RGBA8 x4/3 mips; source of the KTX2 next to it; not loaded at runtime"
+ },
+ {
+  "id": "cards.card_atlas_4k.ktx2",
+  "path": "cards/card_atlas_4k.ktx2",
+  "format": "ktx2/uastc",
+  "bytes": 1875242,
+  "size": [
+   4096,
+   4096
+  ],
+  "mips": 13,
+  "colourSpace": "sRGB",
+  "gpuBytes": 22369648,
+  "budget": {
+   "gpuBytes": 25165824
+  },
+  "pass": true,
+  "note": "UASTC assumed transcoded to BC7/ASTC 4x4 at 8 bpp incl. mips"
+ },
+ {
+  "id": "cards.card_atlas_4k.png",
+  "path": "cards/card_atlas_4k.png",
+  "format": "png",
+  "bytes": 2057073,
+  "size": [
+   4096,
+   4096
+  ],
+  "gpuBytes": 89478485,
+  "budget": null,
+  "pass": true,
+  "note": "PNG loaded raw: RGBA8 x4/3 mips; source of the KTX2 next to it; not loaded at runtime"
+ },
+ {
+  "id": "cards.card_back_hero.ktx2",
+  "path": "cards/card_back_hero.ktx2",
+  "format": "ktx2/uastc",
+  "bytes": 141950,
+  "size": [
+   512,
+   768
+  ],
+  "mips": 10,
+  "colourSpace": "sRGB",
+  "gpuBytes": 524320,
+  "budget": null,
+  "pass": true,
+  "note": "UASTC assumed transcoded to BC7/ASTC 4x4 at 8 bpp incl. mips"
+ },
+ {
+  "id": "cards.card_back_hero.png",
+  "path": "cards/card_back_hero.png",
+  "format": "png",
+  "bytes": 136679,
+  "size": [
+   512,
+   768
+  ],
+  "gpuBytes": 2097152,
+  "budget": null,
+  "pass": true,
+  "note": "PNG loaded raw: RGBA8 x4/3 mips; source of the KTX2 next to it; not loaded at runtime"
+ },
+ {
+  "id": "cards.card_mesh_stack.glb",
+  "path": "cards/card_mesh_stack.glb",
+  "format": "glb",
+  "bytes": 3824,
+  "triangles": 58,
+  "primitives": 1,
+  "trianglesInspect": 58,
+  "budget": {
+   "triangles": 60
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.card_mesh_std.glb",
+  "path": "cards/card_mesh_std.glb",
+  "format": "glb",
+  "bytes": 5668,
+  "triangles": 116,
+  "primitives": 1,
+  "trianglesInspect": 116,
+  "budget": {
+   "triangles": 120
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.coin.glb",
+  "path": "cards/coin.glb",
+  "format": "glb",
+  "bytes": 7692,
+  "triangles": 188,
+  "primitives": 1,
+  "trianglesInspect": 188,
+  "budget": {
+   "triangles": 200
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.coin_faces.png",
+  "path": "cards/coin_faces.png",
+  "format": "png",
+  "bytes": 27890,
+  "size": [
+   512,
+   256
+  ],
+  "gpuBytes": 699051,
+  "budget": null,
+  "pass": true,
+  "note": "PNG loaded raw: RGBA8 x4/3 mips"
+ },
+ {
+  "id": "cards.src.faces.awDraw2.svg",
+  "path": "cards/src/faces/awDraw2.svg",
+  "format": "svg",
+  "bytes": 9499,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.awDraw4.svg",
+  "path": "cards/src/faces/awDraw4.svg",
+  "format": "svg",
+  "bytes": 10000,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.awReverse.svg",
+  "path": "cards/src/faces/awReverse.svg",
+  "format": "svg",
+  "bytes": 7406,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.awSkip.svg",
+  "path": "cards/src/faces/awSkip.svg",
+  "format": "svg",
+  "bytes": 5524,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.awSkipTwo.svg",
+  "path": "cards/src/faces/awSkipTwo.svg",
+  "format": "svg",
+  "bytes": 7463,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.awSwap.svg",
+  "path": "cards/src/faces/awSwap.svg",
+  "format": "svg",
+  "bytes": 11445,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.awTargetDraw2.svg",
+  "path": "cards/src/faces/awTargetDraw2.svg",
+  "format": "svg",
+  "bytes": 11961,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.awWild.svg",
+  "path": "cards/src/faces/awWild.svg",
+  "format": "svg",
+  "bytes": 7115,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.back.svg",
+  "path": "cards/src/faces/back.svg",
+  "format": "svg",
+  "bytes": 5049,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.coinMercy.svg",
+  "path": "cards/src/faces/coinMercy.svg",
+  "format": "svg",
+  "bytes": 11936,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.coinNoMercy.svg",
+  "path": "cards/src/faces/coinNoMercy.svg",
+  "format": "svg",
+  "bytes": 10426,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.discardAll_blue.svg",
+  "path": "cards/src/faces/discardAll_blue.svg",
+  "format": "svg",
+  "bytes": 6658,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.discardAll_green.svg",
+  "path": "cards/src/faces/discardAll_green.svg",
+  "format": "svg",
+  "bytes": 5972,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.discardAll_red.svg",
+  "path": "cards/src/faces/discardAll_red.svg",
+  "format": "svg",
+  "bytes": 5861,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.discardAll_yellow.svg",
+  "path": "cards/src/faces/discardAll_yellow.svg",
+  "format": "svg",
+  "bytes": 5732,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.draw2_blue.svg",
+  "path": "cards/src/faces/draw2_blue.svg",
+  "format": "svg",
+  "bytes": 8114,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.draw2_green.svg",
+  "path": "cards/src/faces/draw2_green.svg",
+  "format": "svg",
+  "bytes": 7682,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.draw2_red.svg",
+  "path": "cards/src/faces/draw2_red.svg",
+  "format": "svg",
+  "bytes": 7614,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.draw2_yellow.svg",
+  "path": "cards/src/faces/draw2_yellow.svg",
+  "format": "svg",
+  "bytes": 7546,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.draw4_blue.svg",
+  "path": "cards/src/faces/draw4_blue.svg",
+  "format": "svg",
+  "bytes": 8603,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.draw4_green.svg",
+  "path": "cards/src/faces/draw4_green.svg",
+  "format": "svg",
+  "bytes": 8173,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.draw4_red.svg",
+  "path": "cards/src/faces/draw4_red.svg",
+  "format": "svg",
+  "bytes": 8091,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.draw4_yellow.svg",
+  "path": "cards/src/faces/draw4_yellow.svg",
+  "format": "svg",
+  "bytes": 8041,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n0_blue.svg",
+  "path": "cards/src/faces/n0_blue.svg",
+  "format": "svg",
+  "bytes": 5226,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n0_blue_rotate.svg",
+  "path": "cards/src/faces/n0_blue_rotate.svg",
+  "format": "svg",
+  "bytes": 8640,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n0_green.svg",
+  "path": "cards/src/faces/n0_green.svg",
+  "format": "svg",
+  "bytes": 4546,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n0_green_rotate.svg",
+  "path": "cards/src/faces/n0_green_rotate.svg",
+  "format": "svg",
+  "bytes": 8206,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n0_red.svg",
+  "path": "cards/src/faces/n0_red.svg",
+  "format": "svg",
+  "bytes": 4450,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n0_red_rotate.svg",
+  "path": "cards/src/faces/n0_red_rotate.svg",
+  "format": "svg",
+  "bytes": 8154,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n0_yellow.svg",
+  "path": "cards/src/faces/n0_yellow.svg",
+  "format": "svg",
+  "bytes": 4304,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n0_yellow_rotate.svg",
+  "path": "cards/src/faces/n0_yellow_rotate.svg",
+  "format": "svg",
+  "bytes": 8074,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n10_blue.svg",
+  "path": "cards/src/faces/n10_blue.svg",
+  "format": "svg",
+  "bytes": 8135,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n10_green.svg",
+  "path": "cards/src/faces/n10_green.svg",
+  "format": "svg",
+  "bytes": 7703,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n10_red.svg",
+  "path": "cards/src/faces/n10_red.svg",
+  "format": "svg",
+  "bytes": 7635,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n10_yellow.svg",
+  "path": "cards/src/faces/n10_yellow.svg",
+  "format": "svg",
+  "bytes": 7573,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n1_blue.svg",
+  "path": "cards/src/faces/n1_blue.svg",
+  "format": "svg",
+  "bytes": 4126,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n1_green.svg",
+  "path": "cards/src/faces/n1_green.svg",
+  "format": "svg",
+  "bytes": 3436,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n1_red.svg",
+  "path": "cards/src/faces/n1_red.svg",
+  "format": "svg",
+  "bytes": 3346,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n1_yellow.svg",
+  "path": "cards/src/faces/n1_yellow.svg",
+  "format": "svg",
+  "bytes": 3210,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n2_blue.svg",
+  "path": "cards/src/faces/n2_blue.svg",
+  "format": "svg",
+  "bytes": 5572,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n2_green.svg",
+  "path": "cards/src/faces/n2_green.svg",
+  "format": "svg",
+  "bytes": 4888,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n2_red.svg",
+  "path": "cards/src/faces/n2_red.svg",
+  "format": "svg",
+  "bytes": 4792,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n2_yellow.svg",
+  "path": "cards/src/faces/n2_yellow.svg",
+  "format": "svg",
+  "bytes": 4654,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n3_blue.svg",
+  "path": "cards/src/faces/n3_blue.svg",
+  "format": "svg",
+  "bytes": 6762,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n3_green.svg",
+  "path": "cards/src/faces/n3_green.svg",
+  "format": "svg",
+  "bytes": 6078,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n3_red.svg",
+  "path": "cards/src/faces/n3_red.svg",
+  "format": "svg",
+  "bytes": 5982,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n3_yellow.svg",
+  "path": "cards/src/faces/n3_yellow.svg",
+  "format": "svg",
+  "bytes": 5836,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n4_blue.svg",
+  "path": "cards/src/faces/n4_blue.svg",
+  "format": "svg",
+  "bytes": 4992,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n4_green.svg",
+  "path": "cards/src/faces/n4_green.svg",
+  "format": "svg",
+  "bytes": 4308,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n4_red.svg",
+  "path": "cards/src/faces/n4_red.svg",
+  "format": "svg",
+  "bytes": 4212,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n4_yellow.svg",
+  "path": "cards/src/faces/n4_yellow.svg",
+  "format": "svg",
+  "bytes": 4066,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n5_blue.svg",
+  "path": "cards/src/faces/n5_blue.svg",
+  "format": "svg",
+  "bytes": 6352,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n5_green.svg",
+  "path": "cards/src/faces/n5_green.svg",
+  "format": "svg",
+  "bytes": 5664,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n5_red.svg",
+  "path": "cards/src/faces/n5_red.svg",
+  "format": "svg",
+  "bytes": 5568,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n5_yellow.svg",
+  "path": "cards/src/faces/n5_yellow.svg",
+  "format": "svg",
+  "bytes": 5422,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n6_blue.svg",
+  "path": "cards/src/faces/n6_blue.svg",
+  "format": "svg",
+  "bytes": 6532,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n6_green.svg",
+  "path": "cards/src/faces/n6_green.svg",
+  "format": "svg",
+  "bytes": 5826,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n6_red.svg",
+  "path": "cards/src/faces/n6_red.svg",
+  "format": "svg",
+  "bytes": 5727,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n6_yellow.svg",
+  "path": "cards/src/faces/n6_yellow.svg",
+  "format": "svg",
+  "bytes": 5601,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n7_blue.svg",
+  "path": "cards/src/faces/n7_blue.svg",
+  "format": "svg",
+  "bytes": 4556,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n7_blue_swap.svg",
+  "path": "cards/src/faces/n7_blue_swap.svg",
+  "format": "svg",
+  "bytes": 7390,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n7_green.svg",
+  "path": "cards/src/faces/n7_green.svg",
+  "format": "svg",
+  "bytes": 3872,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n7_green_swap.svg",
+  "path": "cards/src/faces/n7_green_swap.svg",
+  "format": "svg",
+  "bytes": 6956,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n7_red.svg",
+  "path": "cards/src/faces/n7_red.svg",
+  "format": "svg",
+  "bytes": 3776,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n7_red_swap.svg",
+  "path": "cards/src/faces/n7_red_swap.svg",
+  "format": "svg",
+  "bytes": 6904,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n7_yellow.svg",
+  "path": "cards/src/faces/n7_yellow.svg",
+  "format": "svg",
+  "bytes": 3638,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n7_yellow_swap.svg",
+  "path": "cards/src/faces/n7_yellow_swap.svg",
+  "format": "svg",
+  "bytes": 6824,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n8_blue.svg",
+  "path": "cards/src/faces/n8_blue.svg",
+  "format": "svg",
+  "bytes": 7036,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n8_green.svg",
+  "path": "cards/src/faces/n8_green.svg",
+  "format": "svg",
+  "bytes": 6352,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n8_red.svg",
+  "path": "cards/src/faces/n8_red.svg",
+  "format": "svg",
+  "bytes": 6256,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n8_yellow.svg",
+  "path": "cards/src/faces/n8_yellow.svg",
+  "format": "svg",
+  "bytes": 6110,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n9_blue.svg",
+  "path": "cards/src/faces/n9_blue.svg",
+  "format": "svg",
+  "bytes": 6650,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n9_green.svg",
+  "path": "cards/src/faces/n9_green.svg",
+  "format": "svg",
+  "bytes": 5944,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n9_red.svg",
+  "path": "cards/src/faces/n9_red.svg",
+  "format": "svg",
+  "bytes": 5845,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.n9_yellow.svg",
+  "path": "cards/src/faces/n9_yellow.svg",
+  "format": "svg",
+  "bytes": 5719,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.reverse_blue.svg",
+  "path": "cards/src/faces/reverse_blue.svg",
+  "format": "svg",
+  "bytes": 6429,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.reverse_green.svg",
+  "path": "cards/src/faces/reverse_green.svg",
+  "format": "svg",
+  "bytes": 5743,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.reverse_red.svg",
+  "path": "cards/src/faces/reverse_red.svg",
+  "format": "svg",
+  "bytes": 5632,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.reverse_yellow.svg",
+  "path": "cards/src/faces/reverse_yellow.svg",
+  "format": "svg",
+  "bytes": 5503,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.skipAll_blue.svg",
+  "path": "cards/src/faces/skipAll_blue.svg",
+  "format": "svg",
+  "bytes": 9866,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.skipAll_green.svg",
+  "path": "cards/src/faces/skipAll_green.svg",
+  "format": "svg",
+  "bytes": 9180,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.skipAll_red.svg",
+  "path": "cards/src/faces/skipAll_red.svg",
+  "format": "svg",
+  "bytes": 9069,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.skipAll_yellow.svg",
+  "path": "cards/src/faces/skipAll_yellow.svg",
+  "format": "svg",
+  "bytes": 8940,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.skip_blue.svg",
+  "path": "cards/src/faces/skip_blue.svg",
+  "format": "svg",
+  "bytes": 6309,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.skip_green.svg",
+  "path": "cards/src/faces/skip_green.svg",
+  "format": "svg",
+  "bytes": 5623,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.skip_red.svg",
+  "path": "cards/src/faces/skip_red.svg",
+  "format": "svg",
+  "bytes": 5512,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.skip_yellow.svg",
+  "path": "cards/src/faces/skip_yellow.svg",
+  "format": "svg",
+  "bytes": 5383,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.wild.svg",
+  "path": "cards/src/faces/wild.svg",
+  "format": "svg",
+  "bytes": 5381,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.wildDiscardAll.svg",
+  "path": "cards/src/faces/wildDiscardAll.svg",
+  "format": "svg",
+  "bytes": 7597,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.wildDraw10.svg",
+  "path": "cards/src/faces/wildDraw10.svg",
+  "format": "svg",
+  "bytes": 18128,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.wildDraw4.svg",
+  "path": "cards/src/faces/wildDraw4.svg",
+  "format": "svg",
+  "bytes": 10025,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.wildDraw6.svg",
+  "path": "cards/src/faces/wildDraw6.svg",
+  "format": "svg",
+  "bytes": 12056,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.wildFinalAttack.svg",
+  "path": "cards/src/faces/wildFinalAttack.svg",
+  "format": "svg",
+  "bytes": 13164,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.wildRevDraw4.svg",
+  "path": "cards/src/faces/wildRevDraw4.svg",
+  "format": "svg",
+  "bytes": 11847,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.wildRevDraw8.svg",
+  "path": "cards/src/faces/wildRevDraw8.svg",
+  "format": "svg",
+  "bytes": 15329,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.wildRoulette.svg",
+  "path": "cards/src/faces/wildRoulette.svg",
+  "format": "svg",
+  "bytes": 12621,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.faces.wildSuddenDeath.svg",
+  "path": "cards/src/faces/wildSuddenDeath.svg",
+  "format": "svg",
+  "bytes": 13368,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.icons.arrow_down.svg",
+  "path": "cards/src/icons/arrow_down.svg",
+  "format": "svg",
+  "bytes": 592,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.icons.burst.svg",
+  "path": "cards/src/icons/burst.svg",
+  "format": "svg",
+  "bytes": 1832,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.icons.card.svg",
+  "path": "cards/src/icons/card.svg",
+  "format": "svg",
+  "bytes": 664,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.icons.crosshair.svg",
+  "path": "cards/src/icons/crosshair.svg",
+  "format": "svg",
+  "bytes": 1545,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.icons.discard_all.svg",
+  "path": "cards/src/icons/discard_all.svg",
+  "format": "svg",
+  "bytes": 2294,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.icons.draw2.svg",
+  "path": "cards/src/icons/draw2.svg",
+  "format": "svg",
+  "bytes": 1208,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.icons.draw4.svg",
+  "path": "cards/src/icons/draw4.svg",
+  "format": "svg",
+  "bytes": 1770,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.icons.final_attack.svg",
+  "path": "cards/src/icons/final_attack.svg",
+  "format": "svg",
+  "bytes": 3823,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.icons.flame.svg",
+  "path": "cards/src/icons/flame.svg",
+  "format": "svg",
+  "bytes": 538,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.icons.hourglass.svg",
+  "path": "cards/src/icons/hourglass.svg",
+  "format": "svg",
+  "bytes": 2365,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.icons.loop.svg",
+  "path": "cards/src/icons/loop.svg",
+  "format": "svg",
+  "bytes": 706,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.icons.palm.svg",
+  "path": "cards/src/icons/palm.svg",
+  "format": "svg",
+  "bytes": 1812,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.icons.pinwheel.svg",
+  "path": "cards/src/icons/pinwheel.svg",
+  "format": "svg",
+  "bytes": 1880,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.icons.rev_pinwheel.svg",
+  "path": "cards/src/icons/rev_pinwheel.svg",
+  "format": "svg",
+  "bytes": 3062,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.icons.reverse.svg",
+  "path": "cards/src/icons/reverse.svg",
+  "format": "svg",
+  "bytes": 1282,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.icons.rotate.svg",
+  "path": "cards/src/icons/rotate.svg",
+  "format": "svg",
+  "bytes": 1322,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.icons.roulette.svg",
+  "path": "cards/src/icons/roulette.svg",
+  "format": "svg",
+  "bytes": 3026,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.icons.skip.svg",
+  "path": "cards/src/icons/skip.svg",
+  "format": "svg",
+  "bytes": 2401,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.icons.skip_all.svg",
+  "path": "cards/src/icons/skip_all.svg",
+  "format": "svg",
+  "bytes": 5235,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.icons.skip_plain.svg",
+  "path": "cards/src/icons/skip_plain.svg",
+  "format": "svg",
+  "bytes": 652,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.icons.skip_two.svg",
+  "path": "cards/src/icons/skip_two.svg",
+  "format": "svg",
+  "bytes": 1298,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.icons.skip_x.svg",
+  "path": "cards/src/icons/skip_x.svg",
+  "format": "svg",
+  "bytes": 1016,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.icons.spark.svg",
+  "path": "cards/src/icons/spark.svg",
+  "format": "svg",
+  "bytes": 724,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.icons.swap.svg",
+  "path": "cards/src/icons/swap.svg",
+  "format": "svg",
+  "bytes": 1106,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.icons.swap_hands.svg",
+  "path": "cards/src/icons/swap_hands.svg",
+  "format": "svg",
+  "bytes": 5640,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.icons.target_draw2.svg",
+  "path": "cards/src/icons/target_draw2.svg",
+  "format": "svg",
+  "bytes": 2781,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.icons.tray.svg",
+  "path": "cards/src/icons/tray.svg",
+  "format": "svg",
+  "bytes": 860,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.icons.wild_discard.svg",
+  "path": "cards/src/icons/wild_discard.svg",
+  "format": "svg",
+  "bytes": 2384,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.stamps.stamp_10.svg",
+  "path": "cards/src/stamps/stamp_10.svg",
+  "format": "svg",
+  "bytes": 7035,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.stamps.stamp_2.svg",
+  "path": "cards/src/stamps/stamp_2.svg",
+  "format": "svg",
+  "bytes": 2558,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.stamps.stamp_4.svg",
+  "path": "cards/src/stamps/stamp_4.svg",
+  "format": "svg",
+  "bytes": 2728,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.stamps.stamp_6.svg",
+  "path": "cards/src/stamps/stamp_6.svg",
+  "format": "svg",
+  "bytes": 4197,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.src.stamps.stamp_8.svg",
+  "path": "cards/src/stamps/stamp_8.svg",
+  "format": "svg",
+  "bytes": 5279,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "cards.stack_edge.png",
+  "path": "cards/stack_edge.png",
+  "format": "png",
+  "bytes": 13578,
+  "size": [
+   256,
+   64
+  ],
+  "gpuBytes": 87381,
+  "budget": null,
+  "pass": true,
+  "note": "PNG loaded raw: RGBA8 x4/3 mips"
+ },
+ {
+  "id": "env.blob_shadow.ktx2",
+  "path": "env/blob_shadow.ktx2",
+  "format": "ktx2/uastc",
+  "bytes": 7353,
+  "size": [
+   128,
+   128
+  ],
+  "mips": 8,
+  "colourSpace": "sRGB",
+  "gpuBytes": 21872,
+  "budget": {
+   "group": "arena_textures",
+   "gpuBytes": 8388608
+  },
+  "pass": true,
+  "note": "UASTC assumed transcoded to BC7/ASTC 4x4 at 8 bpp incl. mips",
+  "groupTotal": 4216256
+ },
+ {
+  "id": "env.blob_shadow.png",
+  "path": "env/blob_shadow.png",
+  "format": "png",
+  "bytes": 3860,
+  "size": [
+   128,
+   128
+  ],
+  "gpuBytes": 87381,
+  "budget": null,
+  "pass": true,
+  "note": "PNG loaded raw: RGBA8 x4/3 mips; source of the KTX2 next to it; not loaded at runtime"
+ },
+ {
+  "id": "env.felt_warung.ktx2",
+  "path": "env/felt_warung.ktx2",
+  "format": "ktx2/uastc",
+  "bytes": 820469,
+  "size": [
+   1024,
+   1024
+  ],
+  "mips": 11,
+  "colourSpace": "sRGB",
+  "gpuBytes": 1398128,
+  "budget": {
+   "group": "arena_textures",
+   "gpuBytes": 8388608
+  },
+  "pass": true,
+  "note": "UASTC assumed transcoded to BC7/ASTC 4x4 at 8 bpp incl. mips",
+  "groupTotal": 4216256
+ },
+ {
+  "id": "env.felt_warung.png",
+  "path": "env/felt_warung.png",
+  "format": "png",
+  "bytes": 509196,
+  "size": [
+   1024,
+   1024
+  ],
+  "gpuBytes": 5592405,
+  "budget": null,
+  "pass": true,
+  "note": "PNG loaded raw: RGBA8 x4/3 mips; source of the KTX2 next to it; not loaded at runtime"
+ },
+ {
+  "id": "env.stool.glb",
+  "path": "env/stool.glb",
+  "format": "glb",
+  "bytes": 5840,
+  "triangles": 240,
+  "primitives": 1,
+  "trianglesInspect": 240,
+  "budget": {
+   "triangles": 300
+  },
+  "pass": true
+ },
+ {
+  "id": "env.table_base.glb",
+  "path": "env/table_base.glb",
+  "format": "glb",
+  "bytes": 22900,
+  "triangles": 930,
+  "primitives": 2,
+  "trianglesInspect": 930,
+  "budget": {
+   "triangles": 3000
+  },
+  "pass": true
+ },
+ {
+  "id": "env.warung_atlas.ktx2",
+  "path": "env/warung_atlas.ktx2",
+  "format": "ktx2/uastc",
+  "bytes": 545973,
+  "size": [
+   1024,
+   1024
+  ],
+  "mips": 11,
+  "colourSpace": "sRGB",
+  "gpuBytes": 1398128,
+  "budget": {
+   "group": "arena_textures",
+   "gpuBytes": 8388608
+  },
+  "pass": true,
+  "note": "UASTC assumed transcoded to BC7/ASTC 4x4 at 8 bpp incl. mips",
+  "groupTotal": 4216256
+ },
+ {
+  "id": "env.warung_atlas.png",
+  "path": "env/warung_atlas.png",
+  "format": "png",
+  "bytes": 331780,
+  "size": [
+   1024,
+   1024
+  ],
+  "gpuBytes": 5592405,
+  "budget": null,
+  "pass": true,
+  "note": "PNG loaded raw: RGBA8 x4/3 mips; source of the KTX2 next to it; not loaded at runtime"
+ },
+ {
+  "id": "env.warung_kopi.glb",
+  "path": "env/warung_kopi.glb",
+  "format": "glb",
+  "bytes": 239860,
+  "triangles": 13404,
+  "primitives": 3,
+  "trianglesInspect": 13404,
+  "budget": {
+   "triangles": 25000
+  },
+  "pass": true
+ },
+ {
+  "id": "env.warung_lightmap.ktx2",
+  "path": "env/warung_lightmap.ktx2",
+  "format": "ktx2/uastc",
+  "bytes": 1021683,
+  "size": [
+   1024,
+   1024
+  ],
+  "mips": 11,
+  "colourSpace": "sRGB",
+  "gpuBytes": 1398128,
+  "budget": {
+   "group": "arena_textures",
+   "gpuBytes": 8388608
+  },
+  "pass": true,
+  "note": "UASTC assumed transcoded to BC7/ASTC 4x4 at 8 bpp incl. mips",
+  "groupTotal": 4216256
+ },
+ {
+  "id": "env.warung_lightmap.png",
+  "path": "env/warung_lightmap.png",
+  "format": "png",
+  "bytes": 746919,
+  "size": [
+   1024,
+   1024
+  ],
+  "gpuBytes": 5592405,
+  "budget": null,
+  "pass": true,
+  "note": "PNG loaded raw: RGBA8 x4/3 mips; source of the KTX2 next to it; not loaded at runtime"
+ },
+ {
+  "id": "preview.avatars_anim_clap.gif",
+  "path": "preview/avatars_anim_clap.gif",
+  "format": "gif",
+  "bytes": 72739,
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_clap.png",
+  "path": "preview/avatars_anim_clap.png",
+  "format": "png",
+  "bytes": 1244748,
+  "size": [
+   2380,
+   560
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_collapse.gif",
+  "path": "preview/avatars_anim_collapse.gif",
+  "format": "gif",
+  "bytes": 72566,
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_collapse.png",
+  "path": "preview/avatars_anim_collapse.png",
+  "format": "png",
+  "bytes": 1216574,
+  "size": [
+   2380,
+   560
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_draw_card.gif",
+  "path": "preview/avatars_anim_draw_card.gif",
+  "format": "gif",
+  "bytes": 61645,
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_draw_card.png",
+  "path": "preview/avatars_anim_draw_card.png",
+  "format": "png",
+  "bytes": 1212323,
+  "size": [
+   2380,
+   560
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_idle.gif",
+  "path": "preview/avatars_anim_idle.gif",
+  "format": "gif",
+  "bytes": 92858,
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_idle.png",
+  "path": "preview/avatars_anim_idle.png",
+  "format": "png",
+  "bytes": 1203925,
+  "size": [
+   2380,
+   560
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_play_card.gif",
+  "path": "preview/avatars_anim_play_card.gif",
+  "format": "gif",
+  "bytes": 56152,
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_play_card.png",
+  "path": "preview/avatars_anim_play_card.png",
+  "format": "png",
+  "bytes": 1227022,
+  "size": [
+   2380,
+   560
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_recoil.gif",
+  "path": "preview/avatars_anim_recoil.gif",
+  "format": "gif",
+  "bytes": 64123,
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_recoil.png",
+  "path": "preview/avatars_anim_recoil.png",
+  "format": "png",
+  "bytes": 1258683,
+  "size": [
+   2380,
+   560
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_shout.gif",
+  "path": "preview/avatars_anim_shout.gif",
+  "format": "gif",
+  "bytes": 95614,
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_shout.png",
+  "path": "preview/avatars_anim_shout.png",
+  "format": "png",
+  "bytes": 1269435,
+  "size": [
+   2380,
+   560
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_win.gif",
+  "path": "preview/avatars_anim_win.gif",
+  "format": "gif",
+  "bytes": 106900,
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_win.png",
+  "path": "preview/avatars_anim_win.png",
+  "format": "png",
+  "bytes": 1228445,
+  "size": [
+   2380,
+   560
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_at_table.png",
+  "path": "preview/avatars_at_table.png",
+  "format": "png",
+  "bytes": 1635240,
+  "size": [
+   1600,
+   900
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_faces.png",
+  "path": "preview/avatars_faces.png",
+  "format": "png",
+  "bytes": 316232,
+  "size": [
+   1096,
+   632
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_lineup.png",
+  "path": "preview/avatars_lineup.png",
+  "format": "png",
+  "bytes": 2934245,
+  "size": [
+   2400,
+   1640
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.brand_logo.png",
+  "path": "preview/brand_logo.png",
+  "format": "png",
+  "bytes": 323434,
+  "size": [
+   1800,
+   1560
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.brand_palette.png",
+  "path": "preview/brand_palette.png",
+  "format": "png",
+  "bytes": 133476,
+  "size": [
+   1600,
+   1180
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.cards_all.png",
+  "path": "preview/cards_all.png",
+  "format": "png",
+  "bytes": 1770479,
+  "size": [
+   2220,
+   1898
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.cards_all_deutan.png",
+  "path": "preview/cards_all_deutan.png",
+  "format": "png",
+  "bytes": 1757077,
+  "size": [
+   2220,
+   1898
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.cards_all_grey.png",
+  "path": "preview/cards_all_grey.png",
+  "format": "png",
+  "bytes": 1393643,
+  "size": [
+   2220,
+   1898
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.cards_all_protan.png",
+  "path": "preview/cards_all_protan.png",
+  "format": "png",
+  "bytes": 1764971,
+  "size": [
+   2220,
+   1898
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.cards_all_tritan.png",
+  "path": "preview/cards_all_tritan.png",
+  "format": "png",
+  "bytes": 1736639,
+  "size": [
+   2220,
+   1898
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.cards_fan.png",
+  "path": "preview/cards_fan.png",
+  "format": "png",
+  "bytes": 487039,
+  "size": [
+   1024,
+   1390
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.cards_hero.png",
+  "path": "preview/cards_hero.png",
+  "format": "png",
+  "bytes": 1339117,
+  "size": [
+   2776,
+   974
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.cards_icons.png",
+  "path": "preview/cards_icons.png",
+  "format": "png",
+  "bytes": 189724,
+  "size": [
+   1100,
+   626
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.cards_mip_quarter.png",
+  "path": "preview/cards_mip_quarter.png",
+  "format": "png",
+  "bytes": 435211,
+  "size": [
+   1024,
+   1024
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.cards_mip_quarter_zoom.png",
+  "path": "preview/cards_mip_quarter_zoom.png",
+  "format": "png",
+  "bytes": 137002,
+  "size": [
+   2880,
+   672
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.env_props.png",
+  "path": "preview/env_props.png",
+  "format": "png",
+  "bytes": 1217024,
+  "size": [
+   1600,
+   900
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.stickers_all.png",
+  "path": "preview/stickers_all.png",
+  "format": "png",
+  "bytes": 555177,
+  "size": [
+   2156,
+   1366
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.stickers_small.png",
+  "path": "preview/stickers_small.png",
+  "format": "png",
+  "bytes": 410805,
+  "size": [
+   1126,
+   1160
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.ui_buttons.png",
+  "path": "preview/ui_buttons.png",
+  "format": "png",
+  "bytes": 343306,
+  "size": [
+   1745,
+   936
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.ui_icons.png",
+  "path": "preview/ui_icons.png",
+  "format": "png",
+  "bytes": 99627,
+  "size": [
+   1980,
+   934
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.ui_legends.png",
+  "path": "preview/ui_legends.png",
+  "format": "png",
+  "bytes": 980764,
+  "size": [
+   1700,
+   1000
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.ui_meter.png",
+  "path": "preview/ui_meter.png",
+  "format": "png",
+  "bytes": 144233,
+  "size": [
+   1560,
+   755
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.ui_modes.png",
+  "path": "preview/ui_modes.png",
+  "format": "png",
+  "bytes": 1235182,
+  "size": [
+   2680,
+   692
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.ui_stack_stamps.png",
+  "path": "preview/ui_stack_stamps.png",
+  "format": "png",
+  "bytes": 150622,
+  "size": [
+   1070,
+   640
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.vfx_atlas.png",
+  "path": "preview/vfx_atlas.png",
+  "format": "png",
+  "bytes": 148910,
+  "size": [
+   1376,
+   642
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.vfx_bursts.png",
+  "path": "preview/vfx_bursts.png",
+  "format": "png",
+  "bytes": 317142,
+  "size": [
+   1180,
+   1690
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.warung_landscape.png",
+  "path": "preview/warung_landscape.png",
+  "format": "png",
+  "bytes": 1614207,
+  "size": [
+   1600,
+   900
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.warung_portrait.png",
+  "path": "preview/warung_portrait.png",
+  "format": "png",
+  "bytes": 1453893,
+  "size": [
+   900,
+   1600
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "stickers.src.aduh_en.svg",
+  "path": "stickers/src/aduh_en.svg",
+  "format": "svg",
+  "bytes": 13052,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.aduh_id.svg",
+  "path": "stickers/src/aduh_id.svg",
+  "format": "svg",
+  "bytes": 12528,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.ampun_en.svg",
+  "path": "stickers/src/ampun_en.svg",
+  "format": "svg",
+  "bytes": 9582,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.ampun_id.svg",
+  "path": "stickers/src/ampun_id.svg",
+  "format": "svg",
+  "bytes": 9391,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.balik_en.svg",
+  "path": "stickers/src/balik_en.svg",
+  "format": "svg",
+  "bytes": 6273,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.balik_id.svg",
+  "path": "stickers/src/balik_id.svg",
+  "format": "svg",
+  "bytes": 5155,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.bentar_en.svg",
+  "path": "stickers/src/bentar_en.svg",
+  "format": "svg",
+  "bytes": 7509,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.bentar_id.svg",
+  "path": "stickers/src/bentar_id.svg",
+  "format": "svg",
+  "bytes": 9627,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.buruan_en.svg",
+  "path": "stickers/src/buruan_en.svg",
+  "format": "svg",
+  "bytes": 15578,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.buruan_id.svg",
+  "path": "stickers/src/buruan_id.svg",
+  "format": "svg",
+  "bytes": 15950,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.gaskeun_en.svg",
+  "path": "stickers/src/gaskeun_en.svg",
+  "format": "svg",
+  "bytes": 8670,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.gaskeun_id.svg",
+  "path": "stickers/src/gaskeun_id.svg",
+  "format": "svg",
+  "bytes": 8937,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.gg_en.svg",
+  "path": "stickers/src/gg_en.svg",
+  "format": "svg",
+  "bytes": 9877,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.gg_id.svg",
+  "path": "stickers/src/gg_id.svg",
+  "format": "svg",
+  "bytes": 10585,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.gugur_en.svg",
+  "path": "stickers/src/gugur_en.svg",
+  "format": "svg",
+  "bytes": 9779,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.gugur_id.svg",
+  "path": "stickers/src/gugur_id.svg",
+  "format": "svg",
+  "bytes": 11573,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.halo_en.svg",
+  "path": "stickers/src/halo_en.svg",
+  "format": "svg",
+  "bytes": 4378,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.halo_id.svg",
+  "path": "stickers/src/halo_id.svg",
+  "format": "svg",
+  "bytes": 5466,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.hoki_en.svg",
+  "path": "stickers/src/hoki_en.svg",
+  "format": "svg",
+  "bytes": 19159,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.hoki_id.svg",
+  "path": "stickers/src/hoki_id.svg",
+  "format": "svg",
+  "bytes": 18625,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.hore_en.svg",
+  "path": "stickers/src/hore_en.svg",
+  "format": "svg",
+  "bytes": 12918,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.hore_id.svg",
+  "path": "stickers/src/hore_id.svg",
+  "format": "svg",
+  "bytes": 13122,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.kalah_en.svg",
+  "path": "stickers/src/kalah_en.svg",
+  "format": "svg",
+  "bytes": 7433,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.kalah_id.svg",
+  "path": "stickers/src/kalah_id.svg",
+  "format": "svg",
+  "bytes": 7925,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.kasihan_en.svg",
+  "path": "stickers/src/kasihan_en.svg",
+  "format": "svg",
+  "bytes": 15262,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.kasihan_id.svg",
+  "path": "stickers/src/kasihan_id.svg",
+  "format": "svg",
+  "bytes": 13065,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.kena.svg",
+  "path": "stickers/src/kena.svg",
+  "format": "svg",
+  "bytes": 5781,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.keren_en.svg",
+  "path": "stickers/src/keren_en.svg",
+  "format": "svg",
+  "bytes": 10689,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.keren_id.svg",
+  "path": "stickers/src/keren_id.svg",
+  "format": "svg",
+  "bytes": 9072,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.ketawa.svg",
+  "path": "stickers/src/ketawa.svg",
+  "format": "svg",
+  "bytes": 3241,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.lagi_en.svg",
+  "path": "stickers/src/lagi_en.svg",
+  "format": "svg",
+  "bytes": 5570,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.lagi_id.svg",
+  "path": "stickers/src/lagi_id.svg",
+  "format": "svg",
+  "bytes": 4882,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.lewat_en.svg",
+  "path": "stickers/src/lewat_en.svg",
+  "format": "svg",
+  "bytes": 4262,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.lewat_id.svg",
+  "path": "stickers/src/lewat_id.svg",
+  "format": "svg",
+  "bytes": 4608,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.maaf_en.svg",
+  "path": "stickers/src/maaf_en.svg",
+  "format": "svg",
+  "bytes": 10825,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.maaf_id.svg",
+  "path": "stickers/src/maaf_id.svg",
+  "format": "svg",
+  "bytes": 10009,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.makasih_en.svg",
+  "path": "stickers/src/makasih_en.svg",
+  "format": "svg",
+  "bytes": 12671,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.makasih_id.svg",
+  "path": "stickers/src/makasih_id.svg",
+  "format": "svg",
+  "bytes": 14016,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.malam_en.svg",
+  "path": "stickers/src/malam_en.svg",
+  "format": "svg",
+  "bytes": 10888,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.malam_id.svg",
+  "path": "stickers/src/malam_id.svg",
+  "format": "svg",
+  "bytes": 12178,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.mantap_en.svg",
+  "path": "stickers/src/mantap_en.svg",
+  "format": "svg",
+  "bytes": 9719,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.mantap_id.svg",
+  "path": "stickers/src/mantap_id.svg",
+  "format": "svg",
+  "bytes": 11054,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.menang_en.svg",
+  "path": "stickers/src/menang_en.svg",
+  "format": "svg",
+  "bytes": 14633,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.menang_id.svg",
+  "path": "stickers/src/menang_id.svg",
+  "format": "svg",
+  "bytes": 16787,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.ngopi_en.svg",
+  "path": "stickers/src/ngopi_en.svg",
+  "format": "svg",
+  "bytes": 14949,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.ngopi_id.svg",
+  "path": "stickers/src/ngopi_id.svg",
+  "format": "svg",
+  "bytes": 12914,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.nyaris_en.svg",
+  "path": "stickers/src/nyaris_en.svg",
+  "format": "svg",
+  "bytes": 3737,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.nyaris_id.svg",
+  "path": "stickers/src/nyaris_id.svg",
+  "format": "svg",
+  "bytes": 3338,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.panas_en.svg",
+  "path": "stickers/src/panas_en.svg",
+  "format": "svg",
+  "bytes": 10242,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.panas_id.svg",
+  "path": "stickers/src/panas_id.svg",
+  "format": "svg",
+  "bytes": 10353,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.sabar_en.svg",
+  "path": "stickers/src/sabar_en.svg",
+  "format": "svg",
+  "bytes": 7613,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.sabar_id.svg",
+  "path": "stickers/src/sabar_id.svg",
+  "format": "svg",
+  "bytes": 9932,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.santuy_en.svg",
+  "path": "stickers/src/santuy_en.svg",
+  "format": "svg",
+  "bytes": 13551,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.santuy_id.svg",
+  "path": "stickers/src/santuy_id.svg",
+  "format": "svg",
+  "bytes": 16448,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.satu_en.svg",
+  "path": "stickers/src/satu_en.svg",
+  "format": "svg",
+  "bytes": 12022,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.satu_id.svg",
+  "path": "stickers/src/satu_id.svg",
+  "format": "svg",
+  "bytes": 14291,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.tumpuk_en.svg",
+  "path": "stickers/src/tumpuk_en.svg",
+  "format": "svg",
+  "bytes": 10263,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.tumpuk_id.svg",
+  "path": "stickers/src/tumpuk_id.svg",
+  "format": "svg",
+  "bytes": 10393,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.warna.svg",
+  "path": "stickers/src/warna.svg",
+  "format": "svg",
+  "bytes": 5141,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.wkwk_en.svg",
+  "path": "stickers/src/wkwk_en.svg",
+  "format": "svg",
+  "bytes": 3704,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.wkwk_id.svg",
+  "path": "stickers/src/wkwk_id.svg",
+  "format": "svg",
+  "bytes": 4823,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.zonk_en.svg",
+  "path": "stickers/src/zonk_en.svg",
+  "format": "svg",
+  "bytes": 6058,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.src.zonk_id.svg",
+  "path": "stickers/src/zonk_id.svg",
+  "format": "svg",
+  "bytes": 5946,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "stickers.sticker_atlas.json",
+  "path": "stickers/sticker_atlas.json",
+  "format": "json",
+  "bytes": 16020,
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "stickers.sticker_atlas.ktx2",
+  "path": "stickers/sticker_atlas.ktx2",
+  "format": "ktx2/uastc",
+  "bytes": 1110384,
+  "size": [
+   2048,
+   2048
+  ],
+  "mips": 12,
+  "colourSpace": "sRGB",
+  "gpuBytes": 5592432,
+  "budget": null,
+  "pass": true,
+  "note": "UASTC assumed transcoded to BC7/ASTC 4x4 at 8 bpp incl. mips"
+ },
+ {
+  "id": "stickers.sticker_atlas.png",
+  "path": "stickers/sticker_atlas.png",
+  "format": "png",
+  "bytes": 880208,
+  "size": [
+   2048,
+   2048
+  ],
+  "gpuBytes": 22369621,
+  "budget": null,
+  "pass": true,
+  "note": "PNG loaded raw: RGBA8 x4/3 mips; source of the KTX2 next to it; not loaded at runtime"
+ },
+ {
+  "id": "stickers.stickers.json",
+  "path": "stickers/stickers.json",
+  "format": "json",
+  "bytes": 8674,
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "ui.btn_ampun_catch.svg",
+  "path": "ui/btn_ampun_catch.svg",
+  "format": "svg",
+  "bytes": 13106,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "ui.btn_ampun_disabled.svg",
+  "path": "ui/btn_ampun_disabled.svg",
+  "format": "svg",
+  "bytes": 6620,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "ui.btn_ampun_hover.svg",
+  "path": "ui/btn_ampun_hover.svg",
+  "format": "svg",
+  "bytes": 11785,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "ui.btn_ampun_idle.svg",
+  "path": "ui/btn_ampun_idle.svg",
+  "format": "svg",
+  "bytes": 10320,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "ui.btn_ampun_pressed.svg",
+  "path": "ui/btn_ampun_pressed.svg",
+  "format": "svg",
+  "bytes": 9900,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "ui.card_legend_allwild.png",
+  "path": "ui/card_legend_allwild.png",
+  "format": "png",
+  "bytes": 404942,
+  "size": [
+   1080,
+   1920
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "ui.card_legend_expansion.png",
+  "path": "ui/card_legend_expansion.png",
+  "format": "png",
+  "bytes": 509604,
+  "size": [
+   1080,
+   1920
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "ui.card_legend_nomercy.png",
+  "path": "ui/card_legend_nomercy.png",
+  "format": "png",
+  "bytes": 873438,
+  "size": [
+   1080,
+   1920
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "ui.card_legend_nomercy_1.png",
+  "path": "ui/card_legend_nomercy_1.png",
+  "format": "png",
+  "bytes": 554783,
+  "size": [
+   1080,
+   1920
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "ui.card_legend_nomercy_2.png",
+  "path": "ui/card_legend_nomercy_2.png",
+  "format": "png",
+  "bytes": 442210,
+  "size": [
+   1080,
+   1920
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "ui.icons_sprite.svg",
+  "path": "ui/icons_sprite.svg",
+  "format": "svg",
+  "bytes": 12949,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "ui.mercy_meter_large.svg",
+  "path": "ui/mercy_meter_large.svg",
+  "format": "svg",
+  "bytes": 25545,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "ui.mercy_meter_large_safe.svg",
+  "path": "ui/mercy_meter_large_safe.svg",
+  "format": "svg",
+  "bytes": 7282,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "ui.mercy_meter_large_shattered.svg",
+  "path": "ui/mercy_meter_large_shattered.svg",
+  "format": "svg",
+  "bytes": 10293,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "ui.mercy_meter_large_warn.svg",
+  "path": "ui/mercy_meter_large_warn.svg",
+  "format": "svg",
+  "bytes": 8128,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "ui.mercy_meter_mini.svg",
+  "path": "ui/mercy_meter_mini.svg",
+  "format": "svg",
+  "bytes": 12361,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "ui.mercy_meter_mini_safe.svg",
+  "path": "ui/mercy_meter_mini_safe.svg",
+  "format": "svg",
+  "bytes": 3218,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "ui.mercy_meter_mini_shattered.svg",
+  "path": "ui/mercy_meter_mini_shattered.svg",
+  "format": "svg",
+  "bytes": 5791,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "ui.mercy_meter_mini_warn.svg",
+  "path": "ui/mercy_meter_mini_warn.svg",
+  "format": "svg",
+  "bytes": 3503,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "ui.mode_allwild.webp",
+  "path": "ui/mode_allwild.webp",
+  "format": "webp",
+  "bytes": 25044,
+  "size": [
+   512,
+   512
+  ],
+  "budget": {
+   "bytes": 61440
+  },
+  "pass": true
+ },
+ {
+  "id": "ui.mode_custom.webp",
+  "path": "ui/mode_custom.webp",
+  "format": "webp",
+  "bytes": 30204,
+  "size": [
+   512,
+   512
+  ],
+  "budget": {
+   "bytes": 61440
+  },
+  "pass": true
+ },
+ {
+  "id": "ui.mode_expansion.webp",
+  "path": "ui/mode_expansion.webp",
+  "format": "webp",
+  "bytes": 33814,
+  "size": [
+   512,
+   512
+  ],
+  "budget": {
+   "bytes": 61440
+  },
+  "pass": true
+ },
+ {
+  "id": "ui.mode_nomercy.webp",
+  "path": "ui/mode_nomercy.webp",
+  "format": "webp",
+  "bytes": 28396,
+  "size": [
+   512,
+   512
+  ],
+  "budget": {
+   "bytes": 61440
+  },
+  "pass": true
+ },
+ {
+  "id": "ui.mode_normal.webp",
+  "path": "ui/mode_normal.webp",
+  "format": "webp",
+  "bytes": 26332,
+  "size": [
+   512,
+   512
+  ],
+  "budget": {
+   "bytes": 61440
+  },
+  "pass": true
+ },
+ {
+  "id": "ui.stack_stamp_10.svg",
+  "path": "ui/stack_stamp_10.svg",
+  "format": "svg",
+  "bytes": 7063,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "ui.stack_stamp_2.svg",
+  "path": "ui/stack_stamp_2.svg",
+  "format": "svg",
+  "bytes": 2578,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "ui.stack_stamp_4.svg",
+  "path": "ui/stack_stamp_4.svg",
+  "format": "svg",
+  "bytes": 2746,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "ui.stack_stamp_6.svg",
+  "path": "ui/stack_stamp_6.svg",
+  "format": "svg",
+  "bytes": 4216,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "ui.stack_stamp_8.svg",
+  "path": "ui/stack_stamp_8.svg",
+  "format": "svg",
+  "bytes": 5299,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "vfx.bursts.ampun_en.svg",
+  "path": "vfx/bursts/ampun_en.svg",
+  "format": "svg",
+  "bytes": 10406,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "vfx.bursts.ampun_id.svg",
+  "path": "vfx/bursts/ampun_id.svg",
+  "format": "svg",
+  "bytes": 10263,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "vfx.bursts.awas_en.svg",
+  "path": "vfx/bursts/awas_en.svg",
+  "format": "svg",
+  "bytes": 8319,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "vfx.bursts.awas_id.svg",
+  "path": "vfx/bursts/awas_id.svg",
+  "format": "svg",
+  "bytes": 7203,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "vfx.bursts.sadis_en.svg",
+  "path": "vfx/bursts/sadis_en.svg",
+  "format": "svg",
+  "bytes": 6303,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "vfx.bursts.sadis_id.svg",
+  "path": "vfx/bursts/sadis_id.svg",
+  "format": "svg",
+  "bytes": 6122,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "vfx.bursts.tangkap_en.svg",
+  "path": "vfx/bursts/tangkap_en.svg",
+  "format": "svg",
+  "bytes": 8586,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "vfx.bursts.tangkap_id.svg",
+  "path": "vfx/bursts/tangkap_id.svg",
+  "format": "svg",
+  "bytes": 9140,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "vfx.bursts.waduh_en.svg",
+  "path": "vfx/bursts/waduh_en.svg",
+  "format": "svg",
+  "bytes": 7786,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "vfx.bursts.waduh_id.svg",
+  "path": "vfx/bursts/waduh_id.svg",
+  "format": "svg",
+  "bytes": 7836,
+  "budget": {
+   "bytes": 30720
+  },
+  "pass": true
+ },
+ {
+  "id": "vfx.vfx_atlas.json",
+  "path": "vfx/vfx_atlas.json",
+  "format": "json",
+  "bytes": 3574,
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "vfx.vfx_atlas.ktx2",
+  "path": "vfx/vfx_atlas.ktx2",
+  "format": "ktx2/uastc",
+  "bytes": 72664,
+  "size": [
+   512,
+   512
+  ],
+  "mips": 10,
+  "colourSpace": "sRGB",
+  "gpuBytes": 349552,
+  "budget": null,
+  "pass": true,
+  "note": "UASTC assumed transcoded to BC7/ASTC 4x4 at 8 bpp incl. mips"
+ },
+ {
+  "id": "vfx.vfx_atlas.png",
+  "path": "vfx/vfx_atlas.png",
+  "format": "png",
+  "bytes": 63768,
+  "size": [
+   512,
+   512
+  ],
+  "gpuBytes": 1398101,
+  "budget": null,
+  "pass": true,
+  "note": "PNG loaded raw: RGBA8 x4/3 mips; source of the KTX2 next to it; not loaded at runtime"
+ },
+ {
+  "id": "vfx.vignette.png",
+  "path": "vfx/vignette.png",
+  "format": "png",
+  "bytes": 25010,
+  "size": [
+   256,
+   256
+  ],
+  "gpuBytes": 349525,
+  "budget": null,
+  "pass": true,
+  "note": "PNG loaded raw: RGBA8 x4/3 mips"
+ }
+]

@@ -1,0 +1,340 @@
+{
+  "meta": {
+    "generated_by": "scripts/avatar_textures.py",
+    "texture": "avatars/palette_strip.png",
+    "size": 256,
+    "colour_space": "sRGB",
+    "filter": "LinearFilter, generateMipmaps = false, ClampToEdge (cells are 12 px tall: mips would bleed)",
+    "mechanism": "Meshes carry TEXCOORD_0 in variant 0 of every slot row. Pick a variant by adding uOffset to U (three.js: a cloned material whose map is a clone of the texture with offset.x = uOffset, or one shader uniform / instanced attribute). One offset per mesh: body = skin, hair mesh = hair/headwear, top mesh = colourway.",
+    "row_height_px": 12,
+    "rows": [
+      "skin",
+      "pants",
+      "shoe",
+      "hair",
+      "peci",
+      "hijab",
+      "hijab_inner",
+      "bucket",
+      "bucket_band",
+      "tee_main",
+      "tee_trim",
+      "batik_trim",
+      "jacket_main",
+      "jacket_trim",
+      "jacket_inner",
+      "ink"
+    ],
+    "batik_tiles_px": {
+      "y": 192,
+      "size": 64,
+      "count": 4
+    }
+  },
+  "skin": [
+    {
+      "id": "langsat",
+      "hex": "#F6D7B4",
+      "uOffset": 0.0
+    },
+    {
+      "id": "kuning",
+      "hex": "#EDBE92",
+      "uOffset": 0.125
+    },
+    {
+      "id": "sawo_muda",
+      "hex": "#DCA272",
+      "uOffset": 0.25
+    },
+    {
+      "id": "sawo",
+      "hex": "#C58854",
+      "uOffset": 0.375
+    },
+    {
+      "id": "sawo_matang",
+      "hex": "#A66C44",
+      "uOffset": 0.5
+    },
+    {
+      "id": "kopi",
+      "hex": "#85533A",
+      "uOffset": 0.625
+    }
+  ],
+  "hair": {
+    "note": "slick and hijab are one primitive (material avatar_palette). hair_peci and hair_bucket have two primitives: the headwear (material avatar_palette, offsets below) and the hair under it (material avatar_hair, offsets = hair.underHair), so the two are chosen independently.",
+    "underHair": [
+      {
+        "id": "hitam",
+        "hair": "#3F3631",
+        "uOffset": 0.0,
+        "material": "avatar_hair"
+      },
+      {
+        "id": "kopi_tua",
+        "hair": "#4A382E",
+        "uOffset": 0.125,
+        "material": "avatar_hair"
+      },
+      {
+        "id": "cokelat",
+        "hair": "#6B4A36",
+        "uOffset": 0.25,
+        "material": "avatar_hair"
+      },
+      {
+        "id": "abu",
+        "hair": "#9A9189",
+        "uOffset": 0.375,
+        "material": "avatar_hair"
+      },
+      {
+        "id": "tembaga",
+        "hair": "#8A5236",
+        "uOffset": 0.5,
+        "material": "avatar_hair"
+      },
+      {
+        "id": "hitam_biru",
+        "hair": "#34343F",
+        "uOffset": 0.625,
+        "material": "avatar_hair"
+      }
+    ],
+    "slick": [
+      {
+        "id": "hitam",
+        "hair": "#3F3631",
+        "uOffset": 0.0
+      },
+      {
+        "id": "kopi_tua",
+        "hair": "#4A382E",
+        "uOffset": 0.125
+      },
+      {
+        "id": "cokelat",
+        "hair": "#6B4A36",
+        "uOffset": 0.25
+      },
+      {
+        "id": "abu",
+        "hair": "#9A9189",
+        "uOffset": 0.375
+      },
+      {
+        "id": "tembaga",
+        "hair": "#8A5236",
+        "uOffset": 0.5
+      },
+      {
+        "id": "hitam_biru",
+        "hair": "#34343F",
+        "uOffset": 0.625
+      }
+    ],
+    "peci": [
+      {
+        "id": "peci_0",
+        "peci": "#26232A",
+        "uOffset": 0.0
+      },
+      {
+        "id": "peci_1",
+        "peci": "#26232A",
+        "uOffset": 0.125
+      },
+      {
+        "id": "peci_2",
+        "peci": "#2B3550",
+        "uOffset": 0.25
+      },
+      {
+        "id": "peci_3",
+        "peci": "#2E4A3C",
+        "uOffset": 0.375
+      },
+      {
+        "id": "peci_4",
+        "peci": "#5A2B2E",
+        "uOffset": 0.5
+      },
+      {
+        "id": "peci_5",
+        "peci": "#26232A",
+        "uOffset": 0.625
+      }
+    ],
+    "hijab": [
+      {
+        "id": "hijab_0",
+        "hijab": "#E9C9B8",
+        "inner": "#C99A86",
+        "uOffset": 0.0
+      },
+      {
+        "id": "hijab_1",
+        "hijab": "#7FB0A2",
+        "inner": "#4E8377",
+        "uOffset": 0.125
+      },
+      {
+        "id": "hijab_2",
+        "hijab": "#D9A9B8",
+        "inner": "#B07589",
+        "uOffset": 0.25
+      },
+      {
+        "id": "hijab_3",
+        "hijab": "#F1E5CB",
+        "inner": "#C9B58E",
+        "uOffset": 0.375
+      },
+      {
+        "id": "hijab_4",
+        "hijab": "#6E8FC0",
+        "inner": "#46639A",
+        "uOffset": 0.5
+      },
+      {
+        "id": "hijab_5",
+        "hijab": "#C9B37A",
+        "inner": "#9C8548",
+        "uOffset": 0.625
+      }
+    ],
+    "bucket": [
+      {
+        "id": "bucket_0",
+        "hat": "#E9B93A",
+        "band": "#3B332C",
+        "uOffset": 0.0
+      },
+      {
+        "id": "bucket_1",
+        "hat": "#55B383",
+        "band": "#F1E5CB",
+        "uOffset": 0.125
+      },
+      {
+        "id": "bucket_2",
+        "hat": "#E8DCC4",
+        "band": "#D9584A",
+        "uOffset": 0.25
+      },
+      {
+        "id": "bucket_3",
+        "hat": "#D9584A",
+        "band": "#F1E5CB",
+        "uOffset": 0.375
+      },
+      {
+        "id": "bucket_4",
+        "hat": "#3F86C9",
+        "band": "#F2C230",
+        "uOffset": 0.5
+      },
+      {
+        "id": "bucket_5",
+        "hat": "#8E9A62",
+        "band": "#3B332C",
+        "uOffset": 0.625
+      }
+    ]
+  },
+  "tops": {
+    "tee": [
+      {
+        "id": "bara",
+        "main": "#D9584A",
+        "trim": "#FAF3E7",
+        "uOffset": 0.0
+      },
+      {
+        "id": "laut",
+        "main": "#3F86C9",
+        "trim": "#FAF3E7",
+        "uOffset": 0.25
+      },
+      {
+        "id": "daun",
+        "main": "#55B383",
+        "trim": "#FAF3E7",
+        "uOffset": 0.5
+      },
+      {
+        "id": "kunyit",
+        "main": "#EDBE3C",
+        "trim": "#3B332C",
+        "uOffset": 0.75
+      }
+    ],
+    "batik": [
+      {
+        "id": "sogan",
+        "base": "#7A4E33",
+        "motif": "#F1DDB0",
+        "accent": "#C9973F",
+        "uOffset": 0.0
+      },
+      {
+        "id": "nila",
+        "base": "#2F4F86",
+        "motif": "#F4EAD6",
+        "accent": "#8FB6DC",
+        "uOffset": 0.25
+      },
+      {
+        "id": "pesisir",
+        "base": "#2F8C83",
+        "motif": "#FBE9B8",
+        "accent": "#F0C24A",
+        "uOffset": 0.5
+      },
+      {
+        "id": "merah_bata",
+        "base": "#A8432F",
+        "motif": "#FBE2A7",
+        "accent": "#F1B04A",
+        "uOffset": 0.75
+      }
+    ],
+    "jacket": [
+      {
+        "id": "denim",
+        "main": "#4F78AE",
+        "trim": "#E8DCC4",
+        "inner": "#FAF3E7",
+        "uOffset": 0.0
+      },
+      {
+        "id": "zaitun",
+        "main": "#7B8552",
+        "trim": "#3B332C",
+        "inner": "#EDBE3C",
+        "uOffset": 0.25
+      },
+      {
+        "id": "arang",
+        "main": "#4D4640",
+        "trim": "#D9584A",
+        "inner": "#F1E5CB",
+        "uOffset": 0.5
+      },
+      {
+        "id": "karang",
+        "main": "#E0735C",
+        "trim": "#FAF3E7",
+        "inner": "#3F86C9",
+        "uOffset": 0.75
+      }
+    ]
+  },
+  "fixed": {
+    "pants": "#5C5148",
+    "shoe": "#E8DCC4",
+    "ink": "#3B332C"
+  }
+}

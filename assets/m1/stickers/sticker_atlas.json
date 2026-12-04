@@ -1,0 +1,1274 @@
+{
+ "image": "sticker_atlas.png",
+ "ktx2": "sticker_atlas.ktx2",
+ "size": [
+  2048,
+  2048
+ ],
+ "cell": 256,
+ "sticker_size": 240,
+ "gutter": 8,
+ "premultiplied": false,
+ "stickers": [
+  {
+   "file": "kena",
+   "id": "kena",
+   "pack": "reaksi",
+   "locale": "any",
+   "rect": [
+    8,
+    8,
+    240,
+    240
+   ],
+   "cell": [
+    0,
+    0,
+    256,
+    256
+   ],
+   "label_id": "Kena tumpukan +10",
+   "label_en": "Hit by a +10 stack"
+  },
+  {
+   "file": "tumpuk_id",
+   "id": "tumpuk",
+   "pack": "reaksi",
+   "locale": "id",
+   "rect": [
+    264,
+    8,
+    240,
+    240
+   ],
+   "cell": [
+    256,
+    0,
+    256,
+    256
+   ],
+   "label_id": "Tumpuk lagi!",
+   "label_en": "Stack it on!"
+  },
+  {
+   "file": "tumpuk_en",
+   "id": "tumpuk",
+   "pack": "reaksi",
+   "locale": "en",
+   "rect": [
+    520,
+    8,
+    240,
+    240
+   ],
+   "cell": [
+    512,
+    0,
+    256,
+    256
+   ],
+   "label_id": "Tumpuk lagi!",
+   "label_en": "Stack it on!"
+  },
+  {
+   "file": "lewat_id",
+   "id": "lewat",
+   "pack": "reaksi",
+   "locale": "id",
+   "rect": [
+    776,
+    8,
+    240,
+    240
+   ],
+   "cell": [
+    768,
+    0,
+    256,
+    256
+   ],
+   "label_id": "Kena lewat",
+   "label_en": "Skipped"
+  },
+  {
+   "file": "lewat_en",
+   "id": "lewat",
+   "pack": "reaksi",
+   "locale": "en",
+   "rect": [
+    1032,
+    8,
+    240,
+    240
+   ],
+   "cell": [
+    1024,
+    0,
+    256,
+    256
+   ],
+   "label_id": "Kena lewat",
+   "label_en": "Skipped"
+  },
+  {
+   "file": "balik_id",
+   "id": "balik",
+   "pack": "reaksi",
+   "locale": "id",
+   "rect": [
+    1288,
+    8,
+    240,
+    240
+   ],
+   "cell": [
+    1280,
+    0,
+    256,
+    256
+   ],
+   "label_id": "Arah dibalik",
+   "label_en": "Direction reversed"
+  },
+  {
+   "file": "balik_en",
+   "id": "balik",
+   "pack": "reaksi",
+   "locale": "en",
+   "rect": [
+    1544,
+    8,
+    240,
+    240
+   ],
+   "cell": [
+    1536,
+    0,
+    256,
+    256
+   ],
+   "label_id": "Arah dibalik",
+   "label_en": "Direction reversed"
+  },
+  {
+   "file": "satu_id",
+   "id": "satu",
+   "pack": "reaksi",
+   "locale": "id",
+   "rect": [
+    1800,
+    8,
+    240,
+    240
+   ],
+   "cell": [
+    1792,
+    0,
+    256,
+    256
+   ],
+   "label_id": "Tinggal satu kartu",
+   "label_en": "One card left"
+  },
+  {
+   "file": "satu_en",
+   "id": "satu",
+   "pack": "reaksi",
+   "locale": "en",
+   "rect": [
+    8,
+    264,
+    240,
+    240
+   ],
+   "cell": [
+    0,
+    256,
+    256,
+    256
+   ],
+   "label_id": "Tinggal satu kartu",
+   "label_en": "One card left"
+  },
+  {
+   "file": "menang_id",
+   "id": "menang",
+   "pack": "reaksi",
+   "locale": "id",
+   "rect": [
+    264,
+    264,
+    240,
+    240
+   ],
+   "cell": [
+    256,
+    256,
+    256,
+    256
+   ],
+   "label_id": "Menang",
+   "label_en": "Winner"
+  },
+  {
+   "file": "menang_en",
+   "id": "menang",
+   "pack": "reaksi",
+   "locale": "en",
+   "rect": [
+    520,
+    264,
+    240,
+    240
+   ],
+   "cell": [
+    512,
+    256,
+    256,
+    256
+   ],
+   "label_id": "Menang",
+   "label_en": "Winner"
+  },
+  {
+   "file": "kalah_id",
+   "id": "kalah",
+   "pack": "reaksi",
+   "locale": "id",
+   "rect": [
+    776,
+    264,
+    240,
+    240
+   ],
+   "cell": [
+    768,
+    256,
+    256,
+    256
+   ],
+   "label_id": "Kalah",
+   "label_en": "Lost"
+  },
+  {
+   "file": "kalah_en",
+   "id": "kalah",
+   "pack": "reaksi",
+   "locale": "en",
+   "rect": [
+    1032,
+    264,
+    240,
+    240
+   ],
+   "cell": [
+    1024,
+    256,
+    256,
+    256
+   ],
+   "label_id": "Kalah",
+   "label_en": "Lost"
+  },
+  {
+   "file": "gugur_id",
+   "id": "gugur",
+   "pack": "reaksi",
+   "locale": "id",
+   "rect": [
+    1288,
+    264,
+    240,
+    240
+   ],
+   "cell": [
+    1280,
+    256,
+    256,
+    256
+   ],
+   "label_id": "Gugur",
+   "label_en": "Eliminated"
+  },
+  {
+   "file": "gugur_en",
+   "id": "gugur",
+   "pack": "reaksi",
+   "locale": "en",
+   "rect": [
+    1544,
+    264,
+    240,
+    240
+   ],
+   "cell": [
+    1536,
+    256,
+    256,
+    256
+   ],
+   "label_id": "Gugur",
+   "label_en": "Eliminated"
+  },
+  {
+   "file": "nyaris_id",
+   "id": "nyaris",
+   "pack": "reaksi",
+   "locale": "id",
+   "rect": [
+    1800,
+    264,
+    240,
+    240
+   ],
+   "cell": [
+    1792,
+    256,
+    256,
+    256
+   ],
+   "label_id": "Fiuh, nyaris",
+   "label_en": "Phew, close call"
+  },
+  {
+   "file": "nyaris_en",
+   "id": "nyaris",
+   "pack": "reaksi",
+   "locale": "en",
+   "rect": [
+    8,
+    520,
+    240,
+    240
+   ],
+   "cell": [
+    0,
+    512,
+    256,
+    256
+   ],
+   "label_id": "Fiuh, nyaris",
+   "label_en": "Phew, close call"
+  },
+  {
+   "file": "hoki_id",
+   "id": "hoki",
+   "pack": "reaksi",
+   "locale": "id",
+   "rect": [
+    264,
+    520,
+    240,
+    240
+   ],
+   "cell": [
+    256,
+    512,
+    256,
+    256
+   ],
+   "label_id": "Hoki",
+   "label_en": "Lucky"
+  },
+  {
+   "file": "hoki_en",
+   "id": "hoki",
+   "pack": "reaksi",
+   "locale": "en",
+   "rect": [
+    520,
+    520,
+    240,
+    240
+   ],
+   "cell": [
+    512,
+    512,
+    256,
+    256
+   ],
+   "label_id": "Hoki",
+   "label_en": "Lucky"
+  },
+  {
+   "file": "ampun_id",
+   "id": "ampun",
+   "pack": "reaksi",
+   "locale": "id",
+   "rect": [
+    776,
+    520,
+    240,
+    240
+   ],
+   "cell": [
+    768,
+    512,
+    256,
+    256
+   ],
+   "label_id": "Ampun",
+   "label_en": "Mercy"
+  },
+  {
+   "file": "ampun_en",
+   "id": "ampun",
+   "pack": "reaksi",
+   "locale": "en",
+   "rect": [
+    1032,
+    520,
+    240,
+    240
+   ],
+   "cell": [
+    1024,
+    512,
+    256,
+    256
+   ],
+   "label_id": "Ampun",
+   "label_en": "Mercy"
+  },
+  {
+   "file": "warna",
+   "id": "warna",
+   "pack": "reaksi",
+   "locale": "any",
+   "rect": [
+    1288,
+    520,
+    240,
+    240
+   ],
+   "cell": [
+    1280,
+    512,
+    256,
+    256
+   ],
+   "label_id": "Ganti warna",
+   "label_en": "Colour change"
+  },
+  {
+   "file": "halo_id",
+   "id": "halo",
+   "pack": "ngobrol",
+   "locale": "id",
+   "rect": [
+    1544,
+    520,
+    240,
+    240
+   ],
+   "cell": [
+    1536,
+    512,
+    256,
+    256
+   ],
+   "label_id": "Halo",
+   "label_en": "Hi"
+  },
+  {
+   "file": "halo_en",
+   "id": "halo",
+   "pack": "ngobrol",
+   "locale": "en",
+   "rect": [
+    1800,
+    520,
+    240,
+    240
+   ],
+   "cell": [
+    1792,
+    512,
+    256,
+    256
+   ],
+   "label_id": "Halo",
+   "label_en": "Hi"
+  },
+  {
+   "file": "gg_id",
+   "id": "gg",
+   "pack": "ngobrol",
+   "locale": "id",
+   "rect": [
+    8,
+    776,
+    240,
+    240
+   ],
+   "cell": [
+    0,
+    768,
+    256,
+    256
+   ],
+   "label_id": "Main bagus",
+   "label_en": "Good game"
+  },
+  {
+   "file": "gg_en",
+   "id": "gg",
+   "pack": "ngobrol",
+   "locale": "en",
+   "rect": [
+    264,
+    776,
+    240,
+    240
+   ],
+   "cell": [
+    256,
+    768,
+    256,
+    256
+   ],
+   "label_id": "Main bagus",
+   "label_en": "Good game"
+  },
+  {
+   "file": "makasih_id",
+   "id": "makasih",
+   "pack": "ngobrol",
+   "locale": "id",
+   "rect": [
+    520,
+    776,
+    240,
+    240
+   ],
+   "cell": [
+    512,
+    768,
+    256,
+    256
+   ],
+   "label_id": "Makasih",
+   "label_en": "Thanks"
+  },
+  {
+   "file": "makasih_en",
+   "id": "makasih",
+   "pack": "ngobrol",
+   "locale": "en",
+   "rect": [
+    776,
+    776,
+    240,
+    240
+   ],
+   "cell": [
+    768,
+    768,
+    256,
+    256
+   ],
+   "label_id": "Makasih",
+   "label_en": "Thanks"
+  },
+  {
+   "file": "maaf_id",
+   "id": "maaf",
+   "pack": "ngobrol",
+   "locale": "id",
+   "rect": [
+    1032,
+    776,
+    240,
+    240
+   ],
+   "cell": [
+    1024,
+    768,
+    256,
+    256
+   ],
+   "label_id": "Maaf ya",
+   "label_en": "Sorry"
+  },
+  {
+   "file": "maaf_en",
+   "id": "maaf",
+   "pack": "ngobrol",
+   "locale": "en",
+   "rect": [
+    1288,
+    776,
+    240,
+    240
+   ],
+   "cell": [
+    1280,
+    768,
+    256,
+    256
+   ],
+   "label_id": "Maaf ya",
+   "label_en": "Sorry"
+  },
+  {
+   "file": "buruan_id",
+   "id": "buruan",
+   "pack": "ngobrol",
+   "locale": "id",
+   "rect": [
+    1544,
+    776,
+    240,
+    240
+   ],
+   "cell": [
+    1536,
+    768,
+    256,
+    256
+   ],
+   "label_id": "Buruan",
+   "label_en": "Hurry up"
+  },
+  {
+   "file": "buruan_en",
+   "id": "buruan",
+   "pack": "ngobrol",
+   "locale": "en",
+   "rect": [
+    1800,
+    776,
+    240,
+    240
+   ],
+   "cell": [
+    1792,
+    768,
+    256,
+    256
+   ],
+   "label_id": "Buruan",
+   "label_en": "Hurry up"
+  },
+  {
+   "file": "bentar_id",
+   "id": "bentar",
+   "pack": "ngobrol",
+   "locale": "id",
+   "rect": [
+    8,
+    1032,
+    240,
+    240
+   ],
+   "cell": [
+    0,
+    1024,
+    256,
+    256
+   ],
+   "label_id": "Bentar ya",
+   "label_en": "Be right back"
+  },
+  {
+   "file": "bentar_en",
+   "id": "bentar",
+   "pack": "ngobrol",
+   "locale": "en",
+   "rect": [
+    264,
+    1032,
+    240,
+    240
+   ],
+   "cell": [
+    256,
+    1024,
+    256,
+    256
+   ],
+   "label_id": "Bentar ya",
+   "label_en": "Be right back"
+  },
+  {
+   "file": "ketawa",
+   "id": "ketawa",
+   "pack": "ngobrol",
+   "locale": "any",
+   "rect": [
+    520,
+    1032,
+    240,
+    240
+   ],
+   "cell": [
+    512,
+    1024,
+    256,
+    256
+   ],
+   "label_id": "Ketawa",
+   "label_en": "Laughing"
+  },
+  {
+   "file": "keren_id",
+   "id": "keren",
+   "pack": "ngobrol",
+   "locale": "id",
+   "rect": [
+    776,
+    1032,
+    240,
+    240
+   ],
+   "cell": [
+    768,
+    1024,
+    256,
+    256
+   ],
+   "label_id": "Keren",
+   "label_en": "Well played"
+  },
+  {
+   "file": "keren_en",
+   "id": "keren",
+   "pack": "ngobrol",
+   "locale": "en",
+   "rect": [
+    1032,
+    1032,
+    240,
+    240
+   ],
+   "cell": [
+    1024,
+    1024,
+    256,
+    256
+   ],
+   "label_id": "Keren",
+   "label_en": "Well played"
+  },
+  {
+   "file": "lagi_id",
+   "id": "lagi",
+   "pack": "ngobrol",
+   "locale": "id",
+   "rect": [
+    1288,
+    1032,
+    240,
+    240
+   ],
+   "cell": [
+    1280,
+    1024,
+    256,
+    256
+   ],
+   "label_id": "Main lagi?",
+   "label_en": "Rematch?"
+  },
+  {
+   "file": "lagi_en",
+   "id": "lagi",
+   "pack": "ngobrol",
+   "locale": "en",
+   "rect": [
+    1544,
+    1032,
+    240,
+    240
+   ],
+   "cell": [
+    1536,
+    1024,
+    256,
+    256
+   ],
+   "label_id": "Main lagi?",
+   "label_en": "Rematch?"
+  },
+  {
+   "file": "malam_id",
+   "id": "malam",
+   "pack": "ngobrol",
+   "locale": "id",
+   "rect": [
+    1800,
+    1032,
+    240,
+    240
+   ],
+   "cell": [
+    1792,
+    1024,
+    256,
+    256
+   ],
+   "label_id": "Selamat malam",
+   "label_en": "Good night"
+  },
+  {
+   "file": "malam_en",
+   "id": "malam",
+   "pack": "ngobrol",
+   "locale": "en",
+   "rect": [
+    8,
+    1288,
+    240,
+    240
+   ],
+   "cell": [
+    0,
+    1280,
+    256,
+    256
+   ],
+   "label_id": "Selamat malam",
+   "label_en": "Good night"
+  },
+  {
+   "file": "sabar_id",
+   "id": "sabar",
+   "pack": "usil",
+   "locale": "id",
+   "rect": [
+    264,
+    1288,
+    240,
+    240
+   ],
+   "cell": [
+    256,
+    1280,
+    256,
+    256
+   ],
+   "label_id": "Sabar ya",
+   "label_en": "Be patient"
+  },
+  {
+   "file": "sabar_en",
+   "id": "sabar",
+   "pack": "usil",
+   "locale": "en",
+   "rect": [
+    520,
+    1288,
+    240,
+    240
+   ],
+   "cell": [
+    512,
+    1280,
+    256,
+    256
+   ],
+   "label_id": "Sabar ya",
+   "label_en": "Be patient"
+  },
+  {
+   "file": "kasihan_id",
+   "id": "kasihan",
+   "pack": "usil",
+   "locale": "id",
+   "rect": [
+    776,
+    1288,
+    240,
+    240
+   ],
+   "cell": [
+    768,
+    1280,
+    256,
+    256
+   ],
+   "label_id": "Kasihan",
+   "label_en": "Poor you"
+  },
+  {
+   "file": "kasihan_en",
+   "id": "kasihan",
+   "pack": "usil",
+   "locale": "en",
+   "rect": [
+    1032,
+    1288,
+    240,
+    240
+   ],
+   "cell": [
+    1024,
+    1280,
+    256,
+    256
+   ],
+   "label_id": "Kasihan",
+   "label_en": "Poor you"
+  },
+  {
+   "file": "gaskeun_id",
+   "id": "gaskeun",
+   "pack": "usil",
+   "locale": "id",
+   "rect": [
+    1288,
+    1288,
+    240,
+    240
+   ],
+   "cell": [
+    1280,
+    1280,
+    256,
+    256
+   ],
+   "label_id": "Gaskeun",
+   "label_en": "Let's go"
+  },
+  {
+   "file": "gaskeun_en",
+   "id": "gaskeun",
+   "pack": "usil",
+   "locale": "en",
+   "rect": [
+    1544,
+    1288,
+    240,
+    240
+   ],
+   "cell": [
+    1536,
+    1280,
+    256,
+    256
+   ],
+   "label_id": "Gaskeun",
+   "label_en": "Let's go"
+  },
+  {
+   "file": "mantap_id",
+   "id": "mantap",
+   "pack": "usil",
+   "locale": "id",
+   "rect": [
+    1800,
+    1288,
+    240,
+    240
+   ],
+   "cell": [
+    1792,
+    1280,
+    256,
+    256
+   ],
+   "label_id": "Mantap",
+   "label_en": "Nice"
+  },
+  {
+   "file": "mantap_en",
+   "id": "mantap",
+   "pack": "usil",
+   "locale": "en",
+   "rect": [
+    8,
+    1544,
+    240,
+    240
+   ],
+   "cell": [
+    0,
+    1536,
+    256,
+    256
+   ],
+   "label_id": "Mantap",
+   "label_en": "Nice"
+  },
+  {
+   "file": "santuy_id",
+   "id": "santuy",
+   "pack": "usil",
+   "locale": "id",
+   "rect": [
+    264,
+    1544,
+    240,
+    240
+   ],
+   "cell": [
+    256,
+    1536,
+    256,
+    256
+   ],
+   "label_id": "Santuy",
+   "label_en": "Chill"
+  },
+  {
+   "file": "santuy_en",
+   "id": "santuy",
+   "pack": "usil",
+   "locale": "en",
+   "rect": [
+    520,
+    1544,
+    240,
+    240
+   ],
+   "cell": [
+    512,
+    1536,
+    256,
+    256
+   ],
+   "label_id": "Santuy",
+   "label_en": "Chill"
+  },
+  {
+   "file": "wkwk_id",
+   "id": "wkwk",
+   "pack": "usil",
+   "locale": "id",
+   "rect": [
+    776,
+    1544,
+    240,
+    240
+   ],
+   "cell": [
+    768,
+    1536,
+    256,
+    256
+   ],
+   "label_id": "Wkwk",
+   "label_en": "LOL"
+  },
+  {
+   "file": "wkwk_en",
+   "id": "wkwk",
+   "pack": "usil",
+   "locale": "en",
+   "rect": [
+    1032,
+    1544,
+    240,
+    240
+   ],
+   "cell": [
+    1024,
+    1536,
+    256,
+    256
+   ],
+   "label_id": "Wkwk",
+   "label_en": "LOL"
+  },
+  {
+   "file": "aduh_id",
+   "id": "aduh",
+   "pack": "usil",
+   "locale": "id",
+   "rect": [
+    1288,
+    1544,
+    240,
+    240
+   ],
+   "cell": [
+    1280,
+    1536,
+    256,
+    256
+   ],
+   "label_id": "Aduh",
+   "label_en": "Ouch"
+  },
+  {
+   "file": "aduh_en",
+   "id": "aduh",
+   "pack": "usil",
+   "locale": "en",
+   "rect": [
+    1544,
+    1544,
+    240,
+    240
+   ],
+   "cell": [
+    1536,
+    1536,
+    256,
+    256
+   ],
+   "label_id": "Aduh",
+   "label_en": "Ouch"
+  },
+  {
+   "file": "zonk_id",
+   "id": "zonk",
+   "pack": "usil",
+   "locale": "id",
+   "rect": [
+    1800,
+    1544,
+    240,
+    240
+   ],
+   "cell": [
+    1792,
+    1536,
+    256,
+    256
+   ],
+   "label_id": "Zonk",
+   "label_en": "Nope"
+  },
+  {
+   "file": "zonk_en",
+   "id": "zonk",
+   "pack": "usil",
+   "locale": "en",
+   "rect": [
+    8,
+    1800,
+    240,
+    240
+   ],
+   "cell": [
+    0,
+    1792,
+    256,
+    256
+   ],
+   "label_id": "Zonk",
+   "label_en": "Nope"
+  },
+  {
+   "file": "ngopi_id",
+   "id": "ngopi",
+   "pack": "usil",
+   "locale": "id",
+   "rect": [
+    264,
+    1800,
+    240,
+    240
+   ],
+   "cell": [
+    256,
+    1792,
+    256,
+    256
+   ],
+   "label_id": "Ngopi dulu",
+   "label_en": "Coffee break"
+  },
+  {
+   "file": "ngopi_en",
+   "id": "ngopi",
+   "pack": "usil",
+   "locale": "en",
+   "rect": [
+    520,
+    1800,
+    240,
+    240
+   ],
+   "cell": [
+    512,
+    1792,
+    256,
+    256
+   ],
+   "label_id": "Ngopi dulu",
+   "label_en": "Coffee break"
+  },
+  {
+   "file": "panas_id",
+   "id": "panas",
+   "pack": "usil",
+   "locale": "id",
+   "rect": [
+    776,
+    1800,
+    240,
+    240
+   ],
+   "cell": [
+    768,
+    1792,
+    256,
+    256
+   ],
+   "label_id": "Panas",
+   "label_en": "On fire"
+  },
+  {
+   "file": "panas_en",
+   "id": "panas",
+   "pack": "usil",
+   "locale": "en",
+   "rect": [
+    1032,
+    1800,
+    240,
+    240
+   ],
+   "cell": [
+    1024,
+    1792,
+    256,
+    256
+   ],
+   "label_id": "Panas",
+   "label_en": "On fire"
+  },
+  {
+   "file": "hore_id",
+   "id": "hore",
+   "pack": "usil",
+   "locale": "id",
+   "rect": [
+    1288,
+    1800,
+    240,
+    240
+   ],
+   "cell": [
+    1280,
+    1792,
+    256,
+    256
+   ],
+   "label_id": "Hore",
+   "label_en": "Yay"
+  },
+  {
+   "file": "hore_en",
+   "id": "hore",
+   "pack": "usil",
+   "locale": "en",
+   "rect": [
+    1544,
+    1800,
+    240,
+    240
+   ],
+   "cell": [
+    1536,
+    1792,
+    256,
+    256
+   ],
+   "label_id": "Hore",
+   "label_en": "Yay"
+  }
+ ]
+}

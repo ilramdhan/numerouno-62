@@ -1,0 +1,262 @@
+{
+  "meta": {
+    "pack": "NumeroUno +62 M1",
+    "generated_by": "scripts/brand_palette.py",
+    "date": "2026-12-04",
+    "colour_space": "sRGB",
+    "cvd_model": "Machado 2009, severity 1.0"
+  },
+  "neutrals": {
+    "ink": "#3B332C",
+    "paper": "#FAF3E7",
+    "panel": "#F1E6D4",
+    "mist": "#A89F94",
+    "danger_text": "#B23A3A",
+    "danger_fill": "#D95959",
+    "gold": "#F0D48A"
+  },
+  "accents": {
+    "gold_light": "#FBE2A7",
+    "gold_dark": "#CAAD56",
+    "gold_deep": "#9D8328",
+    "ink_soft": "#5A4E44"
+  },
+  "suits": {
+    "red": {
+      "id": "red",
+      "name": "Bara",
+      "meaning": "ember",
+      "glyph": "triangle",
+      "glyph_char": "▲",
+      "glyph_file": "brand/glyphs/suit_bara.svg",
+      "start": "#E0483E",
+      "field": "#D84436",
+      "edge": "#AA2D21",
+      "gradient": {
+        "from": "#E6543E",
+        "to": "#C6302C",
+        "direction": "top-left to bottom-right; 'from' is the lit corner"
+      },
+      "lab_L": 50.7,
+      "chroma": 70.1,
+      "hue": 35.7,
+      "contrast": {
+        "ink_on_field": 2.83,
+        "paper_on_field": 3.97
+      },
+      "cvd": {
+        "protan": "#6F6133",
+        "deutan": "#938430",
+        "tritan": "#EE1142"
+      },
+      "index": {
+        "treatment": "paper_chip",
+        "text": "#3B332C",
+        "chip": "#FAF3E7",
+        "outline": null,
+        "contrast": 11.23,
+        "note": "ink on field is 2.83:1 and paper on field 3.97:1 (both < 4.5), so the index sits in a small rounded paper chip with ink numeral + ink glyph"
+      }
+    },
+    "yellow": {
+      "id": "yellow",
+      "name": "Kunyit",
+      "meaning": "turmeric",
+      "glyph": "circle",
+      "glyph_char": "●",
+      "glyph_file": "brand/glyphs/suit_kunyit.svg",
+      "start": "#F2C230",
+      "field": "#F2C230",
+      "edge": "#CD9D0D",
+      "gradient": {
+        "from": "#FDD13F",
+        "to": "#E3B01B",
+        "direction": "top-left to bottom-right; 'from' is the lit corner"
+      },
+      "lab_L": 80.6,
+      "chroma": 73.6,
+      "hue": 86.8,
+      "contrast": {
+        "ink_on_field": 7.39,
+        "paper_on_field": 1.52
+      },
+      "cvd": {
+        "protan": "#D9BF06",
+        "deutan": "#E5CD39",
+        "tritan": "#FFB0A7"
+      },
+      "index": {
+        "treatment": "ink_on_field",
+        "text": "#3B332C",
+        "chip": null,
+        "outline": null,
+        "contrast": 7.39,
+        "note": "ink numeral and glyph printed straight on the field"
+      }
+    },
+    "green": {
+      "id": "green",
+      "name": "Daun",
+      "meaning": "leaf",
+      "glyph": "diamond",
+      "glyph_char": "◆",
+      "glyph_file": "brand/glyphs/suit_daun.svg",
+      "start": "#3FA65A",
+      "field": "#4EC283",
+      "edge": "#349862",
+      "gradient": {
+        "from": "#58D093",
+        "to": "#41B171",
+        "direction": "top-left to bottom-right; 'from' is the lit corner"
+      },
+      "lab_L": 70.8,
+      "chroma": 52.2,
+      "hue": 154.8,
+      "contrast": {
+        "ink_on_field": 5.52,
+        "paper_on_field": 2.03
+      },
+      "cvd": {
+        "protan": "#C1AC7F",
+        "deutan": "#B1A487",
+        "tritan": "#1FC0B1"
+      },
+      "index": {
+        "treatment": "ink_on_field",
+        "text": "#3B332C",
+        "chip": null,
+        "outline": null,
+        "contrast": 5.52,
+        "note": "ink numeral and glyph printed straight on the field"
+      }
+    },
+    "blue": {
+      "id": "blue",
+      "name": "Laut",
+      "meaning": "sea",
+      "glyph": "star",
+      "glyph_char": "★",
+      "glyph_file": "brand/glyphs/suit_laut.svg",
+      "start": "#2F7FD0",
+      "field": "#2F7FD0",
+      "edge": "#235F9C",
+      "gradient": {
+        "from": "#4B8BDE",
+        "to": "#0071BF",
+        "direction": "top-left to bottom-right; 'from' is the lit corner"
+      },
+      "lab_L": 52.2,
+      "chroma": 48.8,
+      "hue": 274.8,
+      "contrast": {
+        "ink_on_field": 2.99,
+        "paper_on_field": 3.76
+      },
+      "cvd": {
+        "protan": "#585CD3",
+        "deutan": "#3F61CE",
+        "tritan": "#00929D"
+      },
+      "index": {
+        "treatment": "paper_chip",
+        "text": "#3B332C",
+        "chip": "#FAF3E7",
+        "outline": null,
+        "contrast": 11.23,
+        "note": "ink on field is 2.99:1 and paper on field 3.76:1 (both < 4.5), so the index sits in a small rounded paper chip with ink numeral + ink glyph"
+      }
+    }
+  },
+  "wild": {
+    "field": "#3B332C",
+    "edge": "#2C2621",
+    "index": {
+      "treatment": "paper_on_field",
+      "text": "#FAF3E7",
+      "chip": null,
+      "outline": null,
+      "contrast": 11.23
+    },
+    "pinwheel": {
+      "red": "#D84436",
+      "yellow": "#F2C230",
+      "green": "#4EC283",
+      "blue": "#2F7FD0"
+    }
+  },
+  "back": {
+    "field": "#5A4636",
+    "border": "#F0D48A",
+    "lattice": "#6E5948"
+  },
+  "index_policy": "Per-suit `index.treatment` is the minimum that passes 4.5:1. `paper_chip` = rounded paper chip, ink numeral + ink suit glyph; `ink_on_field` = ink numeral + glyph on the field. Applying the paper chip to all four suits for consistency is also valid (ink on paper 11:1).",
+  "checks": {
+    "thresholds": {
+      "de_normal": 25.0,
+      "de_cvd": 15.0,
+      "rg_gap": 12.0,
+      "grey_gap": 8.0,
+      "ink": 4.5
+    },
+    "pairs": [
+      {
+        "a": "red",
+        "b": "yellow",
+        "normal": 44.6,
+        "protan": 35.1,
+        "deutan": 22.5,
+        "tritan": 27.6,
+        "pass": true
+      },
+      {
+        "a": "red",
+        "b": "green",
+        "normal": 67.3,
+        "protan": 27.6,
+        "deutan": 16.5,
+        "tritan": 69.8,
+        "pass": true
+      },
+      {
+        "a": "red",
+        "b": "blue",
+        "normal": 46.2,
+        "protan": 50.8,
+        "deutan": 58.5,
+        "tritan": 71.1,
+        "pass": true
+      },
+      {
+        "a": "yellow",
+        "b": "green",
+        "normal": 35.1,
+        "protan": 16.6,
+        "deutan": 21.3,
+        "tritan": 49.9,
+        "pass": true
+      },
+      {
+        "a": "yellow",
+        "b": "blue",
+        "normal": 59.3,
+        "protan": 73.5,
+        "deutan": 71.9,
+        "tritan": 47.4,
+        "pass": true
+      },
+      {
+        "a": "green",
+        "b": "blue",
+        "normal": 46.6,
+        "protan": 53.9,
+        "deutan": 47.3,
+        "tritan": 16.5,
+        "pass": true
+      }
+    ],
+    "red_green_L_gap": 20.1,
+    "red_green_L_gap_pass": true,
+    "greyscale_rule_pass": true,
+    "all_pass": true
+  }
+}

@@ -1,0 +1,175 @@
+{
+  "texture": "avatars/faces_atlas.png",
+  "ktx2": "avatars/faces_atlas.ktx2",
+  "size": 1024,
+  "grid": [
+    4,
+    4
+  ],
+  "cell_px": 256,
+  "alpha": "straight; use alphaTest 0.5 or blending",
+  "order": "row-major from the top-left",
+  "mechanism": "The face plane's TEXCOORD_0 covers cell 0 (neutral). Show face i by offsetting UV by (col * 0.25, row * 0.25) in glTF UV space (three.js, flipY = false: map.offset.set(col / 4, row / 4)). The plane is skinned 100 % to bone 'face', so the game may also nudge / squash that bone.",
+  "faces": [
+    {
+      "id": "neutral",
+      "index": 0,
+      "col": 0,
+      "row": 0,
+      "uvOffset": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "blink",
+      "index": 1,
+      "col": 1,
+      "row": 0,
+      "uvOffset": [
+        0.25,
+        0.0
+      ]
+    },
+    {
+      "id": "grin",
+      "index": 2,
+      "col": 2,
+      "row": 0,
+      "uvOffset": [
+        0.5,
+        0.0
+      ]
+    },
+    {
+      "id": "smug",
+      "index": 3,
+      "col": 3,
+      "row": 0,
+      "uvOffset": [
+        0.75,
+        0.0
+      ]
+    },
+    {
+      "id": "shock",
+      "index": 4,
+      "col": 0,
+      "row": 1,
+      "uvOffset": [
+        0.0,
+        0.25
+      ]
+    },
+    {
+      "id": "dizzy",
+      "index": 5,
+      "col": 1,
+      "row": 1,
+      "uvOffset": [
+        0.25,
+        0.25
+      ]
+    },
+    {
+      "id": "cry",
+      "index": 6,
+      "col": 2,
+      "row": 1,
+      "uvOffset": [
+        0.5,
+        0.25
+      ]
+    },
+    {
+      "id": "laugh",
+      "index": 7,
+      "col": 3,
+      "row": 1,
+      "uvOffset": [
+        0.75,
+        0.25
+      ]
+    },
+    {
+      "id": "angry",
+      "index": 8,
+      "col": 0,
+      "row": 2,
+      "uvOffset": [
+        0.0,
+        0.5
+      ]
+    },
+    {
+      "id": "shout",
+      "index": 9,
+      "col": 1,
+      "row": 2,
+      "uvOffset": [
+        0.25,
+        0.5
+      ]
+    },
+    {
+      "id": "sweat",
+      "index": 10,
+      "col": 2,
+      "row": 2,
+      "uvOffset": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": "sleep",
+      "index": 11,
+      "col": 3,
+      "row": 2,
+      "uvOffset": [
+        0.75,
+        0.5
+      ]
+    },
+    {
+      "id": "sulk",
+      "index": 12,
+      "col": 0,
+      "row": 3,
+      "uvOffset": [
+        0.0,
+        0.75
+      ]
+    },
+    {
+      "id": "determined",
+      "index": 13,
+      "col": 1,
+      "row": 3,
+      "uvOffset": [
+        0.25,
+        0.75
+      ]
+    },
+    {
+      "id": "wink",
+      "index": 14,
+      "col": 2,
+      "row": 3,
+      "uvOffset": [
+        0.5,
+        0.75
+      ]
+    },
+    {
+      "id": "love",
+      "index": 15,
+      "col": 3,
+      "row": 3,
+      "uvOffset": [
+        0.75,
+        0.75
+      ]
+    }
+  ]
+}

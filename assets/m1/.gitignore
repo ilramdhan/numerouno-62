@@ -1,0 +1,12 @@
+# Python venv (177 MB, rebuild with uv; see README "Tools")
+.venv/
+__pycache__/
+*.pyc
+# Blender backups
+*.blend1
+# Regenerable work directories
+# cards/.cache: raster cache of the 97 faces (17 MB), rebuilt by scripts/cards_build.py
+cards/.cache/
+# env/src: raw bake passes (2 x 8 MB .npy), uncompressed glbs for previews, rebuilt by blender -b -P scripts/env_build.py (about 2 min)
+env/src/
+avatars/src/
