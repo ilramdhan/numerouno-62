@@ -11,6 +11,7 @@
     "build": "tsc -p ."
   },
   "dependencies": {
-    "@numerouno/rules": "workspace:*"
+    "@numerouno/rules": "workspace:*",
+    "zod": "4.6.7"
   }
 }

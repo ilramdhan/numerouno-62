@@ -40,8 +40,8 @@ Write each ADR (from `docs/architecture/architecture.md` §10) **before** the ga
 | ADR-003 | Event-sourced rounds (seed + action log) | M1-E2-S03 | decided (arch §2) — write down |
 | ADR-008 | Determinized lookahead for Kejam (K, depth, ≤50 ms budget) | M1-E3-S03 | accepted (adr-008-kejam-lookahead.md) |
 | ADR-006 | DOM overlay UI: vanilla DOM (`docs/architecture/adr-006-dom-hud.md`) | M1-E4-S04 | accepted 2026-12-04 |
-| ADR-002 | Plain `ws` over Colyseus | M2-E1-S01 | **user-confirmed 2026-12-03** — write down |
-| ADR-010 | JSON wire format v1 (binary later, isolated in `protocol`) | M2-E1-S01 | decided (arch §4) — write down |
+| ADR-002 | Plain `ws` over Colyseus | M2-E1-S01 | accepted (adr-002-plain-ws.md) |
+| ADR-010 | JSON wire format v1 (binary later, isolated in `protocol`) | M2-E1-S01 | accepted (adr-010-json-wire-v1.md) |
 | ADR-004 | Redacted per-player views, redaction tested in CI | M2-E1-S02 | decided (arch §3) — write down |
 | ADR-007 | Redis deferral & scale path | M2-E4-S01 | decided (arch §6/PRD §8) — write down |
 | ADR-009 | Auth: guest-first upgrade, JWT + resume-token split | M3-E1-S01 | decided (arch §6) — write down |
