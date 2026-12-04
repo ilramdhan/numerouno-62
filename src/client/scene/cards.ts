@@ -1,55 +1,18 @@
-// M1-E4-S02 instanced cards (design/assets/cards.md §6): one rounded-corner extruded card
-// geometry, one InstancedMesh, one material = 1 draw call for every table card. Each instance
-// picks its atlas cell through the `aFace` attribute; a small onBeforeCompile patch turns
-// (face, side) into the map UV, so the front shows the face, the back the shared back and the
-// edge a paper strip.
+// M1-E4-S09 instanced cards from the M1 asset pack: card_mesh_std.glb (one mesh, `_face`
+// vertex attribute 0 front / 1 back / 2 edge) + card_atlas_4k/2k.ktx2, one InstancedMesh,
+// one material = 1 draw call for every table card. Each instance carries its atlas cell's
+// face-art UV rect (`aCell`); a small onBeforeCompile patch remaps the glb's 0-1 UVs into
+// that rect (front), the shared back cell (back) or the cell's gutter colour (edge).
+// UVs and atlas rects are glTF convention (v = 0 at top) and the KTX2 texture has
+// flipY = false, so the numbers are used as they are (assets/m1/README.md "Card atlas").
 import * as THREE from 'three';
-import { ATLAS, BACK_INDEX, EDGE_INDEX, FACES, drawAtlas, faceIndex, type Face } from './cardAtlas';
+import type { M1Assets } from './assets';
+import { CARD_ATLAS, cellOf, type CardFace } from './cardKeys';
 
-/** Card world size (5:7) and thickness, in scene units; table oval is 4.4×3.0 (layout.ts). */
-export const CARD_TUNING = { width: 0.3, height: 0.42, thickness: 0.003, cornerRadius: 0.021, cornerSegments: 3 } as const;
+export type { CardFace } from './cardKeys';
 
-/** Rounded-rect extrusion lying flat (front = +y, top edge toward −z); `aSide` 0 front, 1 back, 2 edge. */
-function cardGeometry(): THREE.BufferGeometry {
-  const { width: w, height: h, thickness: d, cornerRadius: r, cornerSegments } = CARD_TUNING;
-  const s = new THREE.Shape();
-  s.moveTo(-w / 2 + r, -h / 2);
-  s.lineTo(w / 2 - r, -h / 2); s.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + r);
-  s.lineTo(w / 2, h / 2 - r); s.quadraticCurveTo(w / 2, h / 2, w / 2 - r, h / 2);
-  s.lineTo(-w / 2 + r, h / 2); s.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - r);
-  s.lineTo(-w / 2, -h / 2 + r); s.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + r, -h / 2);
-  const geo = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false, curveSegments: cornerSegments });
-  geo.translate(0, 0, -d / 2);
-  const pos = geo.attributes.position!, nrm = geo.attributes.normal!, n = pos.count;
-  const uv = new Float32Array(n * 2), side = new Float32Array(n);
-  for (let i = 0; i < n; i++) {
-    const nz = nrm.getZ(i), u = pos.getX(i) / w + 0.5, v = pos.getY(i) / h + 0.5;
-    side[i] = nz > 0.5 ? 0 : nz < -0.5 ? 1 : 2;
-    uv[i * 2] = side[i] === 1 ? 1 - u : u; // the back is seen from behind: mirror u
-    uv[i * 2 + 1] = v;
-  }
-  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-  geo.setAttribute('aSide', new THREE.BufferAttribute(side, 1));
-  geo.clearGroups(); // one material → one draw call
-  geo.rotateX(-Math.PI / 2);
-  return geo;
-}
-
-/** The atlas as an sRGB, mipmapped canvas texture (cards.md §5: full mip chain against shimmer). */
-function atlasTexture(anisotropy: number): THREE.CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = c.height = ATLAS.size;
-  drawAtlas(c.getContext('2d')!);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = anisotropy;
-  return tex;
-}
-
-const f = (x: number): string => x.toFixed(1);
-
-/** Card faces as the client names them: an engine card, a coin side, or the back. */
-export type CardFace = Pick<Face, 'type' | 'color' | 'variant'>;
+/** Card world size (5:7): the 1.0 × 1.4 × 0.012 glb scaled to the table (thickness 0.0036 < STACK_GAP). */
+export const CARD_TUNING = { scale: 0.3, width: 0.3, height: 0.42, thickness: 0.0036 } as const;
 
 /** The card layer: one InstancedMesh holding up to `capacity` cards. */
 export interface CardLayer {
@@ -62,34 +25,41 @@ export interface CardLayer {
 }
 
 const FLIP = new THREE.Matrix4().makeRotationZ(Math.PI), tmp = new THREE.Matrix4();
+const f = (x: number): string => x.toFixed(5);
 
-/** Builds the card layer. `anisotropy` = renderer.capabilities.getMaxAnisotropy() for crisp tilted cards. */
-export function createCardLayer(capacity: number, anisotropy = 1): CardLayer {
-  const geo = cardGeometry();
-  const aFace = new THREE.InstancedBufferAttribute(new Float32Array(capacity), 1);
-  geo.setAttribute('aFace', aFace);
-  const mat = new THREE.MeshLambertMaterial({ map: atlasTexture(anisotropy) });
-  const { size, cols, cellW, cellH, gutter } = ATLAS;
+/**
+ * Builds the card layer from the loaded pack. `anisotropy` =
+ * renderer.capabilities.getMaxAnisotropy() for crisp tilted cards.
+ */
+export function createCardLayer(capacity: number, anisotropy: number, assets: M1Assets): CardLayer {
+  // The glb stands in XY (front +Z): lay it flat, front up, top edge toward −z, at table scale.
+  const geo = assets.cardGeometry.clone();
+  geo.scale(CARD_TUNING.scale, CARD_TUNING.scale, CARD_TUNING.scale);
+  geo.rotateX(-Math.PI / 2);
+  geo.clearGroups(); // one material → one draw call
+  const aCell = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
+  geo.setAttribute('aCell', aCell);
+
+  const tex = assets.cardAtlas;
+  tex.anisotropy = anisotropy;
+  const mat = new THREE.MeshLambertMaterial({ map: tex });
+  const back = CARD_ATLAS.cells[CARD_ATLAS.backIndex]!.uv;
   mat.onBeforeCompile = shader => {
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aFace;\nattribute float aSide;')
+      .replace('#include <common>', '#include <common>\nattribute vec4 aCell;\nattribute float _face;')
       .replace('#include <uv_vertex>', `#include <uv_vertex>
-  float cell = aSide < 0.5 ? aFace : (aSide < 1.5 ? ${f(BACK_INDEX)} : ${f(EDGE_INDEX)});
-  float row = floor((cell + 0.5) / ${f(cols)});
-  vec2 o = vec2((cell - row * ${f(cols)}) * ${f(cellW)} + ${f(gutter)}, ${f(size)} - (row + 1.0) * ${f(cellH)} + ${f(gutter)});
-  vMapUv = (o + uv * vec2(${f(cellW - 2 * gutter)}, ${f(cellH - 2 * gutter)})) / ${f(size)};`);
+  vec4 rect = _face < 0.5 ? aCell : vec4(${f(back[0])}, ${f(back[1])}, ${f(back[2])}, ${f(back[3])});
+  vMapUv = _face < 1.5 ? mix(rect.xy, rect.zw, uv) : aCell.xy + vec2(0.002);`);
   };
   const mesh = new THREE.InstancedMesh(geo, mat, capacity);
   mesh.count = 0;
-  mesh.frustumCulled = false; // ponytail: instances span the table; per-instance culling not worth it at ≤~150 cards
+  mesh.frustumCulled = false; // instances span the table; per-instance culling not worth it at ≤~200 cards
   return {
     mesh,
     set(i, face, matrix, faceUp = true) {
-      const idx = face.type === 'back' ? BACK_INDEX
-        : face.type === 'coinNoMercy' || face.type === 'coinMercy' ? FACES.findIndex(x => x.type === face.type)
-        : faceIndex(face.type, face.color, face.variant);
-      aFace.setX(i, idx);
-      aFace.needsUpdate = true;
+      const uv = cellOf(face).uv; // throws on a face the shipped atlas does not carry
+      aCell.setXYZW(i, uv[0], uv[1], uv[2], uv[3]);
+      aCell.needsUpdate = true;
       mesh.setMatrixAt(i, faceUp ? matrix : tmp.multiplyMatrices(matrix, FLIP));
       mesh.instanceMatrix.needsUpdate = true;
       mesh.count = Math.max(mesh.count, i + 1);
@@ -100,7 +70,7 @@ export function createCardLayer(capacity: number, anisotropy = 1): CardLayer {
 /**
  * Debug layouts for evidence shots (?cards=gallery|table). Gallery: every atlas face in a grid
  * plus a row of face-down cards. Table: draw pile, discard pile, a fanned hand at seat 0 and
- * face-down hands at opponent seats. Returns the camera pose the shot wants (gallery = top-down).
+ * face-down hands at opponent seats.
  */
 export function layoutDemo(layer: CardLayer, mode: 'gallery' | 'table', seats: ReadonlyArray<{ x: number; z: number; yaw: number }>, tableY: number): void {
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
@@ -111,19 +81,21 @@ export function layoutDemo(layer: CardLayer, mode: 'gallery' | 'table', seats: R
     layer.set(i, face, m.compose(p.set(x, y, z), q, one), up);
   };
   const { width: w, height: h } = CARD_TUNING;
+  const BACK: CardFace = { type: 'back', color: null };
   let i = 0;
   if (mode === 'gallery') {
-    const cols = 14, gap = 1.06, all = [...FACES.slice(0, BACK_INDEX), ...Array.from({ length: 4 }, () => FACES[BACK_INDEX]!)];
+    const faces = CARD_ATLAS.cells.filter(c => c.key !== 'back').map(c => c as unknown as CardFace & { key: string });
+    const cols = 14, gap = 1.06, all = [...faces, BACK, BACK, BACK, BACK];
     const rows = Math.ceil(all.length / cols);
     all.forEach((face, k) => {
       const c = k % cols, r = Math.floor(k / cols);
-      put(i++, face, (c - (cols - 1) / 2) * w * gap, tableY + 0.025, (r - (rows - 1) / 2) * h * gap, 0, 0, face.type !== 'back' || k < BACK_INDEX + 2);
+      put(i++, face, (c - (cols - 1) / 2) * w * gap, tableY + 0.025, (r - (rows - 1) / 2) * h * gap, 0, 0, face.type !== 'back' || k < faces.length + 2);
     });
     return;
   }
   const y = tableY + 0.025; // felt top is table height + 0.02 (warung.ts)
   const gap = CARD_TUNING.thickness + 0.001; // stacked cards sit one card + 1 mm apart, never inside each other
-  for (let k = 0; k < 12; k++) put(i++, FACES[0]!, -0.25 + k * 0.0004, y + k * gap, -0.05, 0.08 + (k % 3) * 0.02, 0, false); // draw pile
+  for (let k = 0; k < 12; k++) put(i++, BACK, -0.25 + k * 0.0004, y + k * gap, -0.05, 0.08 + (k % 3) * 0.02, 0, false); // draw pile
   const discard: CardFace[] = [{ type: 'n7', color: 'green' }, { type: 'draw2', color: 'red' }, { type: 'wildDraw10', color: null }];
   discard.forEach((face, k) => put(i++, face, 0.22 + k * 0.01, y + k * gap, -0.05, -0.3 + k * 0.25));
   const hand: CardFace[] = [
@@ -139,6 +111,6 @@ export function layoutDemo(layer: CardLayer, mode: 'gallery' | 'table', seats: R
   });
   for (const s of seats.slice(1)) for (let k = 0; k < 5; k++) { // opponents: face-down fans by their seat
     const a = (k - 2) * 0.14;
-    put(i++, FACES[0]!, s.x * 0.8 + Math.cos(s.yaw) * (k - 2) * 0.09, y + k * gap, s.z * 0.8 - Math.sin(s.yaw) * (k - 2) * 0.09, s.yaw, 0, false, a);
+    put(i++, BACK, s.x * 0.8 + Math.cos(s.yaw) * (k - 2) * 0.09, y + k * gap, s.z * 0.8 - Math.sin(s.yaw) * (k - 2) * 0.09, s.yaw, 0, false, a);
   }
 }

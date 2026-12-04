@@ -26,6 +26,8 @@ export const WARUNG_TUNING = {
     radius: 1,
     /** Avatar scale at 9–10 players so nameplates never overlap (§2). */
     crowdedScale: 0.85,
+    /** Stool tints cycled per seat (brand palette.json suits + neutrals). */
+    stoolTints: ['#4EC283', '#D84436', '#F2C230', '#2F7FD0', '#FAF3E7', '#A89F94'] as const,
   },
   table: { ovalX: 2.2, ovalZ: 1.5, height: 0.75 },
   light: {
@@ -35,6 +37,13 @@ export const WARUNG_TUNING = {
     hemi: { sky: '#FAF3E7', ground: '#F0D48A', intensity: 1.4 },
     /** Soft pale sky tint for the background (lighting note, palette art-bible §3). */
     sky: '#FAF3E7',
+    /** Baked lightmap gain. three's MeshBasicMaterial scales a lightmap by 1/π (meshbasic.glsl), which is why
+     * the viewer reads darker than the Blender previews; π restores the bake. Tuned against
+     * assets/m1/preview/warung_landscape.png. */
+    lightMapIntensity: Math.PI,
+    /** Renderer tone mapping ('none' keeps the baked colours as authored) and exposure; same tuning target. */
+    toneMapping: 'none' as 'none' | 'neutral' | 'aces',
+    exposure: 1.0,
   },
 } as const;
 

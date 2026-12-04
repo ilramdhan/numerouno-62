@@ -11,6 +11,8 @@ import { createOfflineClient, type OfflineClient } from './offline/client';
 import type { Action } from '@numerouno/rules';
 import type { FromWorker, OfflineView } from './offline/host';
 import { createAnimator } from './scene/animator';
+import { loadM1Assets } from './scene/assets';
+import { createAvatarLayer, type AvatarEvent } from './scene/avatars';
 import { createCardLayer, layoutDemo } from './scene/cards';
 import { seatAnchors, WARUNG_TUNING } from './scene/layout';
 import { createWarungScene } from './scene/warung';
@@ -26,37 +28,56 @@ const CONTROLS = ['Arrows: move', 'P: pause', 'M: mute'];
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, WARUNG_TUNING.camera.maxPixelRatio)); // DPR cap 1.5 (table-arenas §3)
+renderer.toneMapping = { none: THREE.NoToneMapping, neutral: THREE.NeutralToneMapping, aces: THREE.ACESFilmicToneMapping }[WARUNG_TUNING.light.toneMapping];
+renderer.toneMappingExposure = WARUNG_TUNING.light.exposure;
+
+// ---- M1 asset pack (M1-E4-S09): loaded before anything is built. A failure is shown on the
+// page and rethrown, never replaced by a fallback (AC1).
+const assets = await loadM1Assets(renderer).catch((err: unknown) => {
+  const box = document.createElement('pre');
+  box.style.cssText = 'position:fixed;inset:0;margin:0;padding:16px;background:#3B332C;color:#FAF3E7;font:14px monospace;white-space:pre-wrap;z-index:9';
+  box.textContent = `Asset load failed:\n${err instanceof Error ? err.stack ?? err.message : String(err)}`;
+  document.body.appendChild(box);
+  throw err;
+});
 
 // ---- The table: Warung Kopi arena (M1-E4-S01), shown on the title scene ------------------
 // ?orient=portrait|landscape forces a camera preset (screenshots); otherwise the window decides.
 const orientParam = params.get('orient');
 const orient = orientParam === 'portrait' || orientParam === 'landscape' ? orientParam : undefined;
-const warung = createWarungScene();
+const warung = createWarungScene(assets);
 
-// ---- Cards (M1-E4-S02): one InstancedMesh from the procedural atlas. Debug views for evidence:
+// ---- Cards (M1-E4-S02, S09): one InstancedMesh from the pack's card mesh + atlas. Debug views for evidence:
 // ?cards=gallery (every face top-down) | ?cards=table (piles + hand fan); ?cvd=protan|deutan
 // views the page through a Machado-2009 colour-vision simulation (art-bible §3 CVD check).
 const cardsParam = params.get('cards');
 const cardsMode = cardsParam === 'gallery' || cardsParam === 'table' ? cardsParam : undefined;
-const cards = cardsMode ? createCardLayer(160, renderer.capabilities.getMaxAnisotropy()) : undefined;
+const cards = cardsMode ? createCardLayer(160, renderer.capabilities.getMaxAnisotropy(), assets) : undefined;
 if (cards && cardsMode) {
   layoutDemo(cards, cardsMode, seatAnchors(6), WARUNG_TUNING.table.height);
   warung.scene.add(cards.mesh);
   // Gallery: cards only (lights kept), so the awning and props never cover a face.
   if (cardsMode === 'gallery') warung.scene.traverse(o => { if (o instanceof THREE.Mesh && o !== cards.mesh) o.visible = false; });
+  else warung.setSeats(6);
 }
 // ---- Offline match on the table (M1-E4-S03, debug until the S04 HUD): ?play=offline (Space plays your
 // first legal move) | ?play=bots (your seat auto-plays too). Worker sends snapshot + events; the animator
 // tweens the events and shows each snapshot only after its tweens: the table never leads the host.
 const playParam = params.get('play');
 const playMode = playParam === 'offline' || playParam === 'bots' ? playParam : undefined;
-const table = playMode ? createCardLayer(200, renderer.capabilities.getMaxAnisotropy()) : undefined;
+const table = playMode ? createCardLayer(200, renderer.capabilities.getMaxAnisotropy(), assets) : undefined;
+// ?players=2..10 for the match (default 4); bot personalities cycle santai/lihai/kejam.
+const playersParam = Number(params.get('players') ?? 4);
+const players = Number.isInteger(playersParam) && playersParam >= 2 && playersParam <= 10 ? playersParam : 4;
+const avatars = playMode ? createAvatarLayer(assets) : undefined;
 const anim = createAnimator();
 const AUTO_DELAY = 0.4; // ponytail: debug auto-play pace for ?play=bots; the real turn pacing is S04's
+// Avatar reactions wait for the animator like the table does: an event reacts when its update is on screen.
+const pending: { e: AvatarEvent; me: number }[] = [];
 let match: OfflineClient | undefined, busy = false, latest: OfflineView | undefined, autoWait = 0, playLogged = false;
 const take = (m: FromWorker): void => {
   busy = false;
-  if (m.type === 'update') { anim.push(m); latest = m.view; } else console.error(`offline host: ${m.message}`);
+  if (m.type === 'update') { anim.push(m); latest = m.view; pending.push(...m.events.map(e => ({ e, me: m.view.me }))); } else console.error(`offline host: ${m.message}`);
 };
 function humanAct(): void { // only once the latest snapshot is on screen and it is our turn
   if (!match || busy || !anim.idle || latest?.phase !== 'playing' || latest.current !== latest.me) return;
@@ -65,14 +86,19 @@ function humanAct(): void { // only once the latest snapshot is on screen and it
 }
 if (table) {
   warung.scene.add(table.mesh);
+  warung.setSeats(players);
+  avatars!.setSeats(players);
+  warung.scene.add(avatars!.group);
   match = createOfflineClient();
   busy = true;
-  void match.start({ ...noMercy, players: 4 }, ['human', 'santai', 'lihai', 'kejam'], 1).then(take);
+  const bots = ['santai', 'lihai', 'kejam'] as const;
+  void match.start({ ...noMercy, players }, ['human', ...Array.from({ length: players - 1 }, (_, i) => bots[i % 3]!)], 1).then(take);
 }
 const pm = new THREE.Matrix4(), pq = new THREE.Quaternion(), pr = new THREE.Quaternion(), pe = new THREE.Euler(), pp = new THREE.Vector3(), ps = new THREE.Vector3();
 function drawTable(): void {
   if (!table) return;
   const f = anim.frame();
+  if (anim.idle) for (const p of pending.splice(0)) avatars?.onEvent(p.e, p.me);
   f.poses.forEach((c, i) => table.set(i, c.face, pm.compose(pp.set(c.x, c.y, c.z), pq.setFromEuler(pe.set(c.pitch, c.yaw, 0, 'YXZ')).multiply(pr.setFromEuler(pe.set(0, c.spin, c.roll, 'YXZ'))), ps.setScalar(c.scale))));
   table.mesh.count = f.poses.length;
   const v = f.view;
@@ -164,10 +190,19 @@ function reset(): void {
   state = newState();
 }
 let budgetLogged = false;
+/** Last frame's renderer.info (M1-E4-S09 budget evidence), read by checks as window.renderInfo. */
+const renderInfo = { calls: 0, triangles: 0 }, renderInfoMax = { calls: 0, triangles: 0 };
+Object.assign(window, { renderInfo, renderInfoMax }); // + the peak since boot
+let lastDraw = clock.now();
 function render(): void { // the field's x and y are three.js's x and z
   if (scene === 'title') { // the Warung Kopi table is the title backdrop (M1-E4-S01)
     drawTable();
+    const now = clock.now();
+    avatars?.update(Math.min(now - lastDraw, 0.25)); // throttled to 30 Hz inside
+    lastDraw = now;
     renderer.render(warung.scene, warung.camera);
+    renderInfo.calls = renderer.info.render.calls; renderInfo.triangles = renderer.info.render.triangles;
+    renderInfoMax.calls = Math.max(renderInfoMax.calls, renderInfo.calls); renderInfoMax.triangles = Math.max(renderInfoMax.triangles, renderInfo.triangles);
     if (table && !playLogged && anim.frame().view) {
       playLogged = true;
       console.log(`play render: ${renderer.info.render.calls} calls, ${renderer.info.render.triangles} tris, ${table.mesh.count} cards`);

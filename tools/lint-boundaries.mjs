@@ -54,9 +54,10 @@ for (const pkg of readdirSync(src).filter(n => statSync(join(src, n)).isDirector
         const target = resolve(dirname(file), spec);
         const inside = relative(pkgDir, target);
         const escapes = inside.startsWith('..') || isAbsolute(inside);
-        // client may reach the repo-root data/ folder (game config); nothing else leaves the package.
-        const dataOk = pkg === 'client' && relative(join(root, 'data'), target).split(sep)[0] !== '..'
-          && !isAbsolute(relative(join(root, 'data'), target));
+        // client may reach the repo-root data/ (game config) and assets/ (the asset pack, imported so
+        // Vite hashes or inlines it); nothing else leaves the package.
+        const under = (dir) => { const r = relative(join(root, dir), target); return r.split(sep)[0] !== '..' && !isAbsolute(r); };
+        const dataOk = pkg === 'client' && (under('data') || under('assets'));
         if (escapes && !dataOk) report(m.index, `relative import leaves package: ${spec}`);
       } else if (pure.has(pkg)) {
         const bare = spec.replace(/^node:/, '').split('/')[0];

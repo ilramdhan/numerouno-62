@@ -5,7 +5,7 @@
 // sent. Pure math, no three.js: main.ts turns poses into instance matrices.
 import type { Card, CardId } from '@numerouno/rules';
 import type { OfflineEvent, OfflineView } from '../offline/host';
-import type { CardFace } from './cards';
+import type { CardFace } from './cardKeys';
 import { seatAnchors, WARUNG_TUNING } from './layout';
 
 /**
