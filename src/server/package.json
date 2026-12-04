@@ -4,11 +4,19 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "build": "tsc -p ."
+    "build": "tsc -p .",
+    "dev": "tsx watch main.ts",
+    "start": "tsx main.ts"
   },
   "dependencies": {
-    "@numerouno/rules": "workspace:*",
     "@numerouno/bots": "workspace:*",
-    "@numerouno/protocol": "workspace:*"
+    "@numerouno/protocol": "workspace:*",
+    "@numerouno/rules": "workspace:*",
+    "ws": "8.23.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.5",
+    "@types/ws": "8.18.2",
+    "tsx": "4.23.15"
   }
 }
