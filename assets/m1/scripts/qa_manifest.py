@@ -6,7 +6,8 @@ Shipped = every file in the pack except: .venv, __pycache__, cards/.cache, scrip
 ledgers, and the source / intermediate trees env/src, avatars/src, brand/fonts/src.
 
 Entry: {id, path, format, bytes, triangles?, gpuBytes?, budget, pass, note?, ...}.
-`budget` is null (no limit stated) or an object of named limits, e.g. {"triangles": 120}, {"bytes": 30720},
+`budget` is null (no limit stated) or an object of named limits, e.g. {"triangles": 120}, {"trianglesPerMesh": 150}
+(such an entry also lists `meshTriangles` {mesh name: triangles}), {"bytes": 30720},
 {"gpuBytes": 25165824}, or {"group": "fonts", "bytes": 184320} (limit applies to the sum over the group).
 
 GPU assumptions (also repeated per entry in `note`):
@@ -74,11 +75,15 @@ def budget_for(r: str, ext: str):
         return {"bytes": 60 * KB}
     tri = {"cards/card_mesh_std.glb": 120, "cards/card_mesh_stack.glb": 60, "cards/coin.glb": 200,
            "env/table_base.glb": 3000, "env/warung_kopi.glb": 25000, "env/stool.glb": 300,
-           "avatars/base_body.glb": 2500, "avatars/hair_peci.glb": 500, "avatars/hair_slick.glb": 500,
-           "avatars/hair_hijab.glb": 500, "avatars/hair_bucket.glb": 500, "avatars/top_tee.glb": 400,
-           "avatars/top_batik.glb": 400, "avatars/top_jacket.glb": 400}
+           "avatars/base_body.glb": 2500}
     if r in tri:
         return {"triangles": tri[r]}
+    # avatar wardrobe (design/assets/avatars.md section 6): every hair / top / accessory glb, by file name prefix
+    for prefix, lim in (("avatars/hair_", 500), ("avatars/top_", 400), ("avatars/acc_", 200)):
+        if r.startswith(prefix) and ext == "glb":
+            return {"triangles": lim}
+    if r == "avatars/flair.glb":
+        return {"trianglesPerMesh": 150}       # four props in one file: the limit is per prop
     if r == "avatars/anims.glb":
         return {"bytes": 1500 * KB}
     if r == "cards/card_atlas_4k.ktx2":
@@ -130,6 +135,8 @@ def build(use_inspect=True):
                     if it != st["triangles"]:
                         notes.append(f"MISMATCH: parsed {st['triangles']} vs gltf-transform inspect {it}")
         b = budget_for(r, ext)
+        if b and "trianglesPerMesh" in b:
+            e["meshTriangles"] = {m["name"]: m["triangles"] for m in st["per_mesh"]}
         e["budget"] = b
         e["pass"] = True
         if notes:
@@ -158,6 +165,8 @@ def build(use_inspect=True):
             for k, lim in b.items():
                 if k in ("bytes", "triangles", "gpuBytes"):
                     ok = ok and e.get(k, 0) <= lim
+                elif k == "trianglesPerMesh":
+                    ok = ok and max(e.get("meshTriangles", {"": e.get("triangles", 0)}).values()) <= lim
         if "trianglesInspect" in e and "triangles" in (b or {}):
             ok = ok and e["trianglesInspect"] <= b["triangles"]
         e["pass"] = bool(ok)

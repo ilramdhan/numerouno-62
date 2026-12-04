@@ -1,0 +1,213 @@
+{
+ "note": "M1 reference values for scripts/qa_avatars.py, extracted once from git commit a2aab14 (assets/m1/avatars/{palette,bot_presets,faces_atlas}.json, faces_atlas.png). Do not regenerate from the current files: the point is that M4 must not move them.",
+ "paletteUOffsets": {
+  "skin/0#langsat": 0.0,
+  "skin/1#kuning": 0.125,
+  "skin/2#sawo_muda": 0.25,
+  "skin/3#sawo": 0.375,
+  "skin/4#sawo_matang": 0.5,
+  "skin/5#kopi": 0.625,
+  "hair/underHair/0#hitam": 0.0,
+  "hair/underHair/1#kopi_tua": 0.125,
+  "hair/underHair/2#cokelat": 0.25,
+  "hair/underHair/3#abu": 0.375,
+  "hair/underHair/4#tembaga": 0.5,
+  "hair/underHair/5#hitam_biru": 0.625,
+  "hair/slick/0#hitam": 0.0,
+  "hair/slick/1#kopi_tua": 0.125,
+  "hair/slick/2#cokelat": 0.25,
+  "hair/slick/3#abu": 0.375,
+  "hair/slick/4#tembaga": 0.5,
+  "hair/slick/5#hitam_biru": 0.625,
+  "hair/peci/0#peci_0": 0.0,
+  "hair/peci/1#peci_1": 0.125,
+  "hair/peci/2#peci_2": 0.25,
+  "hair/peci/3#peci_3": 0.375,
+  "hair/peci/4#peci_4": 0.5,
+  "hair/peci/5#peci_5": 0.625,
+  "hair/hijab/0#hijab_0": 0.0,
+  "hair/hijab/1#hijab_1": 0.125,
+  "hair/hijab/2#hijab_2": 0.25,
+  "hair/hijab/3#hijab_3": 0.375,
+  "hair/hijab/4#hijab_4": 0.5,
+  "hair/hijab/5#hijab_5": 0.625,
+  "hair/bucket/0#bucket_0": 0.0,
+  "hair/bucket/1#bucket_1": 0.125,
+  "hair/bucket/2#bucket_2": 0.25,
+  "hair/bucket/3#bucket_3": 0.375,
+  "hair/bucket/4#bucket_4": 0.5,
+  "hair/bucket/5#bucket_5": 0.625,
+  "tops/tee/0#bara": 0.0,
+  "tops/tee/1#laut": 0.25,
+  "tops/tee/2#daun": 0.5,
+  "tops/tee/3#kunyit": 0.75,
+  "tops/batik/0#sogan": 0.0,
+  "tops/batik/1#nila": 0.25,
+  "tops/batik/2#pesisir": 0.5,
+  "tops/batik/3#merah_bata": 0.75,
+  "tops/jacket/0#denim": 0.0,
+  "tops/jacket/1#zaitun": 0.25,
+  "tops/jacket/2#arang": 0.5,
+  "tops/jacket/3#karang": 0.75
+ },
+ "botNames": [
+  "Mas Bejo",
+  "Mbak Sari",
+  "Bang Ucok",
+  "Kak Dewi",
+  "Pak Jaya",
+  "Dek Tole",
+  "Teh Rina",
+  "Cak Budi",
+  "Bu Tini",
+  "Bli Wayan"
+ ],
+ "botKeys": [
+  "colourway",
+  "colourwayIndex",
+  "hair",
+  "hairMesh",
+  "hairUOffset",
+  "hairVariant",
+  "name",
+  "skin",
+  "skinIndex",
+  "skinUOffset",
+  "top",
+  "topMesh",
+  "topUOffset",
+  "underHairUOffset",
+  "underHairVariant"
+ ],
+ "faces": [
+  {
+   "id": "neutral",
+   "index": 0,
+   "col": 0,
+   "row": 0
+  },
+  {
+   "id": "blink",
+   "index": 1,
+   "col": 1,
+   "row": 0
+  },
+  {
+   "id": "grin",
+   "index": 2,
+   "col": 2,
+   "row": 0
+  },
+  {
+   "id": "smug",
+   "index": 3,
+   "col": 3,
+   "row": 0
+  },
+  {
+   "id": "shock",
+   "index": 4,
+   "col": 0,
+   "row": 1
+  },
+  {
+   "id": "dizzy",
+   "index": 5,
+   "col": 1,
+   "row": 1
+  },
+  {
+   "id": "cry",
+   "index": 6,
+   "col": 2,
+   "row": 1
+  },
+  {
+   "id": "laugh",
+   "index": 7,
+   "col": 3,
+   "row": 1
+  },
+  {
+   "id": "angry",
+   "index": 8,
+   "col": 0,
+   "row": 2
+  },
+  {
+   "id": "shout",
+   "index": 9,
+   "col": 1,
+   "row": 2
+  },
+  {
+   "id": "sweat",
+   "index": 10,
+   "col": 2,
+   "row": 2
+  },
+  {
+   "id": "sleep",
+   "index": 11,
+   "col": 3,
+   "row": 2
+  },
+  {
+   "id": "sulk",
+   "index": 12,
+   "col": 0,
+   "row": 3
+  },
+  {
+   "id": "determined",
+   "index": 13,
+   "col": 1,
+   "row": 3
+  },
+  {
+   "id": "wink",
+   "index": 14,
+   "col": 2,
+   "row": 3
+  },
+  {
+   "id": "love",
+   "index": 15,
+   "col": 3,
+   "row": 3
+  }
+ ],
+ "facesAtlasPngSha256": "0faea63526ef7a75928ed47a88889b4423cf52ceb371de739181b633b28cd216",
+ "clips": [
+  "idle",
+  "play_card",
+  "draw_card",
+  "recoil",
+  "collapse",
+  "shout",
+  "win",
+  "clap"
+ ],
+ "files": [
+  "base_body.glb",
+  "hair_peci.glb",
+  "hair_slick.glb",
+  "hair_hijab.glb",
+  "hair_bucket.glb",
+  "top_tee.glb",
+  "top_batik.glb",
+  "top_jacket.glb",
+  "anims.glb",
+  "palette_strip.png",
+  "palette.json",
+  "faces_atlas.png",
+  "faces_atlas.ktx2",
+  "faces_atlas.json",
+  "bot_presets.json"
+ ],
+ "materials": [
+  "avatar_palette",
+  "avatar_hair",
+  "avatar_face"
+ ]
+}

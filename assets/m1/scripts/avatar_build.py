@@ -1,4 +1,5 @@
-"""Parametric avatar generator (BRIEF 5): base body, 4 hair pieces, 3 tops, one shared 18-bone rig.
+"""Parametric avatar generator (BRIEF 5 + M4-E1-S04): base body, 8 hair pieces, 6 tops, 4 accessories on one shared
+18-bone rig, and the 4 unskinned table-flair props (one file, one material).
     blender -b -P scripts/avatar_build.py        -> avatars/src/*.glb (uncompressed; avatar_finish.py ships them)
 Also imported by avatar_anim.py and avatar_preview.py (build_rig, build_asset, materials).
 
@@ -325,6 +326,53 @@ def hair_cap(mb, grow, front=42, side=-8, back=-48, n=16, r=5, slot="hair", notc
     return rings
 
 
+def smooth(f):
+    f = min(1.0, max(0.0, f)); return f * f * (3 - 2 * f)
+
+
+def ring_az(k, n):
+    """Azimuth of ring vertex k (k = 0 at the avatar's left, n/4 at the back, 3n/4 at the front); matches zring."""
+    return math.atan2(math.cos(2 * pi * k / n), -math.sin(2 * pi * k / n))
+
+
+def cap_shell(mb, grow, line, n=16, r=5, slot="hair", pw=0.85, top_el=None, skirt_slot=None, skirt_g=-0.004):
+    """Polar shell like hair_cap, but line(az) -> rim elevation (radians), grow(az, el, j, k) -> offset from the skull
+    (j = 0 is the pole) and slot may be f(j, k) (j = -1 for the top fan). Returns the rings."""
+    mb.part(HC)
+    sl = (lambda j, k: slot(j, k)) if callable(slot) else (lambda j, k: slot)
+    rings = []
+    for j in range(1, r + 1):
+        ring = []
+        for k in range(n):
+            az = ring_az(k, n); hl = line(az)
+            if top_el is None:
+                el = pi / 2 - (pi / 2 - hl) * (j / r) ** pw
+            else:
+                te = max(rad(top_el), hl + rad(4)); el = te - (te - hl) * ((j - 1) / (r - 1))
+            ring.append(mb.vert(head_pt(head_dir(az, el), grow(az, el, j, k)), {"head": 1}, 0.85 - 0.6 * j / r))
+        rings.append(ring)
+    if top_el is None:
+        top = mb.vert(head_pt((0, 0, 1), grow(0, pi / 2, 0, 0)), {"head": 1}, 0.85)
+        for k in range(n):
+            mb.face([top, rings[0][k], rings[0][(k + 1) % n]], sl(-1, k))
+    mb.bands(rings, sl)
+    sk = []
+    for k in range(n):
+        p = mb.v[rings[-1][k]]
+        sk.append(mb.vert(head_pt(p - HC, skirt_g) + V((0, 0, -0.004)), {"head": 1}, 0.2))
+    mb.bands([rings[-1], sk], skirt_slot or (lambda j, k: sl(r - 1, k)))
+    return rings
+
+
+def box(mb, c, size, slot, w, rot=None, t0=0.3, t1=0.8):
+    """Axis-aligned (optionally rotated) box; size = full extents."""
+    mb.part(c)
+    R = rot or Matrix.Identity(3); hx, hy, hz = size[0] / 2, size[1] / 2, size[2] / 2
+    v = [mb.vert(V(c) + R @ V((sx * hx, sy * hy, sz * hz)), w, t1 if sz > 0 else t0) for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)]
+    for q in ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)):
+        mb.face([v[i] for i in q], slot)
+
+
 def build_hair(kind):
     mb = MB(); H = {"head": 1}
     if kind == "slick":
@@ -400,7 +448,86 @@ def build_hair(kind):
         under = mb.zring(zb - 0.015, 0.225, 0.222, 16, H, 0.2, e=2.1, cy=0.012, tilt=tilt)      # brim underside, closes to the head
         mb.part(HC + V((0, 0, 0.3)))
         mb.bands([brim, under], "bucket")
-    if kind in ("peci", "bucket"):          # hair under headwear is its own primitive / material, so it takes its own variant
+    elif kind == "helm_ojek":
+        # original open-face helmet: chunky dome, trim-coloured liner edge, a centre stripe, visor flipped up, chin strap. No marks.
+        hair_cap(mb, lambda az, el: 0.012, front=22, side=-10, back=-46, r=2, top_el=40)        # fringe under the brow edge
+        def line(az):
+            a = math.degrees(abs((az + pi) % (2 * pi) - pi))
+            if a < 34:
+                return rad(33)
+            if a < 78:
+                return rad(33 - 73 * smooth((a - 34) / 44))
+            return rad(-40 - 6 * (a - 78) / 102)
+        n = 16
+        stripe = (11, 12, 3, 4)
+        cap_shell(mb, lambda az, el, j, k: 0.062 if j < 5 else 0.056, line, n=n, r=5, pw=0.95,
+                  slot=lambda j, k: "helm_trim" if k in stripe else "helm", skirt_slot="helm_trim", skirt_g=0.004)
+        mb.part(HC + V((0, 0, 0.1)))                    # visor, flipped up
+        lo, hi = [], []
+        for i in range(7):
+            az = rad(-66 + 22 * i); c = math.cos(az)
+            lo.append(mb.vert(head_pt(head_dir(az, rad(40)), 0.066), H, 0.35))
+            hi.append(mb.vert(head_pt(head_dir(az * 0.86, rad(61)), 0.07) + V((0, -0.085 * c, 0.03 * c)), H, 0.8))
+        mb.bands([lo, hi], "ink", closed=False)
+        mb.part(HC)                                     # chin strap
+        s0, s1 = [], []
+        for i in range(9):
+            az = rad(-84 + 21 * i); c = math.cos(az)
+            el = rad(-44 - 24 * c)
+            s0.append(mb.vert(head_pt(head_dir(az, el), 0.012), H, 0.6)); s1.append(mb.vert(head_pt(head_dir(az, el - rad(9)), 0.012), H, 0.4))
+        mb.bands([s0, s1], "ink", closed=False)
+    elif kind == "curly":
+        # kriting: a big faceted puff (checker bumps) plus a row of curl balls along the fringe
+        def line(az):
+            return hairline(az, 37, -5, -42)
+        def grow(az, el, j, k):
+            return 0.052 + 0.032 * ((j + k) % 2) + 0.02 * max(0.0, math.sin(el))
+        cap_shell(mb, grow, line, n=16, r=6, slot="hair", pw=0.9)
+        for i, a in enumerate((-58, -29, 0, 29, 58)):
+            az = rad(a); c = head_pt(head_dir(az, line(az) + rad(3)), 0.05)
+            d = (c - HC).normalized(); ax = d.cross(V((0, 0, 1))).normalized(); ay = d.cross(ax)
+            mb.part(c)
+            mb.ellipsoid(c, ax, ay, d, (0.075, 0.07, 0.058), H, "hair", n=5, m=3, t0=0.4, t1=0.9)
+    elif kind == "ponytail":
+        def line(az):       # fringe swept toward the avatar's right, long locks over the ears
+            return hairline(az, 30, -20, -50) + rad(7) * math.sin(az) * max(0.0, math.cos(az))
+        cap_shell(mb, lambda az, el, j, k: 0.024 + 0.014 * max(0.0, math.sin(el)), line, n=16, r=5, slot="hair")
+        mb.part(HC + V((0, -0.1, 0.15)))                # bangs: a soft wedge over the forehead
+        c = HC + V((-0.02, -0.15, 0.155)); az_ = V((0, -0.72, 0.69)).normalized(); ax = V((1, 0, 0.08)).normalized(); ay = az_.cross(ax).normalized()
+        mb.ellipsoid(c, ax, ay, az_, (0.2, 0.1, 0.085), H, "hair", n=8, m=4, e=2.3, t0=0.4, t1=0.9)
+        # high ponytail: rises up-and-back from the crown with a modest lean to the avatar's left, then droops. It shows above
+        # and beside the upper head from the front, and stays within 0.36 m of the centre line (8-player seat spacing).
+        tdir = head_dir(rad(150), rad(52)); base = head_pt(tdir, 0.02)
+        tx = tdir.cross(V((0, 0, 1))).normalized(); ty = tdir.cross(tx)
+        mb.part(base)                                   # scrunchie
+        mb.ellipsoid(base + tdir * 0.02, tx, ty, tdir, (0.08, 0.08, 0.04), H, "hair_tie", n=6, m=3, t0=0.4, t1=0.8)
+        pts = [base + tdir * 0.03, HC + V((0.115, 0.17, 0.36)), HC + V((0.2, 0.25, 0.345)), HC + V((0.25, 0.28, 0.2)),
+               HC + V((0.265, 0.27, 0.05)), HC + V((0.26, 0.25, -0.07))]
+        mb.part(HC + V((0.2, 0.25, 0.2)))
+        mb.tube(pts, [(0.05, 0.05), (0.085, 0.085), (0.09, 0.09), (0.08, 0.08), (0.06, 0.06), (0.02, 0.02)], [H] * 6, 6, "hair",
+                side=V((0, 1, 0)), ts=[0.8, 0.85, 0.8, 0.6, 0.45, 0.3], cap0=False)
+    elif kind == "cap":
+        # plain six-panel style cap, brim forward and tipped up a little so the face stays readable
+        hair_cap(mb, lambda az, el: 0.012, front=20, side=-12, back=-48, r=3, top_el=30)
+        def line(az):
+            return hairline(az, 27, 13, 5)
+        g = 0.036
+        rings = cap_shell(mb, lambda az, el, j, k: g + 0.012 * max(0.0, math.sin(el)) * max(0.0, math.cos(az)), line, n=16, r=4, slot="cap", pw=0.9)
+        top = head_pt((0, 0, 1), g)
+        mb.part(top - V((0, 0, 0.05)))                  # button
+        bt = mb.vert(top + V((0, 0, 0.022)), H, 0.9)
+        mb.fan([mb.vert(top + V((0.03 * math.cos(2 * pi * i / 5), 0.03 * math.sin(2 * pi * i / 5), 0.004)), H, 0.6) for i in range(5)], bt, "cap_brim")
+        mb.part(HC + V((0, -0.3, -0.1)))                # brim
+        f0 = head_pt(head_dir(0, line(0)), g)
+        inner, outer, lip = [], [], []
+        for i in range(9):
+            t = -1 + i / 4; az = rad(64 * t)
+            pi_ = head_pt(head_dir(az, line(az)), g - 0.006)
+            k = math.sqrt(max(0.0, 1 - t * t))
+            po = V((0.215 * t, min(pi_.y - 0.005, f0.y - 0.02 - 0.2 * k), f0.z + 0.004 + 0.03 * k))
+            inner.append(mb.vert(pi_, H, 0.5)); outer.append(mb.vert(po, H, 0.8)); lip.append(mb.vert(po - V((0, 0, 0.02)), H, 0.3))
+        mb.bands([inner, outer, lip], "cap_brim", closed=False)
+    if kind in UNDER_HAIR:                  # hair under headwear is its own primitive / material, so it takes its own variant
         mb.f = [(idx, slot, uv, 1 if slot == "hair" else 0) for idx, slot, uv, mat in mb.f]
     return mb
 
@@ -469,6 +596,189 @@ def build_top(kind):
         mb.bands([rings[-1], nk], lambda j, k: "jacket_inner" if k in (fr - 1, fr) else None)
         ds = [-0.02, 0.0, 0.12, 0.15, 0.18, 0.262, 0.3]
         sleeve(mb, ds, lambda j, k: "jacket_trim" if j == len(ds) - 2 else "jacket_main", 0.018)
+    elif kind == "jersey":
+        # original football-style shirt: vertical stripes, contrast raglan sleeves, V collar. No crest, number or sponsor.
+        zs = [0.49, 0.56, 0.66, 0.74, 0.83, 0.89, 0.915]
+        fr = n * 3 // 4
+        rings = [torso_ring(mb, z, g=0.017 + (0.009 if i == 0 else 0), t=0.2 + 0.6 * i / 6) for i, z in enumerate(zs)]
+        rings.append(mb.zring(0.94, 0.084, 0.079, n, {"neck": 1}, 0.8, cy=-0.004))
+        stripes = (fr - 2, fr + 1, fr - 4, (fr + 3) % n)
+        def jslot(j, k):
+            if j == len(rings) - 2:
+                return "jersey_trim"
+            return "jersey_stripe" if k in stripes else "jersey_main"
+        mb.bands(rings, jslot)
+        mb.part((0, 0.2, 0.85))                         # V of the collar
+        rx, ry, w = torso_at(0.89); y = -0.008 - ry - 0.017 - 0.012
+        mb.face([mb.vert((-0.062, y + 0.014, 0.9), w, 0.6), mb.vert((0.062, y + 0.014, 0.9), w, 0.6), mb.vert((0, y - 0.016, 0.815), w, 0.4)], "jersey_trim")
+        ds = [-0.02, 0.0, 0.06, 0.1, 0.122]
+        sleeve(mb, ds, lambda j, k: "jersey_trim" if j == len(ds) - 2 else "jersey_stripe", 0.015)
+    elif kind == "koko":
+        # plain baju koko: loose hem, stand collar, embroidered-look placket and cuffs as flat trim colour (no motif)
+        zs = [0.482, 0.56, 0.66, 0.74, 0.83, 0.89, 0.915]
+        rings = [torso_ring(mb, z, g=0.017 + (0.013 if i == 0 else 0), t=0.2 + 0.6 * i / 6) for i, z in enumerate(zs)]
+        c0 = mb.zring(0.922, 0.084, 0.08, n, {"neck": 1}, 0.6, cy=-0.004)
+        c1 = mb.zring(0.962, 0.09, 0.085, n, {"neck": 1}, 0.85, cy=-0.004)
+        mb.bands(rings + [c0], "koko_main"); mb.bands([c0, c1], "koko_trim")
+        mb.part((0, 0.1, 0.7))
+        pl = []
+        for z in (0.5, 0.66, 0.83, 0.905):
+            rx, ry, w = torso_at(z); y = -0.008 - ry - 0.024
+            pl.append([mb.vert((-0.032, y, z), w, 0.2 + 0.6 * (z - 0.5) / 0.4), mb.vert((0.032, y, z), w, 0.2 + 0.6 * (z - 0.5) / 0.4)])
+        mb.bands(pl, "koko_trim", closed=False)
+        ds = [-0.02, 0.0, 0.12, 0.18, 0.232, 0.25]
+        sleeve(mb, ds, lambda j, k: "koko_trim" if j == len(ds) - 2 else "koko_main", 0.017)
+    elif kind == "hoodie":
+        zs = [0.505, 0.555, 0.66, 0.76, 0.85, 0.895, 0.915]
+        rings = [torso_ring(mb, z, g=0.026 + (0.006 if i < 2 else 0), t=0.2 + 0.6 * i / 6) for i, z in enumerate(zs)]
+        mb.bands(rings, "hoodie_main")
+        def hring(z, rx, ryf, ryb, lift, w, t):         # ring that is deeper at the back (the hood lying on the shoulders)
+            out = []
+            for k in range(n):
+                a = 2 * pi * k / n; sy = math.sin(a)
+                out.append(mb.vert((rx * math.cos(a), (ryb if sy > 0 else ryf) * sy - 0.004, z + lift * max(0.0, sy)), w, t))
+            return out
+        h1 = hring(0.955, 0.142, 0.11, 0.2, 0.012, {"spine2": .6, "neck": .4}, 0.75)
+        h2 = hring(0.968, 0.086, 0.08, 0.1, 0.0, {"neck": 1}, 0.45)
+        mb.bands([rings[-1], h1], "hoodie_main"); mb.bands([h1, h2], "hoodie_trim")
+        mb.part((0, 0.1, 0.7))                          # kangaroo pocket + two drawstrings
+        def patch(x0, x1, z0, z1, proud, slot):
+            vs = []
+            for z in (z0, z1):
+                rx, ry, w = torso_at(z); y = -0.008 - ry - 0.026 - proud
+                vs.append([mb.vert((x0, y, z), w, 0.3 if z == z0 else 0.7), mb.vert((x1, y, z), w, 0.3 if z == z0 else 0.7)])
+            mb.bands(vs, slot, closed=False)
+        patch(-0.085, 0.085, 0.555, 0.665, 0.012, "hoodie_trim")
+        patch(-0.05, -0.03, 0.79, 0.9, 0.008, "hoodie_trim"); patch(0.03, 0.05, 0.79, 0.9, 0.008, "hoodie_trim")
+        ds = [-0.02, 0.0, 0.12, 0.18, 0.262, 0.3]
+        sleeve(mb, ds, "hoodie_main", 0.021)
+    return mb
+
+
+# ------------------------------------------------------------------ accessories (skinned like hair / tops)
+def build_acc(kind):
+    mb = MB(); H = {"head": 1}
+    if kind == "glasses":
+        # big round chibi frames (no lenses: the face decal must stay visible), temples back to the ears
+        def fp(x, z, g):
+            x_, y = head_front_y(x, z, g)
+            return HC + V((x_, y, z))
+        mb.part(HC)
+        for sgn in (1, -1):
+            of, inf, ob = [], [], []
+            for k in range(8):
+                a = 2 * pi * (k + 0.5) / 8; c, s_ = sgnpow(math.cos(a), 2 / 2.6), sgnpow(math.sin(a), 2 / 2.6)
+                cx, cz = sgn * 0.086, 0.02
+                of.append(mb.vert(fp(cx + 0.082 * c, cz + 0.096 * s_, 0.036), H, 0.5 + 0.4 * s_))
+                inf.append(mb.vert(fp(cx + 0.06 * c, cz + 0.074 * s_, 0.036), H, 0.5 + 0.4 * s_))
+                ob.append(mb.vert(fp(cx + 0.082 * c, cz + 0.096 * s_, 0.008), H, 0.3))
+            mb.bands([inf, of, ob], "glasses")
+            a0, a1 = [], []
+            for i in range(4):
+                az = sgn * rad(37 + 20 * i)            # close to the skull after the first point: a hijab covers them
+                a0.append(mb.vert(head_pt(head_dir(az, rad(11)), 0.03 if i == 0 else 0.006), H, 0.7))
+                a1.append(mb.vert(head_pt(head_dir(az, rad(5)), 0.03 if i == 0 else 0.006), H, 0.4))
+            mb.bands([a0, a1], "glasses", closed=False)
+    elif kind == "headphones":
+        mb.part(HC)                                     # band: a box-section arch from ear to ear
+        rings = []
+        for i in range(9):
+            th = rad(-80 + 20 * i); d = V((math.sin(th), 0, math.cos(th)))
+            pin, pout = head_pt(d, 0.07), head_pt(d, 0.098)
+            rings.append([mb.vert(pin + V((0, -0.022, 0)), H, 0.4), mb.vert(pout + V((0, -0.022, 0)), H, 0.8),
+                          mb.vert(pout + V((0, 0.042, 0)), H, 0.8), mb.vert(pin + V((0, 0.042, 0)), H, 0.4)])
+        mb.bands(rings, "phones_band")
+        for sgn in (1, -1):                             # cups over the ears
+            c = V((sgn * (HA + 0.04), 0.01, HC.z - 0.035)); ax = V((sgn, 0, 0))
+            mb.part(c)
+            r0 = mb.ring(c - ax * 0.036, V((0, 1, 0)), V((0, 0, 1)), 0.082, 0.092, 8, H, 0.4)
+            r1 = mb.ring(c + ax * 0.004, V((0, 1, 0)), V((0, 0, 1)), 0.09, 0.1, 8, H, 0.6)
+            r2 = mb.ring(c + ax * 0.045, V((0, 1, 0)), V((0, 0, 1)), 0.074, 0.084, 8, H, 0.8)
+            mb.bands([r0, r1], "phones_cup"); mb.bands([r1, r2], "phones_band")
+            mb.fan(r2, mb.vert(c + ax * 0.056, H, 0.9), "phones_band")
+    elif kind == "towel_shoulder":
+        # small hand towel over the avatar's left shoulder: plain cloth, a colour stripe near each end, no text
+        x0, x1, th = 0.076, 0.196, 0.022
+        path = [(-0.177, 0.69), (-0.177, 0.71), (-0.176, 0.735), (-0.168, 0.8), (-0.146, 0.885), (-0.085, 0.948), (0.0, 0.966),
+                (0.09, 0.945), (0.148, 0.88), (0.166, 0.8), (0.17, 0.75), (0.17, 0.725), (0.168, 0.705)]
+        mb.part((0.13, 0, 0.8))
+        rings = []
+        for i, (y, z) in enumerate(path):
+            a, b = path[max(i - 1, 0)], path[min(i + 1, len(path) - 1)]
+            tv = V((0, b[0] - a[0], b[1] - a[1])).normalized(); nrm = V((0, -tv.z, tv.y))       # outward: away from the torso
+            w = torso_at(min(0.9, max(0.5, z)))[2]; t = 0.25 + 0.6 * (z - 0.65) / 0.32
+            rings.append([mb.vert((x0, y, z), w, t), mb.vert(V((x0, y, z)) + nrm * th, w, t),
+                          mb.vert(V((x1, y, z)) + nrm * th, w, t), mb.vert((x1, y, z), w, t)])
+        N = len(rings)
+        mb.bands(rings, lambda j, k: "towel_stripe" if j in (1, N - 3) else "towel")
+        mb.face(rings[0], "towel"); mb.face(rings[-1], "towel")
+    elif kind == "lollipop":
+        # mouth prop that is plainly a sweet: paper stick + a big round candy at the avatar's left mouth corner
+        x, y = head_front_y(0.04, -0.1, 0.0); p0 = HC + V((x, y + 0.01, -0.1))
+        d = V((0.62, -0.72, -0.2)).normalized(); ax = d.cross(V((0, 0, 1))).normalized(); ay = d.cross(ax)
+        mb.part(p0 + d * 0.05)
+        mb.tube([p0, p0 + d * 0.13], [(0.011, 0.011)] * 2, [H, H], 4, "paper", side=ax, cap0=False, cap1=False)
+        c = p0 + d * 0.165
+        mb.part(c)
+        mb.ellipsoid(c, ax, ay, d, (0.052, 0.052, 0.052), H, "lolli", n=6, m=4, t0=0.3, t1=0.9)
+    return mb
+
+
+# ------------------------------------------------------------------ table flair (unskinned; origin = contact point, z up)
+def lathe(mb, prof, slots, n=8, cap=None, e=2.0, c=(0, 0)):
+    """Rings from prof = [(radius, z, t)]; slots[i] colours the band above ring i; cap = colour of a fan closing the last ring."""
+    rings = [mb.zring(z, r, r, n, {}, t, e=e, cx=c[0], cy=c[1]) for r, z, t in prof]
+    mb.bands(rings, lambda j, k: slots[j])
+    if cap:
+        mb.fan(rings[-1], mb.vert((c[0], c[1], prof[-1][1]), {}, prof[-1][2]), cap)
+    return rings
+
+
+FLAIR_SCALE = 1.15          # chibi: a little larger than life so a glass still reads at the 10-player camera distance
+
+
+def build_flair(kind):
+    mb = MB()
+    if kind == "kopi":          # kopi tubruk in a short glass on a saucer
+        mb.part((0, 0, 0.05))
+        lathe(mb, [(0.075, 0.0, 0.2), (0.108, 0.016, 0.8), (0.064, 0.012, 0.5)], ["f:saucer", "f:saucer"])
+        mb.part((0, 0, 0.08))
+        lathe(mb, [(0.056, 0.012, 0.2), (0.061, 0.108, 0.75), (0.064, 0.148, 0.9), (0.054, 0.148, 0.9), (0.052, 0.118, 0.5)],
+              ["f:kopi", "f:glass", "f:glass", "f:glass"], cap="f:kopi")
+    elif kind == "teh":         # teh manis in a tall glass mug with a handle
+        mb.part((0, 0, 0.08))
+        lathe(mb, [(0.054, 0.0, 0.2), (0.058, 0.125, 0.8), (0.06, 0.172, 0.9), (0.05, 0.172, 0.9), (0.048, 0.135, 0.6)],
+              ["f:teh", "f:glass", "f:glass", "f:glass"], cap="f:teh_light")
+        mb.part((0.1, 0, 0.09))
+        mb.tube([V((0.05, 0, 0.135)), V((0.108, 0, 0.128)), V((0.108, 0, 0.058)), V((0.05, 0, 0.05))], [(0.014, 0.016)] * 4, [{}] * 4, 4,
+                "f:glass", side=V((0, 1, 0)), cap0=False, cap1=False)
+    elif kind == "es_jeruk":    # iced orange drink: tall tapered glass, ice cubes above the rim, straw, a peel slice
+        mb.part((0, 0, 0.1))
+        lathe(mb, [(0.046, 0.0, 0.2), (0.06, 0.15, 0.8), (0.064, 0.19, 0.9), (0.054, 0.19, 0.9), (0.052, 0.165, 0.6)],
+              ["f:jeruk", "f:glass", "f:glass", "f:glass"], cap="f:jeruk")
+        box(mb, (-0.018, 0.012, 0.182), (0.046, 0.046, 0.046), "f:ice", {}, Matrix.Rotation(rad(24), 3, 'Y') @ Matrix.Rotation(rad(30), 3, 'Z'))
+        box(mb, (0.024, -0.016, 0.176), (0.04, 0.04, 0.04), "f:ice", {}, Matrix.Rotation(rad(-20), 3, 'X') @ Matrix.Rotation(rad(12), 3, 'Z'))
+        mb.part((0.02, 0.02, 0.15))
+        mb.tube([V((0.0, 0.02, 0.12)), V((0.062, 0.05, 0.285))], [(0.011, 0.011)] * 2, [{}] * 2, 3, "f:straw", cap0=False, cap1=True)
+        mb.part((-0.06, 0.02, 0.19))
+        cs = V((-0.058, -0.03, 0.2)); ux = V((0.5, 0.86, 0)).normalized(); uz = V((0, 0, 1))
+        hexa = [mb.vert(cs + ux * (0.04 * math.cos(2 * pi * i / 6)) + uz * (0.04 * math.sin(2 * pi * i / 6)), {}, 0.6) for i in range(6)]
+        mb.fan(hexa, mb.vert(cs, {}, 0.9), "f:peel")
+    elif kind == "gorengan":    # fried snacks on an enamel plate with two green chilies
+        mb.part((0, 0, 0.03))
+        lathe(mb, [(0.105, 0.0, 0.2), (0.16, 0.026, 0.7), (0.122, 0.018, 0.6)], ["f:plate", "f:plate_rim"], n=10, cap="f:plate")
+        X, Y, Z = V((1, 0, 0)), V((0, 1, 0)), V((0, 0, 1))
+        def lump(c, yaw, tilt, radii, col):
+            R = Matrix.Rotation(rad(yaw), 3, 'Z') @ Matrix.Rotation(rad(tilt), 3, 'X')
+            mb.part(c)
+            mb.ellipsoid(V(c), R @ X, R @ Y, R @ Z, radii, {}, col, n=6, m=3, e=2.6, t0=0.25, t1=0.9)
+        lump((-0.04, 0.03, 0.048), 20, 0, (0.062, 0.05, 0.032), "f:fried")
+        lump((0.048, 0.02, 0.05), -35, 8, (0.058, 0.046, 0.034), "f:fried_dark")
+        lump((0.004, -0.02, 0.092), 70, -14, (0.06, 0.046, 0.03), "f:fried")
+        for (a, b) in (((-0.02, -0.105, 0.03), (0.07, -0.09, 0.034)), ((0.085, -0.055, 0.03), (0.11, 0.03, 0.036))):
+            mb.part((V(a) + V(b)) / 2)
+            mb.tube([V(a), V(b)], [(0.013, 0.013), (0.003, 0.003)], [{}] * 2, 3, "f:chili", cap0=True, cap1=False)
+    mb.v = [p * FLAIR_SCALE for p in mb.v]
     return mb
 
 
@@ -500,7 +810,7 @@ def to_object(name, mb, rig, materials):
     for poly, (idx, slot, uv, mat) in zip(me.polygons, mb.f):
         poly.use_smooth = True; poly.material_index = mat
         for li, vi in zip(poly.loop_indices, [me.loops[l].vertex_index for l in poly.loop_indices]):
-            u, v = uv(vi) if uv else pal_uv(slot, mb.t[vi])
+            u, v = uv(vi) if uv else flair_uv(slot[2:], mb.t[vi]) if slot.startswith("f:") else pal_uv(slot, mb.t[vi])
             uvl.data[li].uv = (u, 1 - v)
     # orient each part: consistent winding, then outward relative to its inside point
     bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table()
@@ -515,6 +825,8 @@ def to_object(name, mb, rig, materials):
     for m in materials:
         me.materials.append(m)
     ob = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(ob)
+    if rig is None:             # static prop (table flair)
+        return ob
     groups = {n: ob.vertex_groups.new(name=n) for n in BONES}
     for i, w in enumerate(mb.w):
         tot = sum(w.values())
@@ -544,13 +856,17 @@ def export_material(name, image_path, alpha=False):
     return m
 
 
-ASSETS = ["base_body"] + [f"hair_{k}" for k in HAIR_KINDS] + [f"top_{k}" for k in TOP_KINDS]
+ASSETS = ["base_body"] + [f"hair_{k}" for k in HAIR_KINDS] + [f"top_{k}" for k in TOP_KINDS] + [f"acc_{k}" for k in ACC_KINDS]
 
 
 def build_mb(asset):
     if asset == "base_body":
         return build_body()
     kind = asset.split("_", 1)[1]
+    if asset.startswith("flair_"):
+        return build_flair(kind)
+    if asset.startswith("acc_"):
+        return build_acc(kind)
     return build_hair(kind) if asset.startswith("hair_") else build_top(kind)
 
 
@@ -580,12 +896,21 @@ def main():
         mats = [export_material("avatar_palette", AV / "palette_strip.png")]
         if asset == "base_body":
             mats.append(export_material("avatar_face", AV / "faces_atlas.png", alpha=True))
-        if asset in ("hair_peci", "hair_bucket"):
+        if asset.startswith("hair_") and asset[5:] in UNDER_HAIR:
             mats.append(export_material("avatar_hair", AV / "palette_strip.png"))
         ob = to_object(asset, mb, rig, mats)
         export_glb(AV_SRC / f"{asset}.glb", [rig, ob])
         counts[asset] = mb.tris()
         print("BUILT", asset, mb.tris(), "tris", len(mb.v), "verts")
+    # table flair: 4 static meshes, one material, one file
+    reset()
+    fm = [export_material("avatar_flair", AV / "palette_strip.png")]
+    objs = []
+    for k in FLAIR_KINDS:
+        mb = build_mb(f"flair_{k}"); objs.append(to_object(f"flair_{k}", mb, None, fm))
+        counts[f"flair_{k}"] = mb.tris()
+        print("BUILT", f"flair_{k}", mb.tris(), "tris", len(mb.v), "verts")
+    export_glb(AV_SRC / "flair.glb", objs)
     import json
     (AV_SRC / "build.json").write_text(json.dumps(counts, indent=1))
 

@@ -1,17 +1,28 @@
 <!-- final:qa:start -->
 ## Final summary (final QA pass, `scripts/qa_manifest.py` + `scripts/qa_audit.py`)
 
-Result: **30 PASS / 0 FAIL** in the table below; `manifest.json` has 348 files, 264 with a budget, 0 budget failures. Units: KB = 1024 B, MB/MiB = 1,048,576 B. All figures are computed from files (glTF JSON, KTX2 headers, Pillow); nothing was measured in a browser or on a device.
+Result: **72 PASS / 0 FAIL** in the table below; `manifest.json` has 416 files, 276 with a budget, 0 budget failures. Units: KB = 1024 B, MB/MiB = 1,048,576 B. All figures are computed from files (glTF JSON, KTX2 headers, Pillow); nothing was measured in a browser or on a device.
 
 | Budget | Value | Limit | Result |
 |---|---:|---:|---|
+| `avatars/acc_glasses.glb` triangles | 76 | 200 | **PASS** |
+| `avatars/acc_headphones.glb` triangles | 144 | 200 | **PASS** |
+| `avatars/acc_lollipop.glb` triangles | 44 | 200 | **PASS** |
+| `avatars/acc_towel_shoulder.glb` triangles | 100 | 200 | **PASS** |
 | `avatars/base_body.glb` triangles | 1,508 | 2,500 | **PASS** |
 | `avatars/hair_bucket.glb` triangles | 272 | 500 | **PASS** |
+| `avatars/hair_cap.glb` triangles | 277 | 500 | **PASS** |
+| `avatars/hair_curly.glb` triangles | 308 | 500 | **PASS** |
+| `avatars/hair_helm_ojek.glb` triangles | 268 | 500 | **PASS** |
 | `avatars/hair_hijab.glb` triangles | 288 | 500 | **PASS** |
 | `avatars/hair_peci.glb` triangles | 208 | 500 | **PASS** |
+| `avatars/hair_ponytail.glb` triangles | 314 | 500 | **PASS** |
 | `avatars/hair_slick.glb` triangles | 308 | 500 | **PASS** |
 | `avatars/top_batik.glb` triangles | 330 | 400 | **PASS** |
+| `avatars/top_hoodie.glb` triangles | 374 | 400 | **PASS** |
 | `avatars/top_jacket.glb` triangles | 376 | 400 | **PASS** |
+| `avatars/top_jersey.glb` triangles | 313 | 400 | **PASS** |
+| `avatars/top_koko.glb` triangles | 374 | 400 | **PASS** |
 | `avatars/top_tee.glb` triangles | 312 | 400 | **PASS** |
 | `cards/card_mesh_stack.glb` triangles | 58 | 60 | **PASS** |
 | `cards/card_mesh_std.glb` triangles | 116 | 120 | **PASS** |
@@ -19,7 +30,8 @@ Result: **30 PASS / 0 FAIL** in the table below; `manifest.json` has 348 files, 
 | `env/stool.glb` triangles | 240 | 300 | **PASS** |
 | `env/table_base.glb` triangles | 930 | 3,000 | **PASS** |
 | `env/warung_kopi.glb` triangles | 13,404 | 25,000 | **PASS** |
-| `avatars/anims.glb` size | 83,924 B | 1,536,000 B | **PASS** |
+| `avatars/flair.glb` triangles per mesh (flair_es_jeruk 111, flair_gorengan 140, flair_kopi 104, flair_teh 96) | 140 | 150 | **PASS** |
+| `avatars/anims.glb` size | 250,748 B | 1,536,000 B | **PASS** |
 | `cards/card_atlas_4k.ktx2` GPU (assumption in manifest) | 22.4 MB (21.3 MiB) | 24 MiB | **PASS** |
 | `cards/card_atlas_2k.ktx2` GPU (assumption in manifest) | 2.8 MB (2.7 MiB) | 6 MiB | **PASS** |
 | `cards/card_atlas_2k.ktx2` GPU if ETC1S lands at 8 bpp | 5.3 MiB | 6 MiB | **PASS** |
@@ -29,9 +41,39 @@ Result: **30 PASS / 0 FAIL** in the table below; `manifest.json` has 348 files, 
 | `brand/logo/logo_full.svg` | 13,748 B | 40,960 B | **PASS** |
 | `brand/logo/logo_mono.svg` | 10,576 B | 20,480 B | **PASS** |
 | Mode tiles webp (5 files, largest) | 33,814 B | 61,440 B | **PASS** |
-| Whole-scene triangles (as authored bot presets) | 52,358 | 150,000 | **PASS** |
-| Whole-scene triangles (10 worst-case avatars) | 53,066 | 150,000 | **PASS** |
-| Whole-scene draw calls (estimate) | 55 | 100 | **PASS** |
+| Whole-scene triangles (as authored bot presets) | 54,176 | 150,000 | **PASS** |
+| Whole-scene triangles (10 worst-case avatars) | 55,966 | 150,000 | **PASS** |
+| Whole-scene draw calls (estimate) | 66 | 100 | **PASS** |
+| Avatars: avatar glbs shipped | 21 of 21 | 21 | **PASS** |
+| Avatars: triangle budgets (body 2,500 / hair 500 / top 400 / acc 200 / flair 150 per mesh) | 23 of 23 within budget | all | **PASS** |
+| Avatars: flair.glb meshes | flair_es_jeruk, flair_gorengan, flair_kopi, flair_teh | flair_es_jeruk, flair_gorengan, flair_kopi, flair_teh | **PASS** |
+| Avatars: worst-case avatar incl. accessory and flair, over the 912 legal combinations (ponytail + jacket + headphones + gorengan) | 2,482 tris | 5,000 | **PASS** |
+| Avatars: joint names: every skinned glb has exactly the 18 `BONES` | 19 of 19 | all | **PASS** |
+| Avatars: flair.glb is unskinned, nodes at identity (origin = table contact point) | skins 0, nodes with a transform 0 | 0, 0 | **PASS** |
+| Avatars: re-binding by name: rest skeleton and inverse bind matrices agree with the body's (eps 0.0001) | 19 of 19; worst rest diff 0.0e+00, IBM spread 1.9e-07 | all | **PASS** |
+| Avatars: shipped geometry equals the generator output (positions after de-quantisation, eps 1.5 mm; UVs eps 0.0015) | 20 of 20; worst 0.06 mm | all | **PASS** |
+| Avatars: palette: every UV of every mesh inside a legal cell of its slot row (variant 0, or a flair cell) | 4,249 UVs, 0 outside | 0 outside | **PASS** |
+| Avatars: material names | avatar_face, avatar_flair, avatar_hair, avatar_palette | avatar_face, avatar_flair, avatar_hair, avatar_palette | **PASS** |
+| Avatars: `avatars/palette_strip.png` size | 256 x 512 | 256 x 512 | **PASS** |
+| Avatars: palette.json: U offsets = variant x step, inside the strip, every kind resolves to a shipped mesh | 100 offsets, 0 problems | 0 problems | **PASS** |
+| Avatars: bot_presets.json: 10 bots, every mesh / offset / node resolves, no incompatible hair + accessory pair | 10 bots, 0 problems | 10 bots, 0 problems | **PASS** |
+| Avatars: M1 compatibility: the 48 M1 U offsets (same id at the same place), the 10 bot names and the M1 preset keys | 0 offsets moved; names and keys equal | 0 moved; equal | **PASS** |
+| Avatars: M1 file names still shipped | 15 of 15 | all | **PASS** |
+| Avatars: clips in anims.glb | 23: idle, play_card, draw_card, recoil, collapse, shout, win, clap, idle_b, fidget, draw_card_pile, smug, slump_idle, fist_pump, sulk, laugh, cry, shock, angry, taunt_wave, thumbs_up, collapse_far, slump_idle_far | the 23 names of `CLIPS`, in order (the 8 M1 names first, then the 13 of the first M4-E1-S04 pass) | **PASS** |
+| Avatars: the 21 earlier clips are value-identical to anims.glb of commit e0a4798 (same channels, key times and key values in the packed file) | 21 of 21 identical, largest difference 0 | 21 identical, 0 | **PASS** |
+| Avatars: clip channels target the 18 bones by name | 18 target nodes, 0 unknown | 18, 0 | **PASS** |
+| Avatars: clip length: one-shots <= 2 s, loops (idle, idle_b, slump_idle, slump_idle_far) <= 4 s | longest one-shot 2.000 s, longest loop 4.000 s | 2 s / 4 s | **PASS** |
+| Avatars: clips sampled at 24 fps (every key time on the 1/24 s grid) | 0 clips off the grid | 0 | **PASS** |
+| Avatars: clip poses in the packed file: start and end on the idle base pose; `collapse` / `collapse_far` end collapsed; `slump_idle` starts and ends on `collapse`'s last frame, `slump_idle_far` on `collapse_far`'s (eps 0.002) | worst start 0.0e+00, worst end 0.0e+00 | 0.002 | **PASS** |
+| Avatars: `collapse` and `collapse_far` really end away from the idle pose, and on different poses from each other | 1.05, 0.45 | > 0.05 | **PASS** |
+| Avatars: `collapse_far` / `slump_idle_far`: zero root lift on every key (|dy| <= 0.0001 m) and root forward slide <= 0.23 m | collapse_far dy +0.0000..+0.0000, forward 0.230; slump_idle_far dy +0.0000..+0.0000, forward 0.230 | 0 lift, <= 0.23 m | **PASS** |
+| Avatars: `avatars/anims.glb` size | 250,748 B | 1,500,000 B | **PASS** |
+| Avatars: reactions.json: every clip / face / then / prop resolves, every avatars.md section 3 row covered, the 6 emotes, clip table equals anims.glb, `crowded` overrides resolve (clip exists, is the registered variant, same loop flag) | 18 reactions, 0 problems | 0 problems | **PASS** |
+| Avatars: avatar textures on the GPU: palette strip (RGBA8, no mips) + faces atlas (KTX2 UASTC -> 8 bpp, all mips) | 524,288 + 1,398,128 = 1,922,416 B (1.83 MiB) | 4,194,304 B (4 MiB) | **PASS** |
+| Avatars: KTX2 where the M1 set had it: `faces_atlas.ktx2` 1024 x 1024, UASTC, sRGB, full mip chain | 1024 x 1024, UASTC, sRGB, 11 levels | 1024 x 1024, UASTC, sRGB, 11 levels | **PASS** |
+| Avatars: faces atlas unchanged from M1: 16 cells, same ids and indices, same PNG bytes | 16 cells, cells equal, PNG identical | 16, equal, identical | **PASS** |
+| Avatars: glb texture references: palette materials -> `palette_strip.png` (extras.mipmaps false), face -> `faces_atlas.ktx2` with the PNG fallback | 0 wrong | 0 | **PASS** |
+| Avatars: glTF-Validator (`gltf-transform validate`): 0 errors in every shipped glb; warnings only from the known set (IMAGE_UNRECOGNIZED_FORMAT, NODE_SKINNED_MESH_NON_ROOT, VALUE_NOT_IN_LIST) | 21 of 21 clean | all | **PASS** |
 | Completeness: missing / misnamed files | 0 | 0 | **PASS** |
 | SVGs containing `<text` | 0 | 0 | **PASS** |
 | Files referencing a path outside the pack | 0 | 0 | **PASS** |
@@ -45,20 +87,21 @@ GPU assumptions: KTX2 UASTC -> BC7 / ASTC 4x4 at 8 bpp including mips; ETC1S -> 
 | Arena warung_kopi | 13,404 | 3 | 3 meshes: opaque, cutout, bulbs |
 | Table | 930 | 2 | 2 primitives: wood + felt |
 | 10 stools (worst case; 6 in the previews) | 2,400 | 1 | one InstancedMesh |
-| 10 avatars, bot presets as authored | 21,212 | 40 | 4 calls each: body, face plane, hair, top |
+| 10 avatars, bot presets as authored (incl. accessory and table flair triangles) | 23,030 | 50 | 4-6 calls each: body, face plane, hair (+1 with headwear), top, accessory |
+| Table flair, 10 seats (triangles counted in the row above) | 0 | 1 | 4 meshes, one material: merged or instanced into one call |
 | 120 cards (card_mesh_std) | 13,920 | 1 | one InstancedMesh, per-instance atlas cell |
 | 2 stacks (draw / discard) | 116 | 1 | one InstancedMesh |
 | 2 coins | 376 | 1 | one InstancedMesh |
 | blob shadows (quads, instanced) | 0 | 1 | assumed, not shipped geometry |
 | VFX sprites / particles | 0 | 4 | assumed, not shipped geometry |
 | vignette overlay | 0 | 1 | assumed, not shipped geometry |
-| **Total** | **52,358** (worst-case avatars 53,066) | **55** | limits 150,000 / 100 |
+| **Total** | **54,176** (worst-case avatars 55,966) | **66** | limits 150,000 / 100 |
 
-Asset-driven calls only: 49. If each avatar's body, hair and top are merged at spawn (README), avatar calls drop from 40 to 20 and the total to 35. Assumes frustum-visible everything (no culling), baked lighting (no shadow-map pass), no post-processing passes, and a custom per-instance UV offset for the instanced cards. Skinned avatar materials are separate clones (one UV offset each), so they cannot batch.
+Asset-driven calls only: 60. If each avatar's body, hair, top and accessory are merged at spawn (README), avatar calls drop from 50 to 20 and the total to 36. Assumes frustum-visible everything (no culling), baked lighting (no shadow-map pass), no post-processing passes, and a custom per-instance UV offset for the instanced cards. Skinned avatar materials are separate clones (one UV offset each), so they cannot batch.
 
 ### Completeness audit
 
-All files listed in BRIEF 2-6 (with ADDENDUM names) exist with the expected dimensions: 97 card cells and faces, 5 mode tiles, 3 legends, 8 clips by name, 16 faces, 10 bot presets, 6 skins, every KTX2 with a full mip chain.
+All files listed in BRIEF 2-6 (with ADDENDUM names) exist with the expected dimensions: 97 card cells and faces, 5 mode tiles, 3 legends, 23 clips by name (the 8 M1 names first), 8 hair, 6 tops, 4 accessories and 4 table-flair meshes, 16 faces, 10 bot presets, 6 skins, every KTX2 with a full mip chain.
 
 Notes: avatar joints: 18 (brief states 18, lists 16); icons_sprite symbols: 40; sticker atlas entries: 63 files
 
@@ -70,6 +113,9 @@ External or outside-pack references: 0
 - **Card confusion test.** SSIM >= 0.85 whole-corner threshold: 81 of 4,656 pairs flagged. 76 are the same face in two suits (accepted by the art director: suit glyph and colour carry the difference) and 5 are different faces (`n3` vs `n5` in four suits at 0.89, `n2_yellow` vs `n3_yellow` 0.854; the typeface). The local metric (worst tenth of the corner) passes all pairs (worst 0.569 against 0.60).
 - **Placeholder legend text.** Lines for the two coins and the two threat cards (`wildFinalAttack`, `wildSuddenDeath`) describe what is on the card, because BRIEF 3.2 states no rule; the real rule text must come from design. Card names in Indonesian are the pack author's labels and are **not signed off**.
 - **Hijab drape clips raised arms.** The drape is a single sheet; arms pass through it in `shout` / `win` / `clap` poses.
+- **Avatar set (M4-E1-S04) residuals.** At 9-10 players (0.85 avatar scale) the collapsed pair is `collapse_far` / `slump_idle_far`: hips on the stool, no root lift, face against the outside of the rim with the chin 6.3 cm below the table top (the rig cannot reach the rim top without lifting; the shipped `collapse` was 11.7 cm below); `play_card` / `draw_card` / `draw_card_pile` still fall about 13 cm short there; `play_card` / `draw_card` land the palm about 9 cm short of the real table edge at every count; in `smug` the leaning head carries hair up to 11 cm across the half-way line to the neighbour at 8 players (it does not reach an idle neighbour); the shoulder towel is rigid; the hoodie's hood is mostly hidden from the front. See DECISIONS "Avatars" and the clearance tables in STATE.
+- **Table flair is drawn at 0.6x its authored size in the game** (owner decision 2026-12-04). Known issue, recorded and not to be fixed now: at 3-4 players the gorengan plate touches a corner of a full card fan.
+- **Palette strip is 256 x 512**, not the 256 x 256 of `design/assets/avatars.md`; the mouth accessory is a lollipop; the body and flair are original, not restyled CC0 packs (amendment note at the end of that spec).
 - **Avatar bones.** The brief says 18 bones but lists 16; the rig has 18 including `leg.L` / `leg.R` (drop them and weight the shins to `root` if 16 was meant).
 - **External KTX2 references.** The environment and avatar glbs reference `warung_atlas.ktx2`, `felt_warung.ktx2`, `faces_atlas.ktx2` as external files (KHR_texture_basisu, no embedded fallback in the env glbs). Accepted by the art director for the arena; loading in three.js is only exercised by `viewer/index.html`, which has not been run by the pack author.
 - **Lightmap bound via extras.** glTF has no lightmap slot: each env material carries `extras.lightMap` / `lightMapTexCoord: 1`; the game must bind `warung_lightmap.ktx2` on TEXCOORD_1 (see README).
@@ -77,7 +123,7 @@ External or outside-pack references: 0
 - **Sun tint deviation.** The lightmap sun term has a golden grade (x1.0 / 0.94 / 0.82) over `#FFF5E6`; accepted by the art director (set `SUN_TINT` to ones to remove).
 - **Sticker pack is an addition** (33 stickers, 2048 atlas) that is not in the brief.
 - **KTX2 colour space.** All KTX2 files carry the sRGB transfer function in their data format descriptor (checked by `qa_lib.ktx2_info`). The lightmap and all colour atlases are therefore sRGB-flagged, which matches how they are meant to be sampled; KTX2Loader derives `colorSpace` from it.
-- **Meter amber, mode-tile tints, avatar colour picks** are art-direction calls awaiting sign-off (DECISIONS: VFX and UI, UI modes, Avatars).
+- **Meter amber, mode-tile tints, M1 avatar colour picks** are art-direction calls awaiting sign-off (DECISIONS: VFX and UI, UI modes, Avatars). The M4-E1-S04 colourways, the `play_card` face `grin` and `drawPile: 3` were approved by the owner on 2026-12-04.
 - **Ink on Bara red** (+62 tag) is 2.83:1, below 3:1, kept because the ADDENDUM fixes it.
 - **Hero back** `card_back_hero.png`: the brief's "slot for the hero top card" was read as a reserved 49 px strip; confirm.
 - **Green** stays `#4EC283`: a truer grass green fails the deuteranopia / tritanopia checks.
@@ -625,70 +671,231 @@ No animations found.
 <!-- Arena:end -->
 
 <!-- Avatars:start -->
-## Avatars (BRIEF 5)
+## Avatars (BRIEF 5, extended by M4-E1-S04)
 
-Overall: **PASS** against the brief's budgets. Numbers below are read from the shipped (meshopt) glbs; the tables after
-them are `npx @gltf-transform/cli inspect` output.
+Overall: **PASS** (30 of 30 blocking checks pass). Every number below is read from the SHIPPED files in `avatars/`
+(the meshopt glbs are decoded with gltf-transform's reader into `avatars/src/qa_decoded/` first; `scripts/qa_avatars.py`). The same check rows
+are repeated in the Final summary at the top of this file.
+
+
+| Check | Value | Limit | Result |
+|---|---|---|---|
+| avatar glbs shipped | 21 of 21 | 21 | PASS |
+| triangle budgets (body 2,500 / hair 500 / top 400 / acc 200 / flair 150 per mesh) | 23 of 23 within budget | all | PASS |
+| flair.glb meshes | flair_es_jeruk, flair_gorengan, flair_kopi, flair_teh | flair_es_jeruk, flair_gorengan, flair_kopi, flair_teh | PASS |
+| worst-case avatar incl. accessory and flair, over the 912 legal combinations (ponytail + jacket + headphones + gorengan) | 2,482 tris | 5,000 | PASS |
+| joint names: every skinned glb has exactly the 18 `BONES` | 19 of 19 | all | PASS |
+| flair.glb is unskinned, nodes at identity (origin = table contact point) | skins 0, nodes with a transform 0 | 0, 0 | PASS |
+| re-binding by name: rest skeleton and inverse bind matrices agree with the body's (eps 0.0001) | 19 of 19; worst rest diff 0.0e+00, IBM spread 1.9e-07 | all | PASS |
+| shipped geometry equals the generator output (positions after de-quantisation, eps 1.5 mm; UVs eps 0.0015) | 20 of 20; worst 0.06 mm | all | PASS |
+| palette: every UV of every mesh inside a legal cell of its slot row (variant 0, or a flair cell) | 4,249 UVs, 0 outside | 0 outside | PASS |
+| material names | avatar_face, avatar_flair, avatar_hair, avatar_palette | avatar_face, avatar_flair, avatar_hair, avatar_palette | PASS |
+| `avatars/palette_strip.png` size | 256 x 512 | 256 x 512 | PASS |
+| palette.json: U offsets = variant x step, inside the strip, every kind resolves to a shipped mesh | 100 offsets, 0 problems | 0 problems | PASS |
+| bot_presets.json: 10 bots, every mesh / offset / node resolves, no incompatible hair + accessory pair | 10 bots, 0 problems | 10 bots, 0 problems | PASS |
+| M1 compatibility: the 48 M1 U offsets (same id at the same place), the 10 bot names and the M1 preset keys | 0 offsets moved; names and keys equal | 0 moved; equal | PASS |
+| M1 file names still shipped | 15 of 15 | all | PASS |
+| clips in anims.glb | 23: idle, play_card, draw_card, recoil, collapse, shout, win, clap, idle_b, fidget, draw_card_pile, smug, slump_idle, fist_pump, sulk, laugh, cry, shock, angry, taunt_wave, thumbs_up, collapse_far, slump_idle_far | the 23 names of `CLIPS`, in order (the 8 M1 names first, then the 13 of the first M4-E1-S04 pass) | PASS |
+| the 21 earlier clips are value-identical to anims.glb of commit e0a4798 (same channels, key times and key values in the packed file) | 21 of 21 identical, largest difference 0 | 21 identical, 0 | PASS |
+| clip channels target the 18 bones by name | 18 target nodes, 0 unknown | 18, 0 | PASS |
+| clip length: one-shots <= 2 s, loops (idle, idle_b, slump_idle, slump_idle_far) <= 4 s | longest one-shot 2.000 s, longest loop 4.000 s | 2 s / 4 s | PASS |
+| clips sampled at 24 fps (every key time on the 1/24 s grid) | 0 clips off the grid | 0 | PASS |
+| clip poses in the packed file: start and end on the idle base pose; `collapse` / `collapse_far` end collapsed; `slump_idle` starts and ends on `collapse`'s last frame, `slump_idle_far` on `collapse_far`'s (eps 0.002) | worst start 0.0e+00, worst end 0.0e+00 | 0.002 | PASS |
+| `collapse` and `collapse_far` really end away from the idle pose, and on different poses from each other | 1.05, 0.45 | > 0.05 | PASS |
+| `collapse_far` / `slump_idle_far`: zero root lift on every key (|dy| <= 0.0001 m) and root forward slide <= 0.23 m | collapse_far dy +0.0000..+0.0000, forward 0.230; slump_idle_far dy +0.0000..+0.0000, forward 0.230 | 0 lift, <= 0.23 m | PASS |
+| `avatars/anims.glb` size | 250,748 B | 1,500,000 B | PASS |
+| reactions.json: every clip / face / then / prop resolves, every avatars.md section 3 row covered, the 6 emotes, clip table equals anims.glb, `crowded` overrides resolve (clip exists, is the registered variant, same loop flag) | 18 reactions, 0 problems | 0 problems | PASS |
+| avatar textures on the GPU: palette strip (RGBA8, no mips) + faces atlas (KTX2 UASTC -> 8 bpp, all mips) | 524,288 + 1,398,128 = 1,922,416 B (1.83 MiB) | 4,194,304 B (4 MiB) | PASS |
+| KTX2 where the M1 set had it: `faces_atlas.ktx2` 1024 x 1024, UASTC, sRGB, full mip chain | 1024 x 1024, UASTC, sRGB, 11 levels | 1024 x 1024, UASTC, sRGB, 11 levels | PASS |
+| faces atlas unchanged from M1: 16 cells, same ids and indices, same PNG bytes | 16 cells, cells equal, PNG identical | 16, equal, identical | PASS |
+| glb texture references: palette materials -> `palette_strip.png` (extras.mipmaps false), face -> `faces_atlas.ktx2` with the PNG fallback | 0 wrong | 0 | PASS |
+| glTF-Validator (`gltf-transform validate`): 0 errors in every shipped glb; warnings only from the known set (IMAGE_UNRECOGNIZED_FORMAT, NODE_SKINNED_MESH_NON_ROOT, VALUE_NOT_IN_LIST) | 21 of 21 clean | all | PASS |
+
+Notes on the checks:
+- **Worst-case avatar** counts body + hair + top + accessory + that seat's flair, over every combination the incompatibility list allows (912).
+  Limit 5,000 (`avatars.md` section 4). 10 such avatars: 24,820 tris. The 10 bot presets as authored: 23,030 tris (2,232 to 2,451 each).
+- **Re-binding.** `gltf-transform meshopt` quantises positions and folds one de-quantisation matrix per file (scale + translation) into that file's inverse bind
+  matrices, so they are NOT equal to the body's number for number. The check is: body rest matrix x shipped IBM is the same matrix for all 18 joints of a file
+  (the "IBM spread" column, limit 0.0001) and that matrix is a positive uniform scale + translation. The game must therefore bind each part with the part's OWN
+  `boneInverses` on the body's bones (what `avatars.ts` does); binding with the body's inverses would be wrong. `flair.glb` is packed without quantisation, its nodes are identity.
+- **Geometry vs source** proves the packed files are the generator's meshes (nearest-vertex distance both ways, positions de-quantised with the matrix above, then
+  position + UV as one 5-vector), so the previews, which render the generator code, show what ships.
+- **GPU texture total** = `palette_strip.png` as RGBA8 without mips (256 x 512 x 4 = 524,288 B) + `faces_atlas.ktx2` transcoded to an 8 bpp block format
+  (BC7 / ASTC 4x4, 16 B per 4 x 4 block, all 11 mip levels = 1,398,128 B). `faces_atlas.png` is the fallback source only; if a client loaded it instead of
+  the KTX2 the total would be 6,116,693 B (5.83 MiB) and over the 4 MiB line: load the KTX2.
+- **M1 compatibility** compares against `scripts/qa_avatars_m1.json` (extracted once from the M1 commit).
 
 | File | Triangles | Budget | Vertices | Primitives | Joints | Bytes | Result |
 |---|---|---|---|---|---|---|---|
-| `avatars/base_body.glb` | 1,508 | 2,500 | 824 | 2 | 18 | 18,304 | PASS |
-| `avatars/hair_peci.glb` | 208 | 500 | 129 | 2 | 18 | 10,264 | PASS |
-| `avatars/hair_slick.glb` | 308 | 500 | 167 | 1 | 18 | 8,468 | PASS |
-| `avatars/hair_hijab.glb` | 288 | 500 | 181 | 1 | 18 | 8,656 | PASS |
-| `avatars/hair_bucket.glb` | 272 | 500 | 193 | 2 | 18 | 11,012 | PASS |
-| `avatars/top_tee.glb` | 312 | 400 | 206 | 1 | 18 | 8,928 | PASS |
-| `avatars/top_batik.glb` | 330 | 400 | 205 | 1 | 18 | 9,364 | PASS |
-| `avatars/top_jacket.glb` | 376 | 400 | 264 | 1 | 18 | 9,900 | PASS |
+| `avatars/base_body.glb` | 1,508 | 2,500 | 824 | 2 | 18 | 18,224 | PASS |
+| `avatars/hair_peci.glb` | 208 | 500 | 129 | 2 | 18 | 10,236 | PASS |
+| `avatars/hair_slick.glb` | 308 | 500 | 167 | 1 | 18 | 8,452 | PASS |
+| `avatars/hair_hijab.glb` | 288 | 500 | 181 | 1 | 18 | 8,632 | PASS |
+| `avatars/hair_bucket.glb` | 272 | 500 | 193 | 2 | 18 | 10,976 | PASS |
+| `avatars/hair_helm_ojek.glb` | 268 | 500 | 208 | 2 | 18 | 11,112 | PASS |
+| `avatars/hair_curly.glb` | 308 | 500 | 173 | 1 | 18 | 8,572 | PASS |
+| `avatars/hair_ponytail.glb` | 314 | 500 | 174 | 1 | 18 | 8,508 | PASS |
+| `avatars/hair_cap.glb` | 277 | 500 | 178 | 2 | 18 | 10,764 | PASS |
+| `avatars/top_tee.glb` | 312 | 400 | 206 | 1 | 18 | 8,944 | PASS |
+| `avatars/top_batik.glb` | 330 | 400 | 205 | 1 | 18 | 9,368 | PASS |
+| `avatars/top_jacket.glb` | 376 | 400 | 264 | 1 | 18 | 9,880 | PASS |
+| `avatars/top_jersey.glb` | 313 | 400 | 265 | 1 | 18 | 9,824 | PASS |
+| `avatars/top_koko.glb` | 374 | 400 | 242 | 1 | 18 | 9,288 | PASS |
+| `avatars/top_hoodie.glb` | 374 | 400 | 230 | 1 | 18 | 9,292 | PASS |
+| `avatars/acc_glasses.glb` | 76 | 200 | 64 | 1 | 18 | 7,200 | PASS |
+| `avatars/acc_headphones.glb` | 144 | 200 | 102 | 1 | 18 | 7,700 | PASS |
+| `avatars/acc_towel_shoulder.glb` | 100 | 200 | 68 | 1 | 18 | 7,368 | PASS |
+| `avatars/acc_lollipop.glb` | 44 | 200 | 28 | 1 | 18 | 6,876 | PASS |
+| `avatars/flair.glb` | 451 (flair_es_jeruk 111, flair_gorengan 140, flair_kopi 104, flair_teh 96) | 150 per mesh | 348 | 4 | 0 (unskinned) | 15,528 | PASS |
 
 Joint names in every skin: `root, leg.L, leg.R, spine1, spine2, neck, head, face, shoulder.L, arm.L, forearm.L, hand.L, prop.L, shoulder.R, arm.R, forearm.R, hand.R, prop.R`.
 Note: the brief's bone list (root, spine x2, neck, head, shoulder/arm/forearm/hand x2, 2 prop, face plane) adds up to 16; the two
 extra bones that make its stated 18 are `leg.L` / `leg.R` (see DECISIONS).
 
-| Check | Value | Limit | Result |
-|---|---|---|---|
-| `avatars/anims.glb` size | 83,924 B | 1,500,000 B | PASS |
-| clip names and order | idle, play_card, draw_card, recoil, collapse, shout, win, clap | the 8 named clips | PASS |
-| all 18 bones present as nodes in anims.glb | True | True | PASS |
-| worst-case avatar (body + largest hair + largest top) | 2,192 tris | 2,500 + gear (500 + 400) | PASS |
-| 10 worst-case avatars | 21,920 tris | share of the 150,000 scene budget | PASS |
-| bot presets | 10 | 10 | PASS |
-| faces in the atlas | 16 | 16 | PASS |
-
-| Clip | Seconds | Frames at 24 fps | Limit (s) | Result |
+| File | Rest skeleton vs body (max diff) | IBM spread over the 18 joints | De-quantisation scale | Result |
 |---|---|---|---|---|
-| `idle` | 4.000 | 96 | 4.0 | PASS |
-| `play_card` | 1.250 | 30 | 2.0 | PASS |
-| `draw_card` | 1.250 | 30 | 2.0 | PASS |
-| `recoil` | 1.000 | 24 | 2.0 | PASS |
-| `collapse` | 1.833 | 44 | 2.0 | PASS |
-| `shout` | 1.667 | 40 | 2.0 | PASS |
-| `win` | 2.000 | 48 | 2.0 | PASS |
-| `clap` | 1.500 | 36 | 2.0 | PASS |
+| `base_body.glb` | 0.0e+00 | 1.9e-07 | 0.5635 | PASS |
+| `hair_peci.glb` | 0.0e+00 | 1.0e-07 | 0.2579 | PASS |
+| `hair_slick.glb` | 0.0e+00 | 1.3e-07 | 0.2723 | PASS |
+| `hair_hijab.glb` | 0.0e+00 | 1.1e-07 | 0.3128 | PASS |
+| `hair_bucket.glb` | 0.0e+00 | 1.3e-07 | 0.3450 | PASS |
+| `hair_helm_ojek.glb` | 0.0e+00 | 1.2e-07 | 0.3096 | PASS |
+| `hair_curly.glb` | 0.0e+00 | 1.2e-07 | 0.3349 | PASS |
+| `hair_ponytail.glb` | 0.0e+00 | 1.2e-07 | 0.3115 | PASS |
+| `hair_cap.glb` | 0.0e+00 | 1.3e-07 | 0.3605 | PASS |
+| `top_tee.glb` | 0.0e+00 | 1.1e-07 | 0.2891 | PASS |
+| `top_batik.glb` | 0.0e+00 | 1.1e-07 | 0.2933 | PASS |
+| `top_jacket.glb` | 0.0e+00 | 1.5e-07 | 0.4328 | PASS |
+| `top_jersey.glb` | 0.0e+00 | 1.1e-07 | 0.3057 | PASS |
+| `top_koko.glb` | 0.0e+00 | 1.4e-07 | 0.3958 | PASS |
+| `top_hoodie.glb` | 0.0e+00 | 1.5e-07 | 0.4348 | PASS |
+| `acc_glasses.glb` | 0.0e+00 | 1.4e-07 | 0.2550 | PASS |
+| `acc_headphones.glb` | 0.0e+00 | 1.3e-07 | 0.3460 | PASS |
+| `acc_towel_shoulder.glb` | 0.0e+00 | 8.3e-08 | 0.1955 | PASS |
+| `acc_lollipop.glb` | 0.0e+00 | 1.8e-07 | 0.0904 | PASS |
 
-Durations are read from the Blender export before `resample` + meshopt (meshopt quantises the time accessors).
+| File | Vertices shipped / source | Position diff (mm) | Position + UV diff | Result |
+|---|---|---|---|---|
+| `base_body.glb` | 824 / 824 | 0.062 | 1.6e-04 | PASS |
+| `hair_peci.glb` | 129 / 129 | 0.024 | 1.3e-04 | PASS |
+| `hair_slick.glb` | 167 / 167 | 0.026 | 1.2e-04 | PASS |
+| `hair_hijab.glb` | 181 / 181 | 0.030 | 1.2e-04 | PASS |
+| `hair_bucket.glb` | 193 / 193 | 0.036 | 1.2e-04 | PASS |
+| `hair_helm_ojek.glb` | 208 / 208 | 0.033 | 1.2e-04 | PASS |
+| `hair_curly.glb` | 173 / 173 | 0.034 | 1.2e-04 | PASS |
+| `hair_ponytail.glb` | 174 / 174 | 0.032 | 1.2e-04 | PASS |
+| `hair_cap.glb` | 178 / 178 | 0.036 | 1.2e-04 | PASS |
+| `top_tee.glb` | 206 / 206 | 0.031 | 1.0e-04 | PASS |
+| `top_batik.glb` | 205 / 205 | 0.028 | 1.6e-04 | PASS |
+| `top_jacket.glb` | 264 / 264 | 0.045 | 1.2e-04 | PASS |
+| `top_jersey.glb` | 265 / 265 | 0.033 | 1.2e-04 | PASS |
+| `top_koko.glb` | 242 / 242 | 0.038 | 1.3e-04 | PASS |
+| `top_hoodie.glb` | 230 / 230 | 0.043 | 1.2e-04 | PASS |
+| `acc_glasses.glb` | 64 / 64 | 0.026 | 1.2e-04 | PASS |
+| `acc_headphones.glb` | 102 / 102 | 0.031 | 1.2e-04 | PASS |
+| `acc_towel_shoulder.glb` | 68 / 68 | 0.017 | 1.1e-04 | PASS |
+| `acc_lollipop.glb` | 28 / 28 | 0.008 | 1.2e-04 | PASS |
+| `flair.glb` | 348 / 348 | 0.000 | 0.0e+00 | PASS |
 
-Textures: `palette_strip.png` 256^2 13,507 B (RGBA8, no mips: 0.26 MB GPU); `faces_atlas.png` 1024^2 135,042 B;
-`faces_atlas.ktx2` 178,617 B (UASTC + mips: about 1.4 MB GPU as ASTC / BC7; the PNG would be 5.6 MB as RGBA8 with mips).
+| File | Mesh | Material | UVs | Slot rows used | Outside |
+|---|---|---|---|---|---|
+| `base_body.glb` | base_body | `avatar_palette` | 775 | skin, pants, shoe | 0 |
+| `base_body.glb` | base_body | `avatar_face` | 49 | faces cell 0 | 0 |
+| `hair_peci.glb` | hair_peci | `avatar_palette` | 65 | peci | 0 |
+| `hair_peci.glb` | hair_peci | `avatar_hair` | 64 | hair | 0 |
+| `hair_slick.glb` | hair_slick | `avatar_palette` | 167 | hair | 0 |
+| `hair_hijab.glb` | hair_hijab | `avatar_palette` | 181 | hijab, hijab_inner | 0 |
+| `hair_bucket.glb` | hair_bucket | `avatar_palette` | 129 | bucket, bucket_band | 0 |
+| `hair_bucket.glb` | hair_bucket | `avatar_hair` | 64 | hair | 0 |
+| `hair_helm_ojek.glb` | hair_helm_ojek | `avatar_palette` | 160 | ink, helm, helm_trim | 0 |
+| `hair_helm_ojek.glb` | hair_helm_ojek | `avatar_hair` | 48 | hair | 0 |
+| `hair_curly.glb` | hair_curly | `avatar_palette` | 173 | hair | 0 |
+| `hair_ponytail.glb` | hair_ponytail | `avatar_palette` | 174 | hair, hair_tie | 0 |
+| `hair_cap.glb` | hair_cap | `avatar_palette` | 114 | cap, cap_brim | 0 |
+| `hair_cap.glb` | hair_cap | `avatar_hair` | 64 | hair | 0 |
+| `top_tee.glb` | top_tee | `avatar_palette` | 206 | tee_main, tee_trim | 0 |
+| `top_batik.glb` | top_batik | `avatar_palette` | 205 | batik_trim, batik_tile | 0 |
+| `top_jacket.glb` | top_jacket | `avatar_palette` | 264 | jacket_main, jacket_trim, jacket_inner | 0 |
+| `top_jersey.glb` | top_jersey | `avatar_palette` | 265 | jersey_main, jersey_stripe, jersey_trim | 0 |
+| `top_koko.glb` | top_koko | `avatar_palette` | 242 | koko_main, koko_trim | 0 |
+| `top_hoodie.glb` | top_hoodie | `avatar_palette` | 230 | hoodie_main, hoodie_trim | 0 |
+| `acc_glasses.glb` | acc_glasses | `avatar_palette` | 64 | glasses | 0 |
+| `acc_headphones.glb` | acc_headphones | `avatar_palette` | 102 | phones_band, phones_cup | 0 |
+| `acc_towel_shoulder.glb` | acc_towel_shoulder | `avatar_palette` | 68 | towel, towel_stripe | 0 |
+| `acc_lollipop.glb` | acc_lollipop | `avatar_palette` | 28 | lolli, paper | 0 |
+| `flair.glb` | flair_es_jeruk | `avatar_flair` | 87 | flair_a, flair_b | 0 |
+| `flair.glb` | flair_gorengan | `avatar_flair` | 107 | flair_b | 0 |
+| `flair.glb` | flair_kopi | `avatar_flair` | 81 | flair_a | 0 |
+| `flair.glb` | flair_teh | `avatar_flair` | 73 | flair_a, flair_b | 0 |
 
-Draw calls, not a pass/fail in the brief but relevant to its 100-call scene budget: an avatar loaded as shipped is 4 calls
-(body, face plane, hair, top; 5 with peci or bucket hat, whose hair is a second primitive), so 10 avatars are 40. Merging body + hair + top per avatar at spawn (they share the material; bake
-each part's U offset into its UVs while merging) brings that to 2 per avatar = 20; it trades away per-part swapping without a re-merge.
+| Clip | Seconds | Frames at 24 fps | Limit (s) | Loop | Starts on (max diff) | Ends on (max diff) | Result |
+|---|---|---|---|---|---|---|---|
+| `idle` | 4.000 | 96 | 4.0 | yes | idle (0e+00) | idle (0e+00) | PASS |
+| `play_card` | 1.250 | 30 | 2.0 |  | idle (0e+00) | idle (0e+00) | PASS |
+| `draw_card` | 1.250 | 30 | 2.0 |  | idle (0e+00) | idle (0e+00) | PASS |
+| `recoil` | 1.000 | 24 | 2.0 |  | idle (0e+00) | idle (0e+00) | PASS |
+| `collapse` | 1.833 | 44 | 2.0 |  | idle (0e+00) | `collapse` end (0e+00) | PASS |
+| `shout` | 1.667 | 40 | 2.0 |  | idle (0e+00) | idle (0e+00) | PASS |
+| `win` | 2.000 | 48 | 2.0 |  | idle (0e+00) | idle (0e+00) | PASS |
+| `clap` | 1.500 | 36 | 2.0 |  | idle (0e+00) | idle (0e+00) | PASS |
+| `idle_b` | 4.000 | 96 | 4.0 | yes | idle (0e+00) | idle (0e+00) | PASS |
+| `fidget` | 1.833 | 44 | 2.0 |  | idle (0e+00) | idle (0e+00) | PASS |
+| `draw_card_pile` | 2.000 | 48 | 2.0 |  | idle (0e+00) | idle (0e+00) | PASS |
+| `smug` | 1.667 | 40 | 2.0 |  | idle (0e+00) | idle (0e+00) | PASS |
+| `slump_idle` | 4.000 | 96 | 4.0 | yes | `collapse` end (0e+00) | `collapse` end (0e+00) | PASS |
+| `fist_pump` | 1.667 | 40 | 2.0 |  | idle (0e+00) | idle (0e+00) | PASS |
+| `sulk` | 2.000 | 48 | 2.0 |  | idle (0e+00) | idle (0e+00) | PASS |
+| `laugh` | 1.833 | 44 | 2.0 |  | idle (0e+00) | idle (0e+00) | PASS |
+| `cry` | 2.000 | 48 | 2.0 |  | idle (0e+00) | idle (0e+00) | PASS |
+| `shock` | 1.500 | 36 | 2.0 |  | idle (0e+00) | idle (0e+00) | PASS |
+| `angry` | 1.833 | 44 | 2.0 |  | idle (0e+00) | idle (0e+00) | PASS |
+| `taunt_wave` | 1.833 | 44 | 2.0 |  | idle (0e+00) | idle (0e+00) | PASS |
+| `thumbs_up` | 1.667 | 40 | 2.0 |  | idle (0e+00) | idle (0e+00) | PASS |
+| `collapse_far` | 1.833 | 44 | 2.0 |  | idle (0e+00) | `collapse_far` end (0e+00) | PASS |
+| `slump_idle_far` | 4.000 | 96 | 4.0 | yes | `collapse_far` end (0e+00) | `collapse_far` end (0e+00) | PASS |
 
-`gltf-transform validate`:
-- `base_body.glb`: info: No hints found.
-- `hair_peci.glb`: info: No hints found.
-- `hair_slick.glb`: info: No hints found.
-- `hair_hijab.glb`: info: No hints found.
-- `hair_bucket.glb`: info: No hints found.
-- `top_tee.glb`: info: No hints found.
-- `top_batik.glb`: info: No hints found.
-- `top_jacket.glb`: info: No hints found.
-- `anims.glb`: info: No hints found.
+| Crowded-seat clip | Root translation keys | Root lift, lowest .. highest (m) | Root forward slide (m) | Sideways (m) | Result |
+|---|---|---|---|---|---|
+| `collapse_far` | 12 | +0.00000 .. +0.00000 | 0.2300 | 0.0000 | PASS |
+| `slump_idle_far` | 2 | +0.00000 .. +0.00000 | 0.2300 | 0.0000 | PASS |
 
-Not verified here: loading in three.js 0.186 (GLTFLoader + MeshoptDecoder + KTX2Loader, external image URIs from a .glb), skinned
-mesh re-binding of hair / top to the body skeleton in the engine, and anything on a device. Previews are Blender renders of the same
-generator code with a stand-in hemisphere shade.
+Clip rows are read from the packed `anims.glb` (decoded); the durations equal the Blender export's. "max diff" is the largest component difference between the
+clip's first / last key and the reference pose over all 54 channels (quaternions up to sign; limit 0.002, which covers the 16-bit rotation filter).
+
+Textures: `palette_strip.png` 256 x 512 16,021 B (RGBA8, no mips: 0.50 MiB GPU); `faces_atlas.png` 1024^2 135,042 B;
+`faces_atlas.ktx2` 178,617 B (UASTC + mips: 1.33 MiB GPU as ASTC / BC7; the PNG would be 5.3 MiB as RGBA8 with mips).
+
+Draw calls, not a pass/fail in the brief but relevant to its 100-call scene budget: an avatar loaded as shipped is 4 calls (body, face plane, hair, top),
++1 for peci / bucket / helm_ojek / cap (the hair under the headwear is a second primitive), +1 with an accessory. The 10 bot presets: 50 calls
+(5, 5, 5, 5, 6, 6, 4, 5, 4, 5), plus 1 for all table flair when the game merges or instances the four flair meshes (one material, no offset).
+Merging body + hair + top + accessory per avatar at spawn (they share the material; bake each part's U offset into its UVs while merging) brings an avatar to 2 calls = 20;
+it trades away per-part swapping without a re-merge.
+
+`gltf-transform validate` (Khronos glTF-Validator; the three warning codes come from the external KTX2 image and the skinned-mesh node layout, both M1 conventions):
+- `base_body.glb`: 0 errors; warnings: IMAGE_UNRECOGNIZED_FORMAT, NODE_SKINNED_MESH_NON_ROOT, VALUE_NOT_IN_LIST
+- `hair_peci.glb`: 0 errors; warnings: NODE_SKINNED_MESH_NON_ROOT
+- `hair_slick.glb`: 0 errors; warnings: NODE_SKINNED_MESH_NON_ROOT
+- `hair_hijab.glb`: 0 errors; warnings: NODE_SKINNED_MESH_NON_ROOT
+- `hair_bucket.glb`: 0 errors; warnings: NODE_SKINNED_MESH_NON_ROOT
+- `hair_helm_ojek.glb`: 0 errors; warnings: NODE_SKINNED_MESH_NON_ROOT
+- `hair_curly.glb`: 0 errors; warnings: NODE_SKINNED_MESH_NON_ROOT
+- `hair_ponytail.glb`: 0 errors; warnings: NODE_SKINNED_MESH_NON_ROOT
+- `hair_cap.glb`: 0 errors; warnings: NODE_SKINNED_MESH_NON_ROOT
+- `top_tee.glb`: 0 errors; warnings: NODE_SKINNED_MESH_NON_ROOT
+- `top_batik.glb`: 0 errors; warnings: NODE_SKINNED_MESH_NON_ROOT
+- `top_jacket.glb`: 0 errors; warnings: NODE_SKINNED_MESH_NON_ROOT
+- `top_jersey.glb`: 0 errors; warnings: NODE_SKINNED_MESH_NON_ROOT
+- `top_koko.glb`: 0 errors; warnings: NODE_SKINNED_MESH_NON_ROOT
+- `top_hoodie.glb`: 0 errors; warnings: NODE_SKINNED_MESH_NON_ROOT
+- `acc_glasses.glb`: 0 errors; warnings: NODE_SKINNED_MESH_NON_ROOT
+- `acc_headphones.glb`: 0 errors; warnings: NODE_SKINNED_MESH_NON_ROOT
+- `acc_towel_shoulder.glb`: 0 errors; warnings: NODE_SKINNED_MESH_NON_ROOT
+- `acc_lollipop.glb`: 0 errors; warnings: NODE_SKINNED_MESH_NON_ROOT
+- `flair.glb`: 0 errors; warnings: none
+- `anims.glb`: 0 errors; warnings: none
+
+Not verified here: loading in three.js 0.186 (GLTFLoader + MeshoptDecoder + KTX2Loader, external image URIs from a .glb), and anything on a device.
+Previews are Blender renders of the same generator code with a stand-in hemisphere shade.
 
 `avatars/base_body.glb` - MESHES
 ```
@@ -750,6 +957,54 @@ generator code with a stand-in hemisphere shade.
   shared by other mesh primitives, but the meshes themselves are not reused, then
   the sum of all mesh sizes will overestimate the asset's total size. See "dedup".
 ```
+`avatars/hair_helm_ojek.glb` - MESHES
+```
+┌───┬────────────────┬───────────┬────────────────┬──────────────┬──────────┬─────────┬────────────────────────────────────────────────────────────────────────────────────────┬───────────┬─────────┐
+│ # │ name           │ mode      │ meshPrimitives │ glPrimitives │ vertices │ indices │ attributes                                                                             │ instances │ size¹   │
+├───┼────────────────┼───────────┼────────────────┼──────────────┼──────────┼─────────┼────────────────────────────────────────────────────────────────────────────────────────┼───────────┼─────────┤
+│ 0 │ hair_helm_ojek │ TRIANGLES │ 2              │ 268          │ 208      │ u16     │ JOINTS_0:u8, NORMAL:i8_norm, POSITION:i16_norm, TEXCOORD_0:u16_norm, WEIGHTS_0:u8_norm │ 1         │ 5.98 KB │
+└───┴────────────────┴───────────┴────────────────┴──────────────┴──────────┴─────────┴────────────────────────────────────────────────────────────────────────────────────────┴───────────┴─────────┘
+
+⁴ size estimates GPU memory required by a mesh, in isolation. If accessors are
+  shared by other mesh primitives, but the meshes themselves are not reused, then
+  the sum of all mesh sizes will overestimate the asset's total size. See "dedup".
+```
+`avatars/hair_curly.glb` - MESHES
+```
+┌───┬────────────┬───────────┬────────────────┬──────────────┬──────────┬─────────┬────────────────────────────────────────────────────────────────────────────────────────┬───────────┬─────────┐
+│ # │ name       │ mode      │ meshPrimitives │ glPrimitives │ vertices │ indices │ attributes                                                                             │ instances │ size¹   │
+├───┼────────────┼───────────┼────────────────┼──────────────┼──────────┼─────────┼────────────────────────────────────────────────────────────────────────────────────────┼───────────┼─────────┤
+│ 0 │ hair_curly │ TRIANGLES │ 1              │ 308          │ 173      │ u16     │ JOINTS_0:u8, NORMAL:i8_norm, POSITION:i16_norm, TEXCOORD_0:u16_norm, WEIGHTS_0:u8_norm │ 1         │ 5.48 KB │
+└───┴────────────┴───────────┴────────────────┴──────────────┴──────────┴─────────┴────────────────────────────────────────────────────────────────────────────────────────┴───────────┴─────────┘
+
+⁴ size estimates GPU memory required by a mesh, in isolation. If accessors are
+  shared by other mesh primitives, but the meshes themselves are not reused, then
+  the sum of all mesh sizes will overestimate the asset's total size. See "dedup".
+```
+`avatars/hair_ponytail.glb` - MESHES
+```
+┌───┬───────────────┬───────────┬────────────────┬──────────────┬──────────┬─────────┬────────────────────────────────────────────────────────────────────────────────────────┬───────────┬─────────┐
+│ # │ name          │ mode      │ meshPrimitives │ glPrimitives │ vertices │ indices │ attributes                                                                             │ instances │ size¹   │
+├───┼───────────────┼───────────┼────────────────┼──────────────┼──────────┼─────────┼────────────────────────────────────────────────────────────────────────────────────────┼───────────┼─────────┤
+│ 0 │ hair_ponytail │ TRIANGLES │ 1              │ 314          │ 174      │ u16     │ JOINTS_0:u8, NORMAL:i8_norm, POSITION:i16_norm, TEXCOORD_0:u16_norm, WEIGHTS_0:u8_norm │ 1         │ 5.54 KB │
+└───┴───────────────┴───────────┴────────────────┴──────────────┴──────────┴─────────┴────────────────────────────────────────────────────────────────────────────────────────┴───────────┴─────────┘
+
+⁴ size estimates GPU memory required by a mesh, in isolation. If accessors are
+  shared by other mesh primitives, but the meshes themselves are not reused, then
+  the sum of all mesh sizes will overestimate the asset's total size. See "dedup".
+```
+`avatars/hair_cap.glb` - MESHES
+```
+┌───┬──────────┬───────────┬────────────────┬──────────────┬──────────┬─────────┬────────────────────────────────────────────────────────────────────────────────────────┬───────────┬────────┐
+│ # │ name     │ mode      │ meshPrimitives │ glPrimitives │ vertices │ indices │ attributes                                                                             │ instances │ size¹  │
+├───┼──────────┼───────────┼────────────────┼──────────────┼──────────┼─────────┼────────────────────────────────────────────────────────────────────────────────────────┼───────────┼────────┤
+│ 0 │ hair_cap │ TRIANGLES │ 2              │ 277          │ 178      │ u16     │ JOINTS_0:u8, NORMAL:i8_norm, POSITION:i16_norm, TEXCOORD_0:u16_norm, WEIGHTS_0:u8_norm │ 1         │ 5.4 KB │
+└───┴──────────┴───────────┴────────────────┴──────────────┴──────────┴─────────┴────────────────────────────────────────────────────────────────────────────────────────┴───────────┴────────┘
+
+⁴ size estimates GPU memory required by a mesh, in isolation. If accessors are
+  shared by other mesh primitives, but the meshes themselves are not reused, then
+  the sum of all mesh sizes will overestimate the asset's total size. See "dedup".
+```
 `avatars/top_tee.glb` - MESHES
 ```
 ┌───┬─────────┬───────────┬────────────────┬──────────────┬──────────┬─────────┬────────────────────────────────────────────────────────────────────────────────────────┬───────────┬────────┐
@@ -786,27 +1041,159 @@ generator code with a stand-in hemisphere shade.
   shared by other mesh primitives, but the meshes themselves are not reused, then
   the sum of all mesh sizes will overestimate the asset's total size. See "dedup".
 ```
+`avatars/top_jersey.glb` - MESHES
+```
+┌───┬────────────┬───────────┬────────────────┬──────────────┬──────────┬─────────┬────────────────────────────────────────────────────────────────────────────────────────┬───────────┬─────────┐
+│ # │ name       │ mode      │ meshPrimitives │ glPrimitives │ vertices │ indices │ attributes                                                                             │ instances │ size¹   │
+├───┼────────────┼───────────┼────────────────┼──────────────┼──────────┼─────────┼────────────────────────────────────────────────────────────────────────────────────────┼───────────┼─────────┤
+│ 0 │ top_jersey │ TRIANGLES │ 1              │ 313          │ 265      │ u16     │ JOINTS_0:u8, NORMAL:i8_norm, POSITION:i16_norm, TEXCOORD_0:u16_norm, WEIGHTS_0:u8_norm │ 1         │ 7.44 KB │
+└───┴────────────┴───────────┴────────────────┴──────────────┴──────────┴─────────┴────────────────────────────────────────────────────────────────────────────────────────┴───────────┴─────────┘
+
+⁴ size estimates GPU memory required by a mesh, in isolation. If accessors are
+  shared by other mesh primitives, but the meshes themselves are not reused, then
+  the sum of all mesh sizes will overestimate the asset's total size. See "dedup".
+```
+`avatars/top_koko.glb` - MESHES
+```
+┌───┬──────────┬───────────┬────────────────┬──────────────┬──────────┬─────────┬────────────────────────────────────────────────────────────────────────────────────────┬───────────┬─────────┐
+│ # │ name     │ mode      │ meshPrimitives │ glPrimitives │ vertices │ indices │ attributes                                                                             │ instances │ size¹   │
+├───┼──────────┼───────────┼────────────────┼──────────────┼──────────┼─────────┼────────────────────────────────────────────────────────────────────────────────────────┼───────────┼─────────┤
+│ 0 │ top_koko │ TRIANGLES │ 1              │ 374          │ 242      │ u16     │ JOINTS_0:u8, NORMAL:i8_norm, POSITION:i16_norm, TEXCOORD_0:u16_norm, WEIGHTS_0:u8_norm │ 1         │ 7.33 KB │
+└───┴──────────┴───────────┴────────────────┴──────────────┴──────────┴─────────┴────────────────────────────────────────────────────────────────────────────────────────┴───────────┴─────────┘
+
+⁴ size estimates GPU memory required by a mesh, in isolation. If accessors are
+  shared by other mesh primitives, but the meshes themselves are not reused, then
+  the sum of all mesh sizes will overestimate the asset's total size. See "dedup".
+```
+`avatars/top_hoodie.glb` - MESHES
+```
+┌───┬────────────┬───────────┬────────────────┬──────────────┬──────────┬─────────┬────────────────────────────────────────────────────────────────────────────────────────┬───────────┬─────────┐
+│ # │ name       │ mode      │ meshPrimitives │ glPrimitives │ vertices │ indices │ attributes                                                                             │ instances │ size¹   │
+├───┼────────────┼───────────┼────────────────┼──────────────┼──────────┼─────────┼────────────────────────────────────────────────────────────────────────────────────────┼───────────┼─────────┤
+│ 0 │ top_hoodie │ TRIANGLES │ 1              │ 374          │ 230      │ u16     │ JOINTS_0:u8, NORMAL:i8_norm, POSITION:i16_norm, TEXCOORD_0:u16_norm, WEIGHTS_0:u8_norm │ 1         │ 7.07 KB │
+└───┴────────────┴───────────┴────────────────┴──────────────┴──────────┴─────────┴────────────────────────────────────────────────────────────────────────────────────────┴───────────┴─────────┘
+
+⁴ size estimates GPU memory required by a mesh, in isolation. If accessors are
+  shared by other mesh primitives, but the meshes themselves are not reused, then
+  the sum of all mesh sizes will overestimate the asset's total size. See "dedup".
+```
+`avatars/acc_glasses.glb` - MESHES
+```
+┌───┬─────────────┬───────────┬────────────────┬──────────────┬──────────┬─────────┬────────────────────────────────────────────────────────────────────────────────────────┬───────────┬────────┐
+│ # │ name        │ mode      │ meshPrimitives │ glPrimitives │ vertices │ indices │ attributes                                                                             │ instances │ size¹  │
+├───┼─────────────┼───────────┼────────────────┼──────────────┼──────────┼─────────┼────────────────────────────────────────────────────────────────────────────────────────┼───────────┼────────┤
+│ 0 │ acc_glasses │ TRIANGLES │ 1              │ 76           │ 64       │ u16     │ JOINTS_0:u8, NORMAL:i8_norm, POSITION:i16_norm, TEXCOORD_0:u16_norm, WEIGHTS_0:u8_norm │ 1         │ 1.8 KB │
+└───┴─────────────┴───────────┴────────────────┴──────────────┴──────────┴─────────┴────────────────────────────────────────────────────────────────────────────────────────┴───────────┴────────┘
+
+⁴ size estimates GPU memory required by a mesh, in isolation. If accessors are
+  shared by other mesh primitives, but the meshes themselves are not reused, then
+  the sum of all mesh sizes will overestimate the asset's total size. See "dedup".
+```
+`avatars/acc_headphones.glb` - MESHES
+```
+┌───┬────────────────┬───────────┬────────────────┬──────────────┬──────────┬─────────┬────────────────────────────────────────────────────────────────────────────────────────┬───────────┬─────────┐
+│ # │ name           │ mode      │ meshPrimitives │ glPrimitives │ vertices │ indices │ attributes                                                                             │ instances │ size¹   │
+├───┼────────────────┼───────────┼────────────────┼──────────────┼──────────┼─────────┼────────────────────────────────────────────────────────────────────────────────────────┼───────────┼─────────┤
+│ 0 │ acc_headphones │ TRIANGLES │ 1              │ 144          │ 102      │ u16     │ JOINTS_0:u8, NORMAL:i8_norm, POSITION:i16_norm, TEXCOORD_0:u16_norm, WEIGHTS_0:u8_norm │ 1         │ 3.01 KB │
+└───┴────────────────┴───────────┴────────────────┴──────────────┴──────────┴─────────┴────────────────────────────────────────────────────────────────────────────────────────┴───────────┴─────────┘
+
+⁴ size estimates GPU memory required by a mesh, in isolation. If accessors are
+  shared by other mesh primitives, but the meshes themselves are not reused, then
+  the sum of all mesh sizes will overestimate the asset's total size. See "dedup".
+```
+`avatars/acc_towel_shoulder.glb` - MESHES
+```
+┌───┬────────────────────┬───────────┬────────────────┬──────────────┬──────────┬─────────┬────────────────────────────────────────────────────────────────────────────────────────┬───────────┬─────────┐
+│ # │ name               │ mode      │ meshPrimitives │ glPrimitives │ vertices │ indices │ attributes                                                                             │ instances │ size¹   │
+├───┼────────────────────┼───────────┼────────────────┼──────────────┼──────────┼─────────┼────────────────────────────────────────────────────────────────────────────────────────┼───────────┼─────────┤
+│ 0 │ acc_towel_shoulder │ TRIANGLES │ 1              │ 100          │ 68       │ u16     │ JOINTS_0:u8, NORMAL:i8_norm, POSITION:i16_norm, TEXCOORD_0:u16_norm, WEIGHTS_0:u8_norm │ 1         │ 2.03 KB │
+└───┴────────────────────┴───────────┴────────────────┴──────────────┴──────────┴─────────┴────────────────────────────────────────────────────────────────────────────────────────┴───────────┴─────────┘
+
+⁴ size estimates GPU memory required by a mesh, in isolation. If accessors are
+  shared by other mesh primitives, but the meshes themselves are not reused, then
+  the sum of all mesh sizes will overestimate the asset's total size. See "dedup".
+```
+`avatars/acc_lollipop.glb` - MESHES
+```
+┌───┬──────────────┬───────────┬────────────────┬──────────────┬──────────┬─────────┬────────────────────────────────────────────────────────────────────────────────────────┬───────────┬───────────┐
+│ # │ name         │ mode      │ meshPrimitives │ glPrimitives │ vertices │ indices │ attributes                                                                             │ instances │ size¹     │
+├───┼──────────────┼───────────┼────────────────┼──────────────┼──────────┼─────────┼────────────────────────────────────────────────────────────────────────────────────────┼───────────┼───────────┤
+│ 0 │ acc_lollipop │ TRIANGLES │ 1              │ 44           │ 28       │ u16     │ JOINTS_0:u8, NORMAL:i8_norm, POSITION:i16_norm, TEXCOORD_0:u16_norm, WEIGHTS_0:u8_norm │ 1         │ 852 Bytes │
+└───┴──────────────┴───────────┴────────────────┴──────────────┴──────────┴─────────┴────────────────────────────────────────────────────────────────────────────────────────┴───────────┴───────────┘
+
+⁴ size estimates GPU memory required by a mesh, in isolation. If accessors are
+  shared by other mesh primitives, but the meshes themselves are not reused, then
+  the sum of all mesh sizes will overestimate the asset's total size. See "dedup".
+```
+`avatars/flair.glb` - MESHES
+```
+┌───┬────────────────┬───────────┬────────────────┬──────────────┬──────────┬─────────┬──────────────────────────────────────────┬───────────┬─────────┐
+│ # │ name           │ mode      │ meshPrimitives │ glPrimitives │ vertices │ indices │ attributes                               │ instances │ size¹   │
+├───┼────────────────┼───────────┼────────────────┼──────────────┼──────────┼─────────┼──────────────────────────────────────────┼───────────┼─────────┤
+│ 0 │ flair_es_jeruk │ TRIANGLES │ 1              │ 111          │ 87       │ u16     │ NORMAL:f32, POSITION:f32, TEXCOORD_0:f32 │ 1         │ 3.45 KB │
+├───┼────────────────┼───────────┼────────────────┼──────────────┼──────────┼─────────┼──────────────────────────────────────────┼───────────┼─────────┤
+│ 1 │ flair_gorengan │ TRIANGLES │ 1              │ 140          │ 107      │ u16     │ NORMAL:f32, POSITION:f32, TEXCOORD_0:f32 │ 1         │ 4.26 KB │
+├───┼────────────────┼───────────┼────────────────┼──────────────┼──────────┼─────────┼──────────────────────────────────────────┼───────────┼─────────┤
+│ 2 │ flair_kopi     │ TRIANGLES │ 1              │ 104          │ 81       │ u16     │ NORMAL:f32, POSITION:f32, TEXCOORD_0:f32 │ 1         │ 3.22 KB │
+├───┼────────────────┼───────────┼────────────────┼──────────────┼──────────┼─────────┼──────────────────────────────────────────┼───────────┼─────────┤
+│ 3 │ flair_teh      │ TRIANGLES │ 1              │ 96           │ 73       │ u16     │ NORMAL:f32, POSITION:f32, TEXCOORD_0:f32 │ 1         │ 2.91 KB │
+└───┴────────────────┴───────────┴────────────────┴──────────────┴──────────┴─────────┴──────────────────────────────────────────┴───────────┴─────────┘
+
+⁴ size estimates GPU memory required by a mesh, in isolation. If accessors are
+  shared by other mesh primitives, but the meshes themselves are not reused, then
+  the sum of all mesh sizes will overestimate the asset's total size. See "dedup".
+```
 `avatars/anims.glb` - ANIMATIONS
 ```
-┌───┬───────────┬──────────┬──────────┬──────────┬───────────┬─────────┐
-│ # │ name      │ channels │ samplers │ duration │ keyframes │ size    │
-├───┼───────────┼──────────┼──────────┼──────────┼───────────┼─────────┤
-│ 0 │ idle      │ 54       │ 54       │ 4        │ 526       │ 5.67 KB │
-├───┼───────────┼──────────┼──────────┼──────────┼───────────┼─────────┤
-│ 1 │ play_card │ 54       │ 54       │ 1        │ 298       │ 2.6 KB  │
-├───┼───────────┼──────────┼──────────┼──────────┼───────────┼─────────┤
-│ 2 │ draw_card │ 54       │ 54       │ 1        │ 295       │ 2.81 KB │
-├───┼───────────┼──────────┼──────────┼──────────┼───────────┼─────────┤
-│ 3 │ recoil    │ 54       │ 54       │ 1        │ 315       │ 2.97 KB │
-├───┼───────────┼──────────┼──────────┼──────────┼───────────┼─────────┤
-│ 4 │ collapse  │ 54       │ 54       │ 2        │ 382       │ 3.85 KB │
-├───┼───────────┼──────────┼──────────┼──────────┼───────────┼─────────┤
-│ 5 │ shout     │ 54       │ 54       │ 2        │ 460       │ 4.29 KB │
-├───┼───────────┼──────────┼──────────┼──────────┼───────────┼─────────┤
-│ 6 │ win       │ 54       │ 54       │ 2        │ 519       │ 4.72 KB │
-├───┼───────────┼──────────┼──────────┼──────────┼───────────┼─────────┤
-│ 7 │ clap      │ 54       │ 54       │ 2        │ 351       │ 3.19 KB │
-└───┴───────────┴──────────┴──────────┴──────────┴───────────┴─────────┘
+┌────┬────────────────┬──────────┬──────────┬──────────┬───────────┬──────────┐
+│ #  │ name           │ channels │ samplers │ duration │ keyframes │ size     │
+├────┼────────────────┼──────────┼──────────┼──────────┼───────────┼──────────┤
+│ 0  │ idle           │ 54       │ 54       │ 4        │ 526       │ 5.67 KB  │
+├────┼────────────────┼──────────┼──────────┼──────────┼───────────┼──────────┤
+│ 1  │ play_card      │ 54       │ 54       │ 1        │ 298       │ 2.6 KB   │
+├────┼────────────────┼──────────┼──────────┼──────────┼───────────┼──────────┤
+│ 2  │ draw_card      │ 54       │ 54       │ 1        │ 295       │ 2.81 KB  │
+├────┼────────────────┼──────────┼──────────┼──────────┼───────────┼──────────┤
+│ 3  │ recoil         │ 54       │ 54       │ 1        │ 315       │ 2.97 KB  │
+├────┼────────────────┼──────────┼──────────┼──────────┼───────────┼──────────┤
+│ 4  │ collapse       │ 54       │ 54       │ 2        │ 414       │ 4.53 KB  │
+├────┼────────────────┼──────────┼──────────┼──────────┼───────────┼──────────┤
+│ 5  │ shout          │ 54       │ 54       │ 2        │ 460       │ 4.29 KB  │
+├────┼────────────────┼──────────┼──────────┼──────────┼───────────┼──────────┤
+│ 6  │ win            │ 54       │ 54       │ 2        │ 519       │ 4.72 KB  │
+├────┼────────────────┼──────────┼──────────┼──────────┼───────────┼──────────┤
+│ 7  │ clap           │ 54       │ 54       │ 2        │ 351       │ 3.19 KB  │
+├────┼────────────────┼──────────┼──────────┼──────────┼───────────┼──────────┤
+│ 8  │ idle_b         │ 54       │ 54       │ 4        │ 976       │ 11.56 KB │
+├────┼────────────────┼──────────┼──────────┼──────────┼───────────┼──────────┤
+│ 9  │ fidget         │ 54       │ 54       │ 2        │ 383       │ 3.9 KB   │
+├────┼────────────────┼──────────┼──────────┼──────────┼───────────┼──────────┤
+│ 10 │ draw_card_pile │ 54       │ 54       │ 2        │ 555       │ 5.57 KB  │
+├────┼────────────────┼──────────┼──────────┼──────────┼───────────┼──────────┤
+│ 11 │ smug           │ 54       │ 54       │ 2        │ 374       │ 3.37 KB  │
+├────┼────────────────┼──────────┼──────────┼──────────┼───────────┼──────────┤
+│ 12 │ slump_idle     │ 54       │ 54       │ 4        │ 491       │ 5.45 KB  │
+├────┼────────────────┼──────────┼──────────┼──────────┼───────────┼──────────┤
+│ 13 │ fist_pump      │ 54       │ 54       │ 2        │ 433       │ 4.13 KB  │
+├────┼────────────────┼──────────┼──────────┼──────────┼───────────┼──────────┤
+│ 14 │ sulk           │ 54       │ 54       │ 2        │ 445       │ 4.26 KB  │
+├────┼────────────────┼──────────┼──────────┼──────────┼───────────┼──────────┤
+│ 15 │ laugh          │ 54       │ 54       │ 2        │ 500       │ 4.62 KB  │
+├────┼────────────────┼──────────┼──────────┼──────────┼───────────┼──────────┤
+│ 16 │ cry            │ 54       │ 54       │ 2        │ 576       │ 5.68 KB  │
+├────┼────────────────┼──────────┼──────────┼──────────┼───────────┼──────────┤
+│ 17 │ shock          │ 54       │ 54       │ 2        │ 312       │ 2.73 KB  │
+├────┼────────────────┼──────────┼──────────┼──────────┼───────────┼──────────┤
+│ 18 │ angry          │ 54       │ 54       │ 2        │ 577       │ 5.75 KB  │
+├────┼────────────────┼──────────┼──────────┼──────────┼───────────┼──────────┤
+│ 19 │ taunt_wave     │ 54       │ 54       │ 2        │ 415       │ 4.1 KB   │
+├────┼────────────────┼──────────┼──────────┼──────────┼───────────┼──────────┤
+│ 20 │ thumbs_up      │ 54       │ 54       │ 2        │ 341       │ 3.27 KB  │
+├────┼────────────────┼──────────┼──────────┼──────────┼───────────┼──────────┤
+│ 21 │ collapse_far   │ 54       │ 54       │ 2        │ 441       │ 4.84 KB  │
+├────┼────────────────┼──────────┼──────────┼──────────┼───────────┼──────────┤
+│ 22 │ slump_idle_far │ 54       │ 54       │ 4        │ 491       │ 5.57 KB  │
+└────┴────────────────┴──────────┴──────────┴──────────┴───────────┴──────────┘
 ```
 <!-- Avatars:end -->
 

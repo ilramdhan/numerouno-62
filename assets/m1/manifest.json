@@ -1,9 +1,61 @@
 [
  {
+  "id": "avatars.acc_glasses.glb",
+  "path": "avatars/acc_glasses.glb",
+  "format": "glb",
+  "bytes": 7200,
+  "triangles": 76,
+  "primitives": 1,
+  "trianglesInspect": 76,
+  "budget": {
+   "triangles": 200
+  },
+  "pass": true
+ },
+ {
+  "id": "avatars.acc_headphones.glb",
+  "path": "avatars/acc_headphones.glb",
+  "format": "glb",
+  "bytes": 7700,
+  "triangles": 144,
+  "primitives": 1,
+  "trianglesInspect": 144,
+  "budget": {
+   "triangles": 200
+  },
+  "pass": true
+ },
+ {
+  "id": "avatars.acc_lollipop.glb",
+  "path": "avatars/acc_lollipop.glb",
+  "format": "glb",
+  "bytes": 6876,
+  "triangles": 44,
+  "primitives": 1,
+  "trianglesInspect": 44,
+  "budget": {
+   "triangles": 200
+  },
+  "pass": true
+ },
+ {
+  "id": "avatars.acc_towel_shoulder.glb",
+  "path": "avatars/acc_towel_shoulder.glb",
+  "format": "glb",
+  "bytes": 7368,
+  "triangles": 100,
+  "primitives": 1,
+  "trianglesInspect": 100,
+  "budget": {
+   "triangles": 200
+  },
+  "pass": true
+ },
+ {
   "id": "avatars.anims.glb",
   "path": "avatars/anims.glb",
   "format": "glb",
-  "bytes": 83924,
+  "bytes": 250748,
   "triangles": 0,
   "primitives": 0,
   "budget": {
@@ -15,7 +67,7 @@
   "id": "avatars.base_body.glb",
   "path": "avatars/base_body.glb",
   "format": "glb",
-  "bytes": 18304,
+  "bytes": 18224,
   "triangles": 1508,
   "primitives": 2,
   "trianglesInspect": 1508,
@@ -28,7 +80,7 @@
   "id": "avatars.bot_presets.json",
   "path": "avatars/bot_presets.json",
   "format": "json",
-  "bytes": 4492,
+  "bytes": 6605,
   "budget": null,
   "pass": true
  },
@@ -71,10 +123,29 @@
   "note": "PNG loaded raw: RGBA8 x4/3 mips; source of the KTX2 next to it; not loaded at runtime"
  },
  {
+  "id": "avatars.flair.glb",
+  "path": "avatars/flair.glb",
+  "format": "glb",
+  "bytes": 15528,
+  "triangles": 451,
+  "primitives": 4,
+  "trianglesInspect": 451,
+  "meshTriangles": {
+   "flair_es_jeruk": 111,
+   "flair_gorengan": 140,
+   "flair_kopi": 104,
+   "flair_teh": 96
+  },
+  "budget": {
+   "trianglesPerMesh": 150
+  },
+  "pass": true
+ },
+ {
   "id": "avatars.hair_bucket.glb",
   "path": "avatars/hair_bucket.glb",
   "format": "glb",
-  "bytes": 11012,
+  "bytes": 10976,
   "triangles": 272,
   "primitives": 2,
   "trianglesInspect": 272,
@@ -84,10 +155,49 @@
   "pass": true
  },
  {
+  "id": "avatars.hair_cap.glb",
+  "path": "avatars/hair_cap.glb",
+  "format": "glb",
+  "bytes": 10764,
+  "triangles": 277,
+  "primitives": 2,
+  "trianglesInspect": 277,
+  "budget": {
+   "triangles": 500
+  },
+  "pass": true
+ },
+ {
+  "id": "avatars.hair_curly.glb",
+  "path": "avatars/hair_curly.glb",
+  "format": "glb",
+  "bytes": 8572,
+  "triangles": 308,
+  "primitives": 1,
+  "trianglesInspect": 308,
+  "budget": {
+   "triangles": 500
+  },
+  "pass": true
+ },
+ {
+  "id": "avatars.hair_helm_ojek.glb",
+  "path": "avatars/hair_helm_ojek.glb",
+  "format": "glb",
+  "bytes": 11112,
+  "triangles": 268,
+  "primitives": 2,
+  "trianglesInspect": 268,
+  "budget": {
+   "triangles": 500
+  },
+  "pass": true
+ },
+ {
   "id": "avatars.hair_hijab.glb",
   "path": "avatars/hair_hijab.glb",
   "format": "glb",
-  "bytes": 8656,
+  "bytes": 8632,
   "triangles": 288,
   "primitives": 1,
   "trianglesInspect": 288,
@@ -100,7 +210,7 @@
   "id": "avatars.hair_peci.glb",
   "path": "avatars/hair_peci.glb",
   "format": "glb",
-  "bytes": 10264,
+  "bytes": 10236,
   "triangles": 208,
   "primitives": 2,
   "trianglesInspect": 208,
@@ -110,10 +220,23 @@
   "pass": true
  },
  {
+  "id": "avatars.hair_ponytail.glb",
+  "path": "avatars/hair_ponytail.glb",
+  "format": "glb",
+  "bytes": 8508,
+  "triangles": 314,
+  "primitives": 1,
+  "trianglesInspect": 314,
+  "budget": {
+   "triangles": 500
+  },
+  "pass": true
+ },
+ {
   "id": "avatars.hair_slick.glb",
   "path": "avatars/hair_slick.glb",
   "format": "glb",
-  "bytes": 8468,
+  "bytes": 8452,
   "triangles": 308,
   "primitives": 1,
   "trianglesInspect": 308,
@@ -126,7 +249,7 @@
   "id": "avatars.palette.json",
   "path": "avatars/palette.json",
   "format": "json",
-  "bytes": 7066,
+  "bytes": 17814,
   "budget": null,
   "pass": true
  },
@@ -134,21 +257,29 @@
   "id": "avatars.palette_strip.png",
   "path": "avatars/palette_strip.png",
   "format": "png",
-  "bytes": 13507,
+  "bytes": 16021,
   "size": [
    256,
-   256
+   512
   ],
-  "gpuBytes": 262144,
+  "gpuBytes": 524288,
   "budget": null,
   "pass": true,
   "note": "PNG loaded raw: RGBA8, no mips"
  },
  {
+  "id": "avatars.reactions.json",
+  "path": "avatars/reactions.json",
+  "format": "json",
+  "bytes": 8051,
+  "budget": null,
+  "pass": true
+ },
+ {
   "id": "avatars.top_batik.glb",
   "path": "avatars/top_batik.glb",
   "format": "glb",
-  "bytes": 9364,
+  "bytes": 9368,
   "triangles": 330,
   "primitives": 1,
   "trianglesInspect": 330,
@@ -158,10 +289,23 @@
   "pass": true
  },
  {
+  "id": "avatars.top_hoodie.glb",
+  "path": "avatars/top_hoodie.glb",
+  "format": "glb",
+  "bytes": 9292,
+  "triangles": 374,
+  "primitives": 1,
+  "trianglesInspect": 374,
+  "budget": {
+   "triangles": 400
+  },
+  "pass": true
+ },
+ {
   "id": "avatars.top_jacket.glb",
   "path": "avatars/top_jacket.glb",
   "format": "glb",
-  "bytes": 9900,
+  "bytes": 9880,
   "triangles": 376,
   "primitives": 1,
   "trianglesInspect": 376,
@@ -171,10 +315,36 @@
   "pass": true
  },
  {
+  "id": "avatars.top_jersey.glb",
+  "path": "avatars/top_jersey.glb",
+  "format": "glb",
+  "bytes": 9824,
+  "triangles": 313,
+  "primitives": 1,
+  "trianglesInspect": 313,
+  "budget": {
+   "triangles": 400
+  },
+  "pass": true
+ },
+ {
+  "id": "avatars.top_koko.glb",
+  "path": "avatars/top_koko.glb",
+  "format": "glb",
+  "bytes": 9288,
+  "triangles": 374,
+  "primitives": 1,
+  "trianglesInspect": 374,
+  "budget": {
+   "triangles": 400
+  },
+  "pass": true
+ },
+ {
   "id": "avatars.top_tee.glb",
   "path": "avatars/top_tee.glb",
   "format": "glb",
-  "bytes": 8928,
+  "bytes": 8944,
   "triangles": 312,
   "primitives": 1,
   "trianglesInspect": 312,
@@ -2101,10 +2271,42 @@
   "note": "PNG loaded raw: RGBA8 x4/3 mips; source of the KTX2 next to it; not loaded at runtime"
  },
  {
+  "id": "preview.avatars_accessories.png",
+  "path": "preview/avatars_accessories.png",
+  "format": "png",
+  "bytes": 8870131,
+  "size": [
+   3040,
+   3879
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_angry.gif",
+  "path": "preview/avatars_anim_angry.gif",
+  "format": "gif",
+  "bytes": 86450,
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_angry.png",
+  "path": "preview/avatars_anim_angry.png",
+  "format": "png",
+  "bytes": 343625,
+  "size": [
+   1190,
+   280
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
   "id": "preview.avatars_anim_clap.gif",
   "path": "preview/avatars_anim_clap.gif",
   "format": "gif",
-  "bytes": 72739,
+  "bytes": 69441,
   "budget": null,
   "pass": true
  },
@@ -2112,10 +2314,10 @@
   "id": "preview.avatars_anim_clap.png",
   "path": "preview/avatars_anim_clap.png",
   "format": "png",
-  "bytes": 1244748,
+  "bytes": 343120,
   "size": [
-   2380,
-   560
+   1190,
+   280
   ],
   "budget": null,
   "pass": true
@@ -2124,7 +2326,7 @@
   "id": "preview.avatars_anim_collapse.gif",
   "path": "preview/avatars_anim_collapse.gif",
   "format": "gif",
-  "bytes": 72566,
+  "bytes": 74159,
   "budget": null,
   "pass": true
  },
@@ -2132,10 +2334,50 @@
   "id": "preview.avatars_anim_collapse.png",
   "path": "preview/avatars_anim_collapse.png",
   "format": "png",
-  "bytes": 1216574,
+  "bytes": 334999,
   "size": [
-   2380,
-   560
+   1190,
+   280
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_collapse_far.gif",
+  "path": "preview/avatars_anim_collapse_far.gif",
+  "format": "gif",
+  "bytes": 64637,
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_collapse_far.png",
+  "path": "preview/avatars_anim_collapse_far.png",
+  "format": "png",
+  "bytes": 325571,
+  "size": [
+   1190,
+   280
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_cry.gif",
+  "path": "preview/avatars_anim_cry.gif",
+  "format": "gif",
+  "bytes": 95272,
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_cry.png",
+  "path": "preview/avatars_anim_cry.png",
+  "format": "png",
+  "bytes": 337298,
+  "size": [
+   1190,
+   280
   ],
   "budget": null,
   "pass": true
@@ -2144,7 +2386,7 @@
   "id": "preview.avatars_anim_draw_card.gif",
   "path": "preview/avatars_anim_draw_card.gif",
   "format": "gif",
-  "bytes": 61645,
+  "bytes": 58057,
   "budget": null,
   "pass": true
  },
@@ -2152,10 +2394,70 @@
   "id": "preview.avatars_anim_draw_card.png",
   "path": "preview/avatars_anim_draw_card.png",
   "format": "png",
-  "bytes": 1212323,
+  "bytes": 334089,
   "size": [
-   2380,
-   560
+   1190,
+   280
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_draw_card_pile.gif",
+  "path": "preview/avatars_anim_draw_card_pile.gif",
+  "format": "gif",
+  "bytes": 93982,
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_draw_card_pile.png",
+  "path": "preview/avatars_anim_draw_card_pile.png",
+  "format": "png",
+  "bytes": 334398,
+  "size": [
+   1190,
+   280
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_fidget.gif",
+  "path": "preview/avatars_anim_fidget.gif",
+  "format": "gif",
+  "bytes": 73863,
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_fidget.png",
+  "path": "preview/avatars_anim_fidget.png",
+  "format": "png",
+  "bytes": 335232,
+  "size": [
+   1190,
+   280
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_fist_pump.gif",
+  "path": "preview/avatars_anim_fist_pump.gif",
+  "format": "gif",
+  "bytes": 75340,
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_fist_pump.png",
+  "path": "preview/avatars_anim_fist_pump.png",
+  "format": "png",
+  "bytes": 336938,
+  "size": [
+   1190,
+   280
   ],
   "budget": null,
   "pass": true
@@ -2164,7 +2466,7 @@
   "id": "preview.avatars_anim_idle.gif",
   "path": "preview/avatars_anim_idle.gif",
   "format": "gif",
-  "bytes": 92858,
+  "bytes": 88965,
   "budget": null,
   "pass": true
  },
@@ -2172,10 +2474,50 @@
   "id": "preview.avatars_anim_idle.png",
   "path": "preview/avatars_anim_idle.png",
   "format": "png",
-  "bytes": 1203925,
+  "bytes": 332458,
   "size": [
-   2380,
-   560
+   1190,
+   280
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_idle_b.gif",
+  "path": "preview/avatars_anim_idle_b.gif",
+  "format": "gif",
+  "bytes": 159343,
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_idle_b.png",
+  "path": "preview/avatars_anim_idle_b.png",
+  "format": "png",
+  "bytes": 347903,
+  "size": [
+   1190,
+   280
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_laugh.gif",
+  "path": "preview/avatars_anim_laugh.gif",
+  "format": "gif",
+  "bytes": 78961,
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_laugh.png",
+  "path": "preview/avatars_anim_laugh.png",
+  "format": "png",
+  "bytes": 345581,
+  "size": [
+   1190,
+   280
   ],
   "budget": null,
   "pass": true
@@ -2184,7 +2526,7 @@
   "id": "preview.avatars_anim_play_card.gif",
   "path": "preview/avatars_anim_play_card.gif",
   "format": "gif",
-  "bytes": 56152,
+  "bytes": 61535,
   "budget": null,
   "pass": true
  },
@@ -2192,10 +2534,10 @@
   "id": "preview.avatars_anim_play_card.png",
   "path": "preview/avatars_anim_play_card.png",
   "format": "png",
-  "bytes": 1227022,
+  "bytes": 340471,
   "size": [
-   2380,
-   560
+   1190,
+   280
   ],
   "budget": null,
   "pass": true
@@ -2204,7 +2546,7 @@
   "id": "preview.avatars_anim_recoil.gif",
   "path": "preview/avatars_anim_recoil.gif",
   "format": "gif",
-  "bytes": 64123,
+  "bytes": 66778,
   "budget": null,
   "pass": true
  },
@@ -2212,10 +2554,30 @@
   "id": "preview.avatars_anim_recoil.png",
   "path": "preview/avatars_anim_recoil.png",
   "format": "png",
-  "bytes": 1258683,
+  "bytes": 348638,
   "size": [
-   2380,
-   560
+   1190,
+   280
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_shock.gif",
+  "path": "preview/avatars_anim_shock.gif",
+  "format": "gif",
+  "bytes": 76333,
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_shock.png",
+  "path": "preview/avatars_anim_shock.png",
+  "format": "png",
+  "bytes": 337293,
+  "size": [
+   1190,
+   280
   ],
   "budget": null,
   "pass": true
@@ -2224,7 +2586,7 @@
   "id": "preview.avatars_anim_shout.gif",
   "path": "preview/avatars_anim_shout.gif",
   "format": "gif",
-  "bytes": 95614,
+  "bytes": 93732,
   "budget": null,
   "pass": true
  },
@@ -2232,10 +2594,178 @@
   "id": "preview.avatars_anim_shout.png",
   "path": "preview/avatars_anim_shout.png",
   "format": "png",
-  "bytes": 1269435,
+  "bytes": 351188,
   "size": [
-   2380,
-   560
+   1190,
+   280
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_slump_idle.gif",
+  "path": "preview/avatars_anim_slump_idle.gif",
+  "format": "gif",
+  "bytes": 79032,
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_slump_idle.png",
+  "path": "preview/avatars_anim_slump_idle.png",
+  "format": "png",
+  "bytes": 321189,
+  "size": [
+   1190,
+   280
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_slump_idle_far.gif",
+  "path": "preview/avatars_anim_slump_idle_far.gif",
+  "format": "gif",
+  "bytes": 61304,
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_slump_idle_far.png",
+  "path": "preview/avatars_anim_slump_idle_far.png",
+  "format": "png",
+  "bytes": 312455,
+  "size": [
+   1190,
+   280
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_small_1.png",
+  "path": "preview/avatars_anim_small_1.png",
+  "format": "png",
+  "bytes": 1502153,
+  "size": [
+   976,
+   1610
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_small_2.png",
+  "path": "preview/avatars_anim_small_2.png",
+  "format": "png",
+  "bytes": 1483543,
+  "size": [
+   976,
+   1610
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_small_3.png",
+  "path": "preview/avatars_anim_small_3.png",
+  "format": "png",
+  "bytes": 1513566,
+  "size": [
+   976,
+   1610
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_small_4.png",
+  "path": "preview/avatars_anim_small_4.png",
+  "format": "png",
+  "bytes": 392883,
+  "size": [
+   976,
+   460
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_smug.gif",
+  "path": "preview/avatars_anim_smug.gif",
+  "format": "gif",
+  "bytes": 86900,
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_smug.png",
+  "path": "preview/avatars_anim_smug.png",
+  "format": "png",
+  "bytes": 345074,
+  "size": [
+   1190,
+   280
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_sulk.gif",
+  "path": "preview/avatars_anim_sulk.gif",
+  "format": "gif",
+  "bytes": 83131,
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_sulk.png",
+  "path": "preview/avatars_anim_sulk.png",
+  "format": "png",
+  "bytes": 343227,
+  "size": [
+   1190,
+   280
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_taunt_wave.gif",
+  "path": "preview/avatars_anim_taunt_wave.gif",
+  "format": "gif",
+  "bytes": 79669,
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_taunt_wave.png",
+  "path": "preview/avatars_anim_taunt_wave.png",
+  "format": "png",
+  "bytes": 337454,
+  "size": [
+   1190,
+   280
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_thumbs_up.gif",
+  "path": "preview/avatars_anim_thumbs_up.gif",
+  "format": "gif",
+  "bytes": 66446,
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_anim_thumbs_up.png",
+  "path": "preview/avatars_anim_thumbs_up.png",
+  "format": "png",
+  "bytes": 348961,
+  "size": [
+   1190,
+   280
   ],
   "budget": null,
   "pass": true
@@ -2244,7 +2774,7 @@
   "id": "preview.avatars_anim_win.gif",
   "path": "preview/avatars_anim_win.gif",
   "format": "gif",
-  "bytes": 106900,
+  "bytes": 105486,
   "budget": null,
   "pass": true
  },
@@ -2252,10 +2782,10 @@
   "id": "preview.avatars_anim_win.png",
   "path": "preview/avatars_anim_win.png",
   "format": "png",
-  "bytes": 1228445,
+  "bytes": 338555,
   "size": [
-   2380,
-   560
+   1190,
+   280
   ],
   "budget": null,
   "pass": true
@@ -2264,7 +2794,7 @@
   "id": "preview.avatars_at_table.png",
   "path": "preview/avatars_at_table.png",
   "format": "png",
-  "bytes": 1635240,
+  "bytes": 1691854,
   "size": [
    1600,
    900
@@ -2285,13 +2815,253 @@
   "pass": true
  },
  {
+  "id": "preview.avatars_flair.png",
+  "path": "preview/avatars_flair.png",
+  "format": "png",
+  "bytes": 1477839,
+  "size": [
+   2000,
+   1100
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
   "id": "preview.avatars_lineup.png",
   "path": "preview/avatars_lineup.png",
   "format": "png",
-  "bytes": 2934245,
+  "bytes": 11162073,
   "size": [
-   2400,
-   1640
+   3200,
+   4687
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_lineup_48px.png",
+  "path": "preview/avatars_lineup_48px.png",
+  "format": "png",
+  "bytes": 1035763,
+  "size": [
+   848,
+   1243
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_seats_collapse_10p.png",
+  "path": "preview/avatars_seats_collapse_10p.png",
+  "format": "png",
+  "bytes": 695136,
+  "size": [
+   1200,
+   675
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_seats_collapse_10p_side.png",
+  "path": "preview/avatars_seats_collapse_10p_side.png",
+  "format": "png",
+  "bytes": 324184,
+  "size": [
+   675,
+   525
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_seats_collapse_10p_side3.png",
+  "path": "preview/avatars_seats_collapse_10p_side3.png",
+  "format": "png",
+  "bytes": 324332,
+  "size": [
+   675,
+   525
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_seats_collapse_8p.png",
+  "path": "preview/avatars_seats_collapse_8p.png",
+  "format": "png",
+  "bytes": 449916,
+  "size": [
+   960,
+   540
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_seats_collapse_8p_side.png",
+  "path": "preview/avatars_seats_collapse_8p_side.png",
+  "format": "png",
+  "bytes": 209816,
+  "size": [
+   540,
+   420
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_seats_collapse_8p_side3.png",
+  "path": "preview/avatars_seats_collapse_8p_side3.png",
+  "format": "png",
+  "bytes": 216876,
+  "size": [
+   540,
+   420
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_seats_collapse_9p.png",
+  "path": "preview/avatars_seats_collapse_9p.png",
+  "format": "png",
+  "bytes": 693196,
+  "size": [
+   1200,
+   675
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_seats_collapse_9p_side.png",
+  "path": "preview/avatars_seats_collapse_9p_side.png",
+  "format": "png",
+  "bytes": 317035,
+  "size": [
+   675,
+   525
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_seats_collapse_9p_side3.png",
+  "path": "preview/avatars_seats_collapse_9p_side3.png",
+  "format": "png",
+  "bytes": 325872,
+  "size": [
+   675,
+   525
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_seats_collapse_far_10p.png",
+  "path": "preview/avatars_seats_collapse_far_10p.png",
+  "format": "png",
+  "bytes": 452737,
+  "size": [
+   960,
+   540
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_seats_collapse_far_10p_side.png",
+  "path": "preview/avatars_seats_collapse_far_10p_side.png",
+  "format": "png",
+  "bytes": 212745,
+  "size": [
+   540,
+   420
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_seats_collapse_far_10p_side3.png",
+  "path": "preview/avatars_seats_collapse_far_10p_side3.png",
+  "format": "png",
+  "bytes": 213880,
+  "size": [
+   540,
+   420
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_seats_mix_10p.png",
+  "path": "preview/avatars_seats_mix_10p.png",
+  "format": "png",
+  "bytes": 470566,
+  "size": [
+   960,
+   540
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_seats_mix_10p_side.png",
+  "path": "preview/avatars_seats_mix_10p_side.png",
+  "format": "png",
+  "bytes": 216203,
+  "size": [
+   540,
+   420
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_seats_mix_10p_side3.png",
+  "path": "preview/avatars_seats_mix_10p_side3.png",
+  "format": "png",
+  "bytes": 219782,
+  "size": [
+   540,
+   420
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_seats_mix_8p.png",
+  "path": "preview/avatars_seats_mix_8p.png",
+  "format": "png",
+  "bytes": 465927,
+  "size": [
+   960,
+   540
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_seats_mix_8p_side.png",
+  "path": "preview/avatars_seats_mix_8p_side.png",
+  "format": "png",
+  "bytes": 210577,
+  "size": [
+   540,
+   420
+  ],
+  "budget": null,
+  "pass": true
+ },
+ {
+  "id": "preview.avatars_seats_mix_8p_side3.png",
+  "path": "preview/avatars_seats_mix_8p_side3.png",
+  "format": "png",
+  "bytes": 217993,
+  "size": [
+   540,
+   420
   ],
   "budget": null,
   "pass": true

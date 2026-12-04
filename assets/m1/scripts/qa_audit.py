@@ -12,10 +12,13 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import qa_avatars
 import qa_manifest
+from avatar_common import ACC_KINDS, CLIPS, FLAIR_KINDS, HAIR_KINDS, TOP_KINDS
 from qa_lib import KB, MB, ROOT, glb_stats, image_size, ktx2_info, rel
 
 missing, notes = [], []
+AV = {}          # detail of the avatar checks (qa_avatars.run), filled in main()
 
 
 def need(path, size=None, what=""):
@@ -135,10 +138,12 @@ def completeness():
             missing.append(f"warung mesh {m['name']} lacks COLOR_0 or TEXCOORD_1")
 
     # section 5
-    for f in ["base_body", "hair_peci", "hair_slick", "hair_hijab", "hair_bucket", "top_tee", "top_batik",
-              "top_jacket", "anims"]:
+    # section 5, extended by M4-E1-S04 (design/assets/avatars.md): 8 hair, 6 tops, 4 accessories, flair, 23 clips, reactions
+    for f in ["base_body", "anims", "flair"] + [f"hair_{k}" for k in HAIR_KINDS] + [f"top_{k}" for k in TOP_KINDS] + [f"acc_{k}" for k in ACC_KINDS]:
         need(f"avatars/{f}.glb")
-    need("avatars/palette_strip.png", (256, 256)); need("avatars/palette.json")
+    if (len(HAIR_KINDS), len(TOP_KINDS), len(ACC_KINDS) + 1, len(FLAIR_KINDS)) != (8, 6, 5, 4):
+        missing.append("avatar slot counts differ from avatars.md (8 hair, 6 tops, 5 accessories incl. none, 4 flair)")
+    need("avatars/palette_strip.png", (256, 512)); need("avatars/palette.json"); need("avatars/reactions.json")
     need("avatars/faces_atlas.png", (1024, 1024)); need("avatars/faces_atlas.ktx2", (1024, 1024))
     need("avatars/faces_atlas.json"); need("avatars/bot_presets.json")
     faces = [f["id"] for f in jload("avatars/faces_atlas.json")["faces"]]
@@ -146,14 +151,14 @@ def completeness():
     if faces != want:
         missing.append(f"faces_atlas.json ids differ: {faces}")
     clips = glb_stats(ROOT / "avatars/anims.glb")["animations"]
-    wantc = "idle play_card draw_card recoil collapse shout win clap".split()
-    if clips != wantc:
+    wantc = list(CLIPS)
+    if clips != wantc or clips[:8] != "idle play_card draw_card recoil collapse shout win clap".split() or len(clips) != 23:
         missing.append(f"anims.glb clips {clips}")
     bots = jload("avatars/bot_presets.json")["bots"]
     if len(bots) != 10:
         missing.append(f"bot_presets: {len(bots)}")
     for b in bots:
-        for k in ("name", "skin", "hair", "top", "colourway"):
+        for k in ("name", "skin", "hair", "top", "colourway", "acc", "accMesh", "accUOffset", "flair", "flairMesh", "flairNode"):
             if k not in b:
                 missing.append(f"bot_presets: {b.get('name')} lacks {k}")
     pal = jload("avatars/palette.json")
@@ -161,7 +166,8 @@ def completeness():
         missing.append(f"palette.json skins {len(pal['skin'])}")
     joints = glb_stats(ROOT / "avatars/base_body.glb")["joints"]
     notes.append(f"avatar joints: {len(joints)} (brief states 18, lists 16)")
-    need("preview/avatars_lineup.png")
+    for f in ["lineup", "lineup_48px", "accessories", "flair", "at_table", "faces"]:
+        need(f"preview/avatars_{f}.png")
     for c in wantc:
         need(f"preview/avatars_anim_{c}.png")
 
@@ -253,15 +259,19 @@ def scene(entries):
     pr = lambda p: E[p]["primitives"]
     bots = jload("avatars/bot_presets.json")["bots"]
     body = t("avatars/base_body.glb")
-    av_tris = [body + t(b["hairMesh"]) + t(b["topMesh"]) for b in bots]
-    worst = body + max(t(f"avatars/hair_{h}.glb") for h in ("peci", "slick", "hijab", "bucket")) + \
-        max(t(f"avatars/top_{x}.glb") for x in ("tee", "batik", "jacket"))
-    av_calls = pr("avatars/base_body.glb") + 1 + 1  # body (2 prims: body + face) + hair + top
+    flair = E["avatars/flair.glb"]["meshTriangles"]
+    av_tris = [body + t(b["hairMesh"]) + t(b["topMesh"]) + (t(b["accMesh"]) if b["accMesh"] else 0) + flair[b["flairNode"]] for b in bots]
+    worst = AV["worst"][0]                        # qa_avatars: worst legal body + hair + top + accessory + flair
+    # per bot: body (2 primitives: body + face plane) + hair (2 with headwear over hair) + top + accessory
+    calls = [pr("avatars/base_body.glb") + pr(b["hairMesh"]) + pr(b["topMesh"]) + (pr(b["accMesh"]) if b["accMesh"] else 0) for b in bots]
+    av_calls = sum(calls)
     rows = [
         ("Arena warung_kopi", t("env/warung_kopi.glb"), pr("env/warung_kopi.glb"), "3 meshes: opaque, cutout, bulbs"),
         ("Table", t("env/table_base.glb"), pr("env/table_base.glb"), "2 primitives: wood + felt"),
         ("10 stools (worst case; 6 in the previews)", 10 * t("env/stool.glb"), 1, "one InstancedMesh"),
-        ("10 avatars, bot presets as authored", sum(av_tris), 10 * av_calls, f"{av_calls} calls each: body, face plane, hair, top"),
+        ("10 avatars, bot presets as authored (incl. accessory and table flair triangles)", sum(av_tris), av_calls,
+         f"{min(calls)}-{max(calls)} calls each: body, face plane, hair (+1 with headwear), top, accessory"),
+        ("Table flair, 10 seats (triangles counted in the row above)", 0, 1, "4 meshes, one material: merged or instanced into one call"),
         ("120 cards (card_mesh_std)", 120 * t("cards/card_mesh_std.glb"), 1, "one InstancedMesh, per-instance atlas cell"),
         ("2 stacks (draw / discard)", 2 * t("cards/card_mesh_stack.glb"), 1, "one InstancedMesh"),
         ("2 coins", 2 * t("cards/coin.glb"), 1, "one InstancedMesh"),
@@ -271,15 +281,18 @@ def scene(entries):
     tot_tris = sum(r[1] for r in rows)
     tot_calls = assets_calls + sum(x[1] for x in extra)
     worst_tris = tot_tris - sum(av_tris) + 10 * worst
-    merged = tot_calls - 10 * av_calls + 10 * 2
+    merged = tot_calls - av_calls + 10 * 2
     return dict(rows=rows, extra=extra, tris=tot_tris, worst_tris=worst_tris, calls=tot_calls,
-                asset_calls=assets_calls, merged_calls=merged, av_tris=av_tris)
+                asset_calls=assets_calls, merged_calls=merged, av_tris=av_tris, av_calls=av_calls)
 
 
 NOTES_ISSUES = """\
 - **Card confusion test.** SSIM >= 0.85 whole-corner threshold: 81 of 4,656 pairs flagged. 76 are the same face in two suits (accepted by the art director: suit glyph and colour carry the difference) and 5 are different faces (`n3` vs `n5` in four suits at 0.89, `n2_yellow` vs `n3_yellow` 0.854; the typeface). The local metric (worst tenth of the corner) passes all pairs (worst 0.569 against 0.60).
 - **Placeholder legend text.** Lines for the two coins and the two threat cards (`wildFinalAttack`, `wildSuddenDeath`) describe what is on the card, because BRIEF 3.2 states no rule; the real rule text must come from design. Card names in Indonesian are the pack author's labels and are **not signed off**.
 - **Hijab drape clips raised arms.** The drape is a single sheet; arms pass through it in `shout` / `win` / `clap` poses.
+- **Avatar set (M4-E1-S04) residuals.** At 9-10 players (0.85 avatar scale) the collapsed pair is `collapse_far` / `slump_idle_far`: hips on the stool, no root lift, face against the outside of the rim with the chin 6.3 cm below the table top (the rig cannot reach the rim top without lifting; the shipped `collapse` was 11.7 cm below); `play_card` / `draw_card` / `draw_card_pile` still fall about 13 cm short there; `play_card` / `draw_card` land the palm about 9 cm short of the real table edge at every count; in `smug` the leaning head carries hair up to 11 cm across the half-way line to the neighbour at 8 players (it does not reach an idle neighbour); the shoulder towel is rigid; the hoodie's hood is mostly hidden from the front. See DECISIONS "Avatars" and the clearance tables in STATE.
+- **Table flair is drawn at 0.6x its authored size in the game** (owner decision 2026-12-04). Known issue, recorded and not to be fixed now: at 3-4 players the gorengan plate touches a corner of a full card fan.
+- **Palette strip is 256 x 512**, not the 256 x 256 of `design/assets/avatars.md`; the mouth accessory is a lollipop; the body and flair are original, not restyled CC0 packs (amendment note at the end of that spec).
 - **Avatar bones.** The brief says 18 bones but lists 16; the rig has 18 including `leg.L` / `leg.R` (drop them and weight the shins to `root` if 16 was meant).
 - **External KTX2 references.** The environment and avatar glbs reference `warung_atlas.ktx2`, `felt_warung.ktx2`, `faces_atlas.ktx2` as external files (KHR_texture_basisu, no embedded fallback in the env glbs). Accepted by the art director for the arena; loading in three.js is only exercised by `viewer/index.html`, which has not been run by the pack author.
 - **Lightmap bound via extras.** glTF has no lightmap slot: each env material carries `extras.lightMap` / `lightMapTexCoord: 1`; the game must bind `warung_lightmap.ktx2` on TEXCOORD_1 (see README).
@@ -287,7 +300,7 @@ NOTES_ISSUES = """\
 - **Sun tint deviation.** The lightmap sun term has a golden grade (x1.0 / 0.94 / 0.82) over `#FFF5E6`; accepted by the art director (set `SUN_TINT` to ones to remove).
 - **Sticker pack is an addition** (33 stickers, 2048 atlas) that is not in the brief.
 - **KTX2 colour space.** All KTX2 files carry the sRGB transfer function in their data format descriptor (checked by `qa_lib.ktx2_info`). The lightmap and all colour atlases are therefore sRGB-flagged, which matches how they are meant to be sampled; KTX2Loader derives `colorSpace` from it.
-- **Meter amber, mode-tile tints, avatar colour picks** are art-direction calls awaiting sign-off (DECISIONS: VFX and UI, UI modes, Avatars).
+- **Meter amber, mode-tile tints, M1 avatar colour picks** are art-direction calls awaiting sign-off (DECISIONS: VFX and UI, UI modes, Avatars). The M4-E1-S04 colourways, the `play_card` face `grin` and `drawPile: 3` were approved by the owner on 2026-12-04.
 - **Ink on Bara red** (+62 tag) is 2.83:1, below 3:1, kept because the ADDENDUM fixes it.
 - **Hero back** `card_back_hero.png`: the brief's "slot for the hero top card" was read as a reserved 49 px strip; confirm.
 - **Green** stays `#4EC283`: a truer grass green fails the deuteranopia / tritanopia checks.
@@ -303,6 +316,8 @@ def main():
     mpath = ROOT / "manifest.json"
     completeness()
     bad_text, bad_ref = hygiene()
+    av_rows, av_detail = qa_avatars.run()
+    AV.update(av_detail)
     sc = scene(entries)
 
     E = {e["path"]: e for e in entries}
@@ -314,6 +329,9 @@ def main():
     tri_rules = {k: v["budget"]["triangles"] for k, v in E.items() if v["budget"] and "triangles" in v["budget"]}
     for p, lim in tri_rules.items():
         add(f"`{p}` triangles", f"{E[p]['triangles']:,}", f"{lim:,}", E[p]["triangles"] <= lim)
+    fl = E["avatars/flair.glb"]
+    add("`avatars/flair.glb` triangles per mesh (" + ", ".join(f"{k} {v}" for k, v in sorted(fl["meshTriangles"].items())) + ")",
+        f"{max(fl['meshTriangles'].values())}", f"{fl['budget']['trianglesPerMesh']}", fl["pass"])
     add("`avatars/anims.glb` size", f"{E['avatars/anims.glb']['bytes']:,} B", f"{1500*KB:,} B", E['avatars/anims.glb']['pass'])
     for p in ("cards/card_atlas_4k.ktx2", "cards/card_atlas_2k.ktx2"):
         add(f"`{p}` GPU (assumption in manifest)", f"{E[p]['gpuBytes']/1e6:.1f} MB ({E[p]['gpuBytes']/MB:.1f} MiB)",
@@ -333,6 +351,8 @@ def main():
     add("Whole-scene triangles (as authored bot presets)", f"{sc['tris']:,}", "150,000", sc["tris"] <= 150000)
     add("Whole-scene triangles (10 worst-case avatars)", f"{sc['worst_tris']:,}", "150,000", sc["worst_tris"] <= 150000)
     add("Whole-scene draw calls (estimate)", f"{sc['calls']}", "100", sc["calls"] <= 100)
+    for name, value, limit, ok in av_rows:      # scripts/qa_avatars.py, blocking (M4-E1-S04)
+        add("Avatars: " + name, value, limit, ok)
     add("Completeness: missing / misnamed files", str(len(missing)), "0", not missing)
     add("SVGs containing `<text`", str(len(bad_text)), "0", not bad_text)
     add("Files referencing a path outside the pack", str(len(bad_ref)), "0", not bad_ref)
@@ -351,12 +371,12 @@ def main():
     out += [f"| {a} | {b:,} | {c} | {d} |" for a, b, c, d in sc["rows"]]
     out += [f"| {a} | 0 | {b} | assumed, not shipped geometry |" for a, b in sc["extra"]]
     out += [f"| **Total** | **{sc['tris']:,}** (worst-case avatars {sc['worst_tris']:,}) | **{sc['calls']}** | limits 150,000 / 100 |", "",
-            f"Asset-driven calls only: {sc['asset_calls']}. If each avatar's body, hair and top are merged at spawn (README), avatar calls drop from 40 to 20 and the total to {sc['merged_calls']}. "
+            f"Asset-driven calls only: {sc['asset_calls']}. If each avatar's body, hair, top and accessory are merged at spawn (README), avatar calls drop from {sc['av_calls']} to 20 and the total to {sc['merged_calls']}. "
             "Assumes frustum-visible everything (no culling), baked lighting (no shadow-map pass), no post-processing passes, and a custom per-instance UV offset for the instanced cards. "
             "Skinned avatar materials are separate clones (one UV offset each), so they cannot batch.", "",
             "### Completeness audit", ""]
     out += ([f"Missing or misnamed: {len(missing)}"] + [f"- {m}" for m in missing]) if missing else \
-        ["All files listed in BRIEF 2-6 (with ADDENDUM names) exist with the expected dimensions: 97 card cells and faces, 5 mode tiles, 3 legends, 8 clips by name, 16 faces, 10 bot presets, 6 skins, every KTX2 with a full mip chain."]
+        ["All files listed in BRIEF 2-6 (with ADDENDUM names) exist with the expected dimensions: 97 card cells and faces, 5 mode tiles, 3 legends, 23 clips by name (the 8 M1 names first), 8 hair, 6 tops, 4 accessories and 4 table-flair meshes, 16 faces, 10 bot presets, 6 skins, every KTX2 with a full mip chain."]
     out += ["", "Notes: " + "; ".join(notes), "",
             f"SVGs containing `<text`: {len(bad_text)}" + (": " + ", ".join(bad_text) if bad_text else ""),
             f"External or outside-pack references: {len(bad_ref)}" + ("".join("\n- " + b for b in bad_ref)),
@@ -377,6 +397,8 @@ def main():
     print("bad_ref:", bad_ref)
     print("notes:", notes)
     print("scene:", sc["tris"], sc["worst_tris"], sc["calls"], sc["merged_calls"])
+    if npass != len(rows):
+        sys.exit(1)
 
 
 if __name__ == "__main__":

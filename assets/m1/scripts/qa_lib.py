@@ -149,3 +149,80 @@ def image_size(path: Path):
     from PIL import Image
     with Image.open(path) as im:
         return im.size, im.mode
+
+
+# ------------------------------------------------------------------ decoded glb data
+# The shipped glbs are meshopt-compressed (and mostly quantised), so vertex and key data cannot be read
+# from the file with struct alone. `decoded_glbs` writes plain-float twins into a work directory with
+# scripts/qa_glb_decode.cjs (gltf-transform's own reader + the meshoptimizer decoder); `accessor` reads them.
+_CT = {5120: "i1", 5121: "u1", 5122: "<i2", 5123: "<u2", 5125: "<u4", 5126: "<f4"}
+_NC = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
+_NORM = {5120: 127.0, 5121: 255.0, 5122: 32767.0, 5123: 65535.0}
+
+
+def gltf_node_modules() -> Path:
+    """node_modules that holds @gltf-transform/* and meshoptimizer (the npx cache of @gltf-transform/cli)."""
+    out = subprocess.run(["npx", "--yes", "-p", "@gltf-transform/cli", "-c", "which gltf-transform"],
+                         capture_output=True, text=True, timeout=300).stdout.strip().splitlines()[-1]
+    return Path(out).parent.parent
+
+
+def run_node(script: str, *args) -> None:
+    import os
+    env = dict(os.environ, NODE_PATH=str(gltf_node_modules()))
+    r = subprocess.run(["node", str(ROOT / "scripts" / script), *map(str, args)], capture_output=True, text=True, env=env, timeout=600)
+    if r.returncode:
+        raise RuntimeError(f"{script} failed: {(r.stdout + r.stderr)[-800:]}")
+
+
+def decoded_glbs(paths, outdir: Path) -> dict:
+    """{name: Path of the decoded twin}. `outdir` is a work directory (git-ignored), emptied of old twins first."""
+    outdir.mkdir(parents=True, exist_ok=True)
+    for old in outdir.glob("*.glb"):
+        old.unlink()
+    run_node("qa_glb_decode.cjs", outdir, *paths)
+    return {Path(p).stem: outdir / Path(p).name for p in paths}
+
+
+def glb_chunks(path: Path):
+    d = Path(path).read_bytes()
+    clen = struct.unpack("<I", d[12:16])[0]
+    j = json.loads(d[20:20 + clen])
+    rest = d[20 + clen:]
+    return j, (rest[8:8 + struct.unpack("<I", rest[:4])[0]] if rest else b"")
+
+
+def accessor(j: dict, blob: bytes, i: int):
+    """Accessor i of an UNCOMPRESSED glb as a float64 / int numpy array of shape (count, components); normalised ints -> floats."""
+    import numpy as np
+    a = j["accessors"][i]
+    bv = j["bufferViews"][a["bufferView"]]
+    dt = np.dtype(_CT[a["componentType"]])
+    nc = _NC[a["type"]]
+    off = bv.get("byteOffset", 0) + a.get("byteOffset", 0)
+    stride = bv.get("byteStride") or dt.itemsize * nc
+    raw = np.frombuffer(blob, dtype=np.uint8, count=stride * (a["count"] - 1) + dt.itemsize * nc, offset=off)
+    idx = (np.arange(a["count"])[:, None] * stride + np.arange(dt.itemsize * nc)[None, :]).ravel()
+    arr = raw[idx].view(dt).reshape(a["count"], nc)
+    if a.get("normalized"):
+        return np.maximum(arr.astype(np.float64) / _NORM[a["componentType"]], -1.0)
+    return arr.astype(np.float64) if a["componentType"] == 5126 else arr
+
+
+def validate_glb(path: Path):
+    """(error count, sorted warning codes) from `gltf-transform validate` (the Khronos glTF-Validator).
+
+    CSV rows are `code,message,severity,pointer`; severity 0 = error, 1 = warning, 2 = info, 3 = hint.
+    Returns (None, []) when npx is unavailable or the report cannot be read, so a caller never passes by accident.
+    """
+    try:
+        out = subprocess.run(["npx", "--yes", "@gltf-transform/cli", "validate", "--format", "csv", str(path)],
+                             capture_output=True, text=True, timeout=300)
+    except Exception:
+        return None, []
+    lines = out.stdout.splitlines()
+    if out.returncode or not lines or not lines[0].startswith("code,message,severity"):
+        return None, []
+    rows = list(csv.DictReader(io.StringIO("\n".join(l for l in lines if l.strip()))))
+    errs = [r for r in rows if r["severity"] == "0"]
+    return len(errs), sorted({r["code"] for r in rows if r["severity"] == "1"})
