@@ -7,7 +7,8 @@ import config from '../../data/config.json';
 import { FIELD, STEP, makeRng, newState, update, type State, type Tuning } from './game/rules';
 import { audioContext, clock, install, manual, params, seedFrom } from './hook';
 import { createOfflineClient, type OfflineClient } from './offline/client';
-import { WARUNG_TUNING } from './scene/layout';
+import { createCardLayer, layoutDemo } from './scene/cards';
+import { seatAnchors, WARUNG_TUNING } from './scene/layout';
 import { createWarungScene } from './scene/warung';
 
 // ---- Values: data/config.json holds every tuning value ----------------------------------
@@ -27,6 +28,28 @@ renderer.setPixelRatio(Math.min(devicePixelRatio || 1, WARUNG_TUNING.camera.maxP
 const orientParam = params.get('orient');
 const orient = orientParam === 'portrait' || orientParam === 'landscape' ? orientParam : undefined;
 const warung = createWarungScene();
+
+// ---- Cards (M1-E4-S02): one InstancedMesh from the procedural atlas. Debug views for evidence:
+// ?cards=gallery (every face top-down) | ?cards=table (piles + hand fan); ?cvd=protan|deutan
+// views the page through a Machado-2009 colour-vision simulation (art-bible §3 CVD check).
+const cardsParam = params.get('cards');
+const cardsMode = cardsParam === 'gallery' || cardsParam === 'table' ? cardsParam : undefined;
+const cards = cardsMode ? createCardLayer(160, renderer.capabilities.getMaxAnisotropy()) : undefined;
+if (cards && cardsMode) {
+  layoutDemo(cards, cardsMode, seatAnchors(6), WARUNG_TUNING.table.height);
+  warung.scene.add(cards.mesh);
+  // Gallery: cards only (lights kept), so the awning and props never cover a face.
+  if (cardsMode === 'gallery') warung.scene.traverse(o => { if (o instanceof THREE.Mesh && o !== cards.mesh) o.visible = false; });
+}
+const CVD: Record<string, string> = { // Machado 2009, severity 1.0
+  protan: '0.152 1.053 -0.205 0 0  0.115 0.786 0.099 0 0  -0.004 -0.048 1.052 0 0  0 0 0 1 0',
+  deutan: '0.367 0.861 -0.228 0 0  0.280 0.673 0.047 0 0  -0.012 0.043 0.969 0 0  0 0 0 1 0',
+};
+const cvd = CVD[params.get('cvd') ?? ''];
+if (cvd) {
+  document.body.insertAdjacentHTML('beforeend', `<svg width="0" height="0" style="position:absolute"><filter id="cvd" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="${cvd}"/></filter></svg>`);
+  canvas.style.filter = 'url(#cvd)';
+}
 
 const view = new THREE.Scene();
 view.background = new THREE.Color('#000');
@@ -58,6 +81,10 @@ function fit(): void { // fills the window at any size and pixel ratio
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
   warung.resize(innerWidth, innerHeight, orient); // picks the §3 portrait/landscape preset
+  if (cardsMode === 'gallery') { // top-down over the table so every face reads flat
+    warung.camera.position.set(0, WARUNG_TUNING.table.height + 5.6, 0.001);
+    warung.camera.lookAt(0, WARUNG_TUNING.table.height, 0);
+  }
   if (scene) scenes[scene].draw(); // a page that draws only on change must draw again here
 }
 
@@ -105,7 +132,13 @@ function render(): void { // the field's x and y are three.js's x and z
     renderer.render(warung.scene, warung.camera);
     if (!budgetLogged) { // perf budget check (≤100 calls / ≤150k tris total; arena ≤20 / ≤25k)
       budgetLogged = true;
-      console.log(`warung render: ${renderer.info.render.calls} calls, ${renderer.info.render.triangles} tris`);
+      const { calls, triangles } = renderer.info.render;
+      console.log(`warung render: ${calls} calls, ${triangles} tris`);
+      if (cards) { // the card layer alone: render it once more by itself
+        renderer.render(cards.mesh, warung.camera);
+        console.log(`cards render: ${renderer.info.render.calls} calls, ${renderer.info.render.triangles} tris, ${cards.mesh.count} cards`);
+        renderer.render(warung.scene, warung.camera);
+      }
     }
     return;
   }
@@ -117,7 +150,7 @@ const scenes: Record<string, Scene> = {
   title: {
     update() { if (pressed('Enter') || pressed('Space')) { reset(); tone(440, 0.1); scene = 'play'; } },
     draw() {
-      say(`<div style="font-size:40px">${TITLE}</div>${CONTROLS.map(c => `<div>${c}</div>`).join('')}<div>Enter to start</div>`);
+      if (cardsMode) say(''); else say(`<div style="font-size:40px">${TITLE}</div>${CONTROLS.map(c => `<div>${c}</div>`).join('')}<div>Enter to start</div>`);
       render();
     },
   },
