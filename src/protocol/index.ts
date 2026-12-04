@@ -168,7 +168,9 @@ export const clientMessageSchema = z.discriminatedUnion('type', [
 ]);
 
 const seatInfo = z.strictObject({ name, bot: z.boolean(), connected: z.boolean(), ready: z.boolean() });
-export const ERROR_CODES = ['badMessage', 'badVersion', 'rateLimited', 'roomNotFound', 'roomFull', 'notHost', 'illegalAction', 'resumeExpired', 'internal'] as const;
+export const ERROR_CODES = ['badMessage', 'badVersion', 'rateLimited', 'roomNotFound', 'roomFull', 'notHost', 'illegalAction', 'resumeExpired', 'internal',
+  // Room layer (M2-E2-S02).
+  'notInRoom', 'roomStarted', 'kicked', 'invalidRequest', 'notImplemented'] as const;
 
 /** Server → client. */
 export const serverMessageSchema = z.discriminatedUnion('type', [

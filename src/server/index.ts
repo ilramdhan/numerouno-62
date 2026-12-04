@@ -65,6 +65,10 @@ export interface ServerOptions {
   limits?: Partial<Limits>;
   /** Called for every valid, rate-allowed message except `ping` (answered here). */
   onMessage?: (conn: Conn, msg: ClientMessage) => void;
+  /** Called once when a connection's socket closes (after its last onMessage). */
+  onClose?: (conn: Conn) => void;
+  /** `GET /r/{code}` → 302 to the returned URL, or 404 when it returns null (unknown code). Unset ⇒ 404. */
+  inviteRedirect?: (code: string) => string | null;
   /** Milliseconds clock for the rate limiter; defaults to Date.now. */
   clock?: () => number;
 }
@@ -82,8 +86,12 @@ export async function createServer(opts: ServerOptions): Promise<RunningServer> 
   const onMessage = opts.onMessage ?? (() => {});
 
   const http = createHttpServer((req, res) => {
+    const invite = req.method === 'GET' ? /^\/r\/([A-Za-z0-9]{1,16})\/?(?:\?.*)?$/.exec(req.url ?? '') : null;
+    const location = invite ? opts.inviteRedirect?.(invite[1]!.toUpperCase()) : null;
     if (req.method === 'GET' && req.url === '/healthz') {
       res.writeHead(200, { 'content-type': 'text/plain' }).end('ok');
+    } else if (location) {
+      res.writeHead(302, { location, 'cache-control': 'no-store' }).end();
     } else {
       res.writeHead(404).end();
     }
@@ -111,6 +119,8 @@ export async function createServer(opts: ServerOptions): Promise<RunningServer> 
       }
       conn.send({ v: PROTOCOL_VERSION, type: 'error', code, message: message.slice(0, 200) });
     };
+
+    ws.on('close', () => opts.onClose?.(conn));
 
     ws.on('message', (data: RawData, isBinary: boolean) => {
       if (ws.readyState !== ws.OPEN) return;
