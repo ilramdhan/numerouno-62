@@ -142,6 +142,20 @@ bone name, palette offset and face index must keep working so the game code need
    `uv venv assets/m1/.venv --python 3.12 && uv pip install --python assets/m1/.venv/bin/python pillow numpy fonttools brotli scikit-image cairosvg`.
    Run Python with `-I`.
 
+### State after Prompt A (536615e, read before starting)
+- `production/qa/evidence/m4-e2-s01/signoff.md` §5–§8: animator now has `frame.fx`, motion profiles in
+  `data/config/motion.json`, avatar clips synced to beats in `src/client/scene/avatars.ts`. Keep that beat sync working;
+  new reaction clips must start on the same beats (read how `avatars.ts` is driven from the animator).
+- URL params for captures: `?play=bots&players=2..10&seed=<n>&motion=normal|fast|reduced`; `window.renderInfoMax`
+  and `window.motionBeat` exist for scripts.
+- Owned by this story (from Prompt A §8): the **seat-0 avatar** — the player's own avatar seen from behind, as in
+  `assets/m1/preview/avatars_at_table.png`. S09 hid it because it covered the hand. Bring it back only if it does not cover
+  any card of the hand fan in landscape AND portrait at 4 and 10 players (e.g. a lower/narrower back pose, offset, or
+  fade); otherwise keep it hidden and record why.
+- The 10-player shot shows side-seat avatars crowding the table edge: check reach/elbows of every new clip against the
+  table rim at 10 players.
+- Do not touch the HUD (M1-E4-S04 runs locally in parallel); do not change `animator.ts` beyond what reaction wiring needs.
+
 ### Deliverables (from avatars.md §2–§4, M3 + M2 rows of §6)
 1. **Hair / headgear: 4 more** to reach 8 — `helm_ojek` (open-face motorbike-taxi helmet, visor up, original shape, no brand marks),
    plus 3 of your choice that read Indonesian everyday (e.g. curly/kriting, long tied, kopiah-less short crop, songkok-free cap).
