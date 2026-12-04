@@ -114,7 +114,8 @@ All stories are **Logic** type, evidence in `tests/unit/rules/`. Engine is pure:
 | ID | Title | Type | Est | Model | Deps | Acceptance criteria |
 |---|---|---|---|---|---|---|
 | M1-E5-S01 | Perf smoke: fps, draw calls, bundle size | Config | M | sonnet | E4-S07 | ≤100 draw calls, ≤150k tris, main bundle ≤300 KB gz (CI check added), 60 fps on target profile; `production/qa/smoke-[date].md` |
-| M1-E5-S02 | Structured playtest, all 5 modes | Integration | M | sonnet | E5-S01 | GDD experiential criteria: 4p No Mercy round 8–15 min; unplayable-card feedback <0.5 s; eliminations read clearly; findings documented |
+| M1-E5-S02 | Structured playtest, all 5 modes | Integration | M | sonnet | E5-S01 | GDD experiential criteria: 4p No Mercy round 3–7 min (revised 2026-12-05 from 8–15); unplayable-card feedback <0.5 s; eliminations read clearly; findings documented |
+| M1-E5-S03 | Unplayable-card feedback + `?seed=` on debug doors (from playtest F1/F2) | UI | S | sonnet | E5-S02 | click/tap/keyboard on unplayable card shows reason within 0.5 s; cards focusable; playtest spec `test.fail` removed and green; screenshot |
 
 ---
 

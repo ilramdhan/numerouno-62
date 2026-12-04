@@ -230,7 +230,7 @@ Functional (each becomes a deterministic unit test; seeded RNG):
 14. Given any knob set to a value outside its §7 range, config validation rejects the room.
 15. Given identical seed + config + action log, the engine reproduces the identical final state (purity/determinism).
 
-Experiential (playtest validation): a 4-player No Mercy round averages 8–15 minutes; players can always see the pending stack total and why a card is unplayable within 0.5 s of attempting it; eliminations read as dramatic, not confusing (post-round survey).
+Experiential (playtest validation): a 4-player No Mercy round averages 3–7 minutes (bot-sim median 4.1, p90 6.5 min, 2026-12-05 — revised from 8–15, which assumed a full match; human stopwatch check pending); players can always see the pending stack total and why a card is unplayable within 0.5 s of attempting it; eliminations read as dramatic, not confusing (post-round survey).
 
 ## 9. Open Items
 
