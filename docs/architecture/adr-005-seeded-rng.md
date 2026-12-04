@@ -35,6 +35,10 @@ seconds and predict the whole draw pile. That breaks arch §3 (the draw pile is 
    `crypto.getRandomValues` for every round and passes it in the `startRound` action. The engine
    never generates entropy. The server never sends the seed or the RNG state to a client
    (ADR-004 redaction).
+   **Amendment 2026-12-04 (user):** the offline client accepts a debug `?seed=<n>` that is passed to
+   the worker as the round seed, so QA captures and evidence screenshots repeat exactly. Dev/QA only:
+   absent ⇒ CSPRNG as above; never used online (the server ignores client seeds, ADR-004); a
+   seeded game must not count toward stats or leaderboards (M3).
 4. **No ambient nondeterminism in `rules`.** No `Date`, no `Math.random`, no iteration over
    unordered structures whose order is engine-dependent in a way that affects outcomes.
    `pnpm lint` (ADR-001) already rejects `Date` and `Math.random` in `src/rules`.

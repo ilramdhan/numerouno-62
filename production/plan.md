@@ -175,9 +175,10 @@ All stories are **Logic** type, evidence in `tests/unit/rules/`. Engine is pure:
 
 | ID | Title | Type | Est | Model | Deps | Acceptance criteria |
 |---|---|---|---|---|---|---|
-| M4-E1-S01 | Pasar Malam arena | Visual | L | sonnet | M1-E4-S01 | per `table-arenas.md` A2; budgets hold; sign-off + screenshot |
-| M4-E1-S02 | Rooftop Jakarta arena | Visual | L | sonnet | S01 | per A3; sign-off + screenshot |
-| M4-E1-S03 | Pos Ronda arena | Visual | M | sonnet | S02 | per A4; sign-off + screenshot |
+| M4-E1-S00 | Arena asset pack A2–A4 (Pasar Malam, Rooftop, Pos Ronda) in `assets/m4/arenas/` | Visual | L | fable (desktop, `production/asset-briefs/fable-prompts-m4.md` Prompt C) | M1 asset pack | per `table-arenas.md` A2–A4 + §4; same pipeline/contract as `assets/m1/env/`; budgets per arena; previews viewed; QA all PASS |
+| M4-E1-S01 | Pasar Malam arena: integrate S00 pack | Visual | M | opus | S00, M1-E4-S09 | arena selectable; lightmap + tone match previews; budgets hold; sign-off + screenshot |
+| M4-E1-S02 | Rooftop Jakarta arena: integrate S00 pack | Visual | S | sonnet | S01 | per A3 via S01's loader; sign-off + screenshot |
+| M4-E1-S03 | Pos Ronda arena: integrate S00 pack | Visual | S | sonnet | S02 | per A4 via S01's loader; sign-off + screenshot |
 | M4-E1-S04 | Avatar set (Quaternius CC0 chibi restyle) + emote animations | Visual | L | fable | M3-E5-S02 | per `avatars.md` slots/reactions/rig budget; sign-off |
 | M4-E2-S01 | Motion language pass + Fable redo of S01–S03 look — **done 2026-12-04** (`production/qa/evidence/m4-e2-s01/signoff.md`) | Visual | M | fable | M1-E4-S03 | card arcs/flips/camera per `vfx-audio-cues.md` §Motion Language + `table-arenas.md` §3 numbers (tuned, not copied); sign-off |
 | M4-E2-S02 | SFX/VO: audio sprites (ogg/opus), cue table | Integration | L | sonnet | S01 | per `vfx-audio-cues.md` §1; captions for voice lines; no 270-mp3 anti-pattern |

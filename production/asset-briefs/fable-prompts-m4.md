@@ -1,6 +1,6 @@
 # Fable prompts — remaining fable-labelled stories (written 2026-12-04)
 
-Two stories in `production/plan.md` are labelled **fable**. They run in the Claude app (model Fable) pointed at
+Fable-labelled stories in `production/plan.md` (A: M4-E2-S01, B: M4-E1-S04, C: M4-E1-S00 arena assets). They run in the Claude app (model Fable) pointed at
 this repo, not in the main Opus session. Paste ONE prompt per session, everything between its `---` lines.
 
 **Fable redo of M1-E4-S01..S03 (user decision 2026-12-04):** S01 (camera/lighting), S02 (atlas + instanced cards) and
@@ -202,3 +202,96 @@ textures KTX2, all textures in `avatars/` together ≤4 MB GPU.
 body `Story: M4-E1-S04`, referencing `design/assets/avatars.md`. Do not push. Report to the user in Bahasa Indonesia: what was added,
 budgets measured, evidence paths, deviations, open questions (e.g. colourway picks to confirm).
 ---
+
+---
+## Prompt C — M4-E1-S00 Arena asset pack A2–A4 (Pasar Malam, Rooftop Jakarta, Pos Ronda)
+
+Preconditions: Prompt B (M4-E1-S04) merged; clean working tree. Assets only — the game integration is a separate
+story (M4-E1-S01..S03) done in the main session, so **do not edit anything under `src/`**.
+
+You are the art director, technical artist and 3D environment artist for **NumeroUno +62** (browser card game,
+three.js 0.186.1, WebGL2, mobile-first, 60 fps; repo = the current folder). Story **M4-E1-S00** (`production/plan.md`).
+Model: Fable. Produce three new arenas as a pack **built exactly like the M1 Warung Kopi arena**, by extending its
+scripts so the whole set regenerates the same way. Work autonomously; when a choice is open pick **legibility first
+(cards and avatars read best), then warmth, then performance**, and record it in `DECISIONS.md`. Look at every image
+you render and iterate until it meets the checks; never declare an arena done from code alone. Reply to the user in
+Bahasa Indonesia; all files in English. Do not ask "May I write" or before committing; DO ask before pushing,
+deleting history or changing any shipped M1 file in a way that breaks its name/contract.
+
+### Read first
+1. `CLAUDE.md`; `production/session-state/active.md` (last 3 "Session" sections).
+2. `design/assets/table-arenas.md` — §1 (A1 for reference; **A2, A3, A4 are your spec**: mood, props, lighting, budget),
+   §2 seating, §3 camera, Lighting note, §4 checklist (felt per arena, lightmap per arena).
+3. `design/art-bible.md` — Grep `^#`, read palette/lighting/shape-language/cultural-respect sections.
+   `assets/m1/brand/palette.json` is the final palette (supersedes art-bible §3 hexes).
+4. `production/asset-briefs/fable-asset-pack-prompt.md` §0 ground rules (trademark: no real brands, fictional copy only)
+   and **§4 Arena A1 in full** — your brief is "§4, three more times", with the per-arena content below.
+5. `assets/m1/README.md` (Arena + lightmap binding), `assets/m1/DECISIONS.md` "Arena" section (camera reality: no real sky
+   is ever in frame from the game camera — backdrops are hazy walls; lightmap layout; sun grade; vertex AO), `assets/m1/STATE.md`
+   "Arena" (regeneration order + dimensions), `assets/m1/QA.md` Arena checks, `assets/m1/TOOLS.md` (Blender 5.3 at
+   `/opt/homebrew/bin/blender` — newer API than your training: probe with `blender -b --python-expr` before using remembered
+   operator/node names; `basisu`; `npx --yes @gltf-transform/cli`; plain `ls` is shadowed, use `/bin/ls`).
+6. Scripts to extend: `assets/m1/scripts/env_common.py` (`camera()`, `seat_positions()`), `env_textures.py`, `env_build.py`,
+   `env_lightmap.py`, `env_preview.py`, `env_finish.py`, `qa_lib.py`, `qa_manifest.py`. Parameterise them by arena id
+   (`ENV_ARENA=warung|pasarmalam|rooftop|posronda`, default `warung`) rather than copying; **re-running with the default must
+   reproduce the M1 warung files byte-for-byte or with only explained differences** (check with `git diff --stat assets/m1/env`).
+7. How the game consumes an arena today: `src/client/scene/warung.ts`, `assets.ts`, `layout.ts` (`WARUNG_TUNING` — lightmap
+   intensity π because unlit lightmaps are scaled by 1/π, no tone mapping, exposure 1). Read only; your files must load with
+   the same code path (same material extras, same felt slot name, same UV2 lightmap convention).
+8. The Python venv `assets/m1/.venv` is not in git and may be missing: `uv venv assets/m1/.venv --python 3.12 &&
+   uv pip install --python assets/m1/.venv/bin/python pillow numpy fonttools brotli scikit-image cairosvg`. Run Python with `-I`.
+
+### Contract (do not change — identical to A1)
+- Game space: glTF 2.0, Y-up, 1 unit = 1 m, origin = table centre on the floor, +Z toward the local player.
+- **Shared table**: keep `assets/m1/env/table_base.glb` (ellipse 2.2 × 1.5 at y 0.75). Each arena only adds its own felt
+  `felt_<arena>.ktx2/.png` 1024² (bound to slot `felt`) and its own lightmap region for the table.
+- Ring 1.0×–1.6× of the table ellipse **completely clear** (0 vertices above the floor inside it); nothing between camera
+  and table; props behind (−Z) and at the sides frame the shot.
+- Camera for previews = `env_common.camera(aspect)` (FOV 40° vertical, elevation 33.5°, d = 2.9 / (tan 20° · min(1, aspect))).
+- Materials `KHR_materials_unlit` with `extras {lightMap, lightMapTexCoord: 1, lightMapColorSpace: "srgb", vertexAO: "COLOR_0"}`;
+  emissives as A1's bulbs; ≤ 3 merged meshes per arena (opaque, cutout, emissive); one atlas per arena ≤ 2048² (1024² preferred);
+  external KTX2 textures via `KHR_texture_basisu`, sRGB, full mips; meshopt-compressed glbs. Stools/avatars stay dynamic (not baked).
+- Output folder: `assets/m4/arenas/<arena>/` with `<arena>.glb`, `<arena>_atlas.ktx2/.png`, `<arena>_lightmap.ktx2/.png`,
+  `felt_<arena>.ktx2/.png`; animated pieces (ferris wheel, kites, coil smoke) as **separate small glbs** with a named node the
+  game can rotate/sway — never baked motion. Scripts stay in `assets/m1/scripts/` (one pipeline). Previews go to
+  `assets/m4/preview/` and must be git-ignored like `assets/m1/preview/` (add the rule to `.gitignore`).
+
+### Per-arena content (from table-arenas.md §1; keep everything fictional and respectful)
+- **A2 Pasar Malam** — gentle early-evening fair at blue hour, **lantern-lit, not neon**: sky/backdrop soft dusty lavender,
+  never black; scene value stays mid-light; no saturated coloured light. Props: paper-lantern strings (low warm emissive),
+  2–3 stall awnings with fictional signage (e.g. "MARTABAK", "SATE", "KEMBANG GULA" — dishes, not brands), balloon bunch,
+  cotton-candy cart, ferris-wheel **flat soft-lit billboard** far behind (separate glb, node `ferris_wheel`, pivot at hub).
+  Lighting: warm lantern pools over the table + bright dusk ambient. Budget **35k tris, 10 MB GPU textures, ≤25 draw calls**.
+- **A3 Rooftop Jakarta** — airy late-afternoon rooftop, the lightest, most open map. Props: skyline as 2 pre-blurred warm-haze
+  parallax billboard planes (generic towers; a **generic** national-monument-like silhouette far away, not a detailed replica),
+  water tank, potted plants, laundry line (humour), parapet, 2 kite billboards (separate glb, nodes `kite_0`, `kite_1`).
+  Lighting: bright soft sky ambient + low golden key. Budget **20k tris, 9 MB, ≤18 draw calls**.
+- **A4 Pos Ronda** — neighbourhood-watch hut at golden hour, maximum cultural recognition, warm and homely. Props: wooden
+  hut frame with bamboo/plank bench (table still the shared one — the hut frames it, it does not replace it), hanging
+  kentongan (slit drum; separate glb, node `kentongan`, pivot at the rope, it swings on elimination), thermos + glasses,
+  mosquito-coil with a wisp (separate tiny glb, node `coil_smoke`, alpha card), rice-field planes beyond catching low sun,
+  a few palms. Lighting: warm sun through the hut opening, soft green bounce from the fields. Budget **22k tris, 8 MB, ≤18 draw calls**.
+- Style for all: chunky low-poly, 2–3 value steps per prop, rounded silhouettes, flat colour + gentle gradient, no hard blacks,
+  same hand as the warung (it must look like the same game). Cards must remain the most readable thing on screen; the table
+  the brightest calm area.
+
+### Checks (put results in `assets/m1/QA.md`, new "Arenas A2–A4" section; final summary all PASS)
+Per arena: tri count, mesh/primitive count, estimated draw calls, GPU texture bytes (KTX2), ring-clear vertex test, lightmap
+present on UV2 with no NaN/black texels below the floor value, all external URIs resolve, glb validates
+(`npx --yes gltf-validator` or gltf-transform inspect), animated nodes exist by name with correct pivots, warung default run
+unchanged. Update `assets/m1/manifest.json` (or add `assets/m4/manifest.json` with the same schema), README (new "Arenas A2–A4"
+section with the file map and animated-node names), DECISIONS, STATE (regeneration commands per arena), LICENSES (all made here;
+any CC0 kitbash must have its license file saved and logged here and in `docs/licenses/assets.md`; no AI likenesses of people).
+
+### Previews (view every one yourself)
+Per arena: `<arena>_landscape.png` 1600×900 and `<arena>_portrait.png` 900×1600 from the game camera with 6 tinted stools and a
+few real card meshes using `cards/card_atlas_4k.png`; plus one `arenas_compare.png` sheet with A1–A4 side by side at the same
+camera. Compare against `assets/m1/preview/warung_landscape.png`: same brightness band on the table, same style, clearly
+different place. Iterate until each reads at a glance as its place and the cards pop.
+
+### Finish
+Commit (Conventional Commits; e.g. `feat: arena asset pack A2-A4` + `Story: M4-E1-S00`, referencing `design/assets/table-arenas.md`).
+Previews are not committed (git-ignored). Update the `production/plan.md` M4-E1-S00 row and append a "Session" block to
+`production/session-state/active.md` including a short **integration handover** for M4-E1-S01: file paths, animated node names
+and intended motion, per-arena tuning values the game should use (lightmap intensity, background colour), and anything unverified.
+Do not push. Report to the user in Bahasa Indonesia: what was made, budgets per arena, preview paths, deviations, open questions.
