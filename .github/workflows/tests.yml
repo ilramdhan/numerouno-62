@@ -32,6 +32,9 @@ jobs:
       - name: Lint boundaries
         run: pnpm lint
 
+      - name: Build and check bundle budget
+        run: pnpm build && pnpm check:bundle
+
       # Playwright launches the runner's Chrome, the browser
       # .claude/scripts/page-shot.sh finds, so no browser is downloaded.
       - name: Run Tests
