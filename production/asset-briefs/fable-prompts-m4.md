@@ -154,7 +154,7 @@ bone name, palette offset and face index must keep working so the game code need
   fade); otherwise keep it hidden and record why.
 - The 10-player shot shows side-seat avatars crowding the table edge: check reach/elbows of every new clip against the
   table rim at 10 players.
-- Do not touch the HUD (M1-E4-S04 runs locally in parallel); do not change `animator.ts` beyond what reaction wiring needs.
+- Do not touch the HUD (M1-E4-S04 is a separate story); do not change `animator.ts` beyond what reaction wiring needs.
 
 ### Deliverables (from avatars.md §2–§4, M3 + M2 rows of §6)
 1. **Hair / headgear: 4 more** to reach 8 — `helm_ojek` (open-face motorbike-taxi helmet, visor up, original shape, no brand marks),
