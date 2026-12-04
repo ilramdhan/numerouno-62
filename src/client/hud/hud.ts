@@ -1,0 +1,89 @@
+import type { Action } from '@numerouno/rules';
+import type { OfflineView } from '../offline/host';
+import type { Frame } from '../scene/animator';
+import { ampunState, createAmpun } from './ampunButton';
+import { cardLabel, createHand, handState } from './hand';
+import { createPicker, pickerState, type Chosen, type Field } from './colourPicker';
+import { createMeter, meterState } from './mercyMeter';
+import { createSeats, seatName, seatsState, winnerState } from './seats';
+import { createStack, stackState } from './stackCounter';
+import { STR } from './strings';
+import './hud.css';
+
+/** QA door (`?hud=meter:21,stack:14,ampun:catch,picker`): forces what the shown view would not show, for evidence captures only. */
+export type HudDebug = { meter?: number; stack?: number; ampun?: 'idle' | 'disabled' | 'catch'; picker?: boolean };
+
+/** Parses the `?hud=` value. */
+export function parseHudDebug(q: string | null): HudDebug {
+  const d: HudDebug = {};
+  for (const part of (q ?? '').split(',')) {
+    const [k, v] = part.split(':');
+    if (k === 'meter' && Number.isFinite(Number(v))) d.meter = Number(v);
+    else if (k === 'stack' && Number.isFinite(Number(v))) d.stack = Number(v);
+    else if (k === 'ampun' && (v === 'idle' || v === 'disabled' || v === 'catch')) d.ampun = v;
+    else if (k === 'picker') d.picker = true;
+  }
+  return d;
+}
+
+/**
+ * Mounts the DOM HUD over the canvas (ADR-006). `send` hands a legal action to the game layer (the HUD never changes state);
+ * `update` is called every frame with the animator's frame and whether input is locked (animating or host busy).
+ */
+export function createHud(parent: HTMLElement, send: (a: Action) => void, opts: { reduced: boolean; debug: HudDebug }): { update(f: Frame, locked: boolean): void } {
+  const root = document.createElement('div'); root.className = 'hud'; root.hidden = true; if (opts.reduced) root.classList.add('reduced');
+  let chosen: Chosen = {}, pending = -1, view: OfflineView | null = null, seq = -1;
+  const status = document.createElement('div'); status.className = 'hud-status'; status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite');
+  const win = document.createElement('div'); win.className = 'hud-win'; win.hidden = true;
+  const seats = createSeats(), stack = createStack();
+  const ownMeter = createMeter('large');
+  const hand = createHand(id => {
+    if (!view) return;
+    chosen = {}; pending = id; tryPlay();
+  });
+  const ampun = createAmpun(type => { if (view) { const a = view.legal.find(x => x.type === type); if (a) send(a); } });
+  const draw = btn('hud-draw', STR.draw, () => { const a = view?.legal.find(x => x.type === 'draw'); if (a) send(a); });
+  const pass = btn('hud-pass', STR.pass, () => { const a = view?.legal.find(x => x.type === 'pass'); if (a) send(a); });
+  const picker = createPicker((f: Field, v) => { chosen = { ...chosen, [f]: v }; tryPlay(); }, () => { pending = -1; chosen = {}; });
+  const dock = document.createElement('div'); dock.className = 'hud-dock';
+  const strip = document.createElement('div'); strip.className = 'hud-strip';
+  strip.append(ownMeter.el, draw, pass);
+  dock.append(strip, hand.el, ampun.el);
+  root.append(seats.el, status, stack.el, win, picker.el, dock);
+  parent.append(root);
+
+  function btn(cls: string, text: string, fn: () => void): HTMLButtonElement {
+    const b = document.createElement('button'); b.type = 'button'; b.className = `hud-btn ${cls}`; b.textContent = text; b.addEventListener('click', fn); return b;
+  }
+  /** Sends the pending card once the picker has nothing left to ask; a card that is no longer legal drops the pick. */
+  function tryPlay(): void {
+    if (!view || pending < 0) return;
+    const s = pickerState(view.legal, pending, chosen);
+    if (s.kind === 'done') { pending = -1; chosen = {}; send(s.action); } else if (s.kind === 'closed') { pending = -1; chosen = {}; }
+  }
+
+  return { update(f, locked) {
+    const v = f.view;
+    if (!v) return;
+    root.hidden = false;
+    if (v.seq !== seq) { seq = v.seq; pending = -1; chosen = {}; } // a new snapshot closes any open pick
+    view = locked ? { ...v, legal: [] } : v;
+    const d = opts.debug, lim = v.config.mercyLimit;
+    const ps = pending >= 0 ? pickerState(view.legal, pending, chosen) : { kind: 'closed' as const };
+    picker.update(d.picker ? { kind: 'choose', field: 'color', options: ['red', 'yellow', 'green', 'blue'] } : ps, s => seatName(v, s), id => cardLabel(v.cards[id]!.type));
+    seats.update(v, seatsState(v, f.fx));
+    ownMeter.el.hidden = !v.config.mercyEnabled;
+    ownMeter.update(meterState(d.meter ?? v.hand.length, lim));
+    const st = stackState(d.stack ? { ...v, pendingDraw: { total: d.stack, lastValue: 2 } } : v, f.fx);
+    stack.update(st, seatName(v, st.victim));
+    const h = handState(view, locked);
+    hand.update(h);
+    draw.disabled = !h.draw; pass.disabled = !h.pass; pass.hidden = !view.legal.some(a => a.type === 'pass');
+    const as = d.ampun ? { kind: d.ampun, offender: 1 } : ampunState(view);
+    ampun.update(as, locked && !d.ampun, seatName(v, as.offender));
+    const w = winnerState(v, f.fx);
+    win.hidden = !w;
+    if (w) { win.textContent = STR.wins(seatName(v, w.seat)); win.style.transform = `scale(${0.6 + 0.4 * w.pop})`; }
+    status.textContent = v.phase === 'roundOver' ? STR.roundOver : v.current === v.me ? STR.yourTurn : STR.turnOf(seatName(v, v.current));
+  } };
+}

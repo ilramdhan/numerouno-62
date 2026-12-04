@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "plus jakarta sans",
+        "createdAt": "2026-12-04T14:09:17.164Z",
+        "reason": "art-bible decision: design/art-bible.md:61 names Plus Jakarta Sans as the body/HUD face (Jakarta theme, tabular numerals)"
+      }
+    ]
+  }
+}

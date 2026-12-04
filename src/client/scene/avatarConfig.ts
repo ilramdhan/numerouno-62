@@ -45,7 +45,7 @@ export const AVATAR_DEFAULTS = {
     /** Pull the local avatar (and its stool) back from its seat anchor, away from the table: at 0.7 its head stays below the own fan in both camera presets. */
     back: { value: 0.7, min: 0, max: 1.5 },
     /** Lower it below the floor line (only head and shoulders stay in frame). */
-    drop: { value: 0, min: 0, max: 1 },
+    drop: { value: 1, min: 0, max: 1 },
     /** Its scale, multiplied into the seat's own. */
     scale: { value: 1, min: 0.5, max: 1.2 },
   },

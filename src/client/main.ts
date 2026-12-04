@@ -21,6 +21,7 @@ import { createAvatarLayer } from './scene/avatars';
 import { createCardLayer, layoutDemo } from './scene/cards';
 import { cameraPreset, seatAnchors, WARUNG_TUNING } from './scene/layout';
 import { createWarungScene } from './scene/warung';
+import { createHud, parseHudDebug } from './hud/hud';
 
 // ---- Values: data/config.json holds every tuning value ----------------------------------
 const tuning: Tuning = { speed: config.speed.value };
@@ -138,6 +139,9 @@ if (table) {
   const bots = ['santai', 'lihai', 'kejam'] as const;
   void match.start({ ...noMercy, players }, ['human', ...Array.from({ length: players - 1 }, (_, i) => bots[i % 3]!)], 1, debugSeed).then(take);
 }
+/** The HUD sends one legal action through the offline client; it is locked while the table animates or the host is busy. */
+function send(a: Action): void { if (match && !busy && anim.idle) { busy = true; void match.intent(a).then(take); } }
+const hud = table ? createHud(document.body, send, { reduced: motionName === 'reduced', debug: parseHudDebug(params.get('hud')) }) : undefined;
 const pm = new THREE.Matrix4(), pq = new THREE.Quaternion(), pr = new THREE.Quaternion(), pe = new THREE.Euler(), pp = new THREE.Vector3(), ps = new THREE.Vector3();
 function drawTable(): void {
   if (!table) return;
@@ -155,8 +159,7 @@ function drawTable(): void {
   }
   warung.camera.position.set(camView.position.x, camView.position.y, camView.position.z);
   warung.camera.lookAt(camView.target.x, camView.target.y, camView.target.z);
-  // frame.fx stamp / ticker / winner label are HUD (M1-E4-S04): not drawn here.
-  say(v ? `<div style="position:fixed;left:12px;top:8px;font-size:14px;text-align:left;text-shadow:0 1px 2px #000">${v.phase === 'playing' ? `turn: seat ${v.current}${v.current === v.me ? ' (you)' : ''}` : `round over: seat ${v.winner} wins`} · hand ${v.hand.length} · stack ${v.pendingDraw?.total ?? 0}${playMode === 'offline' && anim.idle && v.current === v.me ? ' · Space: play' : ''}</div>` : '');
+  hud?.update(f, busy || !anim.idle);
 }
 const CVD: Record<string, string> = { // Machado 2009, severity 1.0
   protan: '0.152 1.053 -0.205 0 0  0.115 0.786 0.099 0 0  -0.004 -0.048 1.052 0 0  0 0 0 1 0',
