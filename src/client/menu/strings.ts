@@ -8,6 +8,7 @@ export const MSTR = {
   motion: 'Gerak', muted: 'Bisukan suara', players: 'Jumlah pemain', botMix: 'Bot lawan',
   motionOpt: { auto: 'Ikuti perangkat', normal: 'Normal', fast: 'Cepat', reduced: 'Dikurangi' } as Record<string, string>,
   botOpt: { mix: 'Campur', santai: 'Santai', lihai: 'Lihai', kejam: 'Kejam' } as Record<string, string>,
+  arena: 'Arena', arenaOpt: { warung: 'Warung Kopi', pasarmalam: 'Pasar Malam' } as Record<string, string>,
   yes: 'Ya', no: 'Tidak',
   groups: { deck: 'Dek', mercy: 'Mercy', timing: 'Waktu', scoring: 'Skor', rules: 'Aturan' } as Record<string, string>,
   modes: {

@@ -142,3 +142,45 @@ export function cameraPreset(aspect: number): CameraPreset {
     target,
   };
 }
+
+// ---- M4-E1-S01 per-arena tuning (assets/m4/README.md "Integration tuning"). Same unlit bake path for every
+// arena: lightMapIntensity π, no tone mapping, exposure 1; the lights shade the avatars, stools and bulbs only.
+/** Arena ids, the default (and boot path) first. Rooftop / Pos Ronda join here in M4-E1-S02/S03. */
+export const ARENAS = ['warung', 'pasarmalam'] as const;
+export type ArenaId = (typeof ARENAS)[number];
+/** Lights, sky / fog and bake gain of one arena (WARUNG_TUNING.light's shape). */
+export interface ArenaLight {
+  sun: { color: string; intensity: number; position: readonly [number, number, number] };
+  hemi: { sky: string; ground: string; intensity: number };
+  sky: string;
+  fog: { start: number; depth: number };
+  lightMapIntensity: number;
+  toneMapping: 'none' | 'neutral' | 'aces';
+  exposure: number;
+}
+/** A named node of the arena's animated glbs that spins about its local Z (empty at the pivot). Static under reduced motion. */
+export interface ArenaSpin { node: string; radPerSec: number }
+export interface ArenaTuning { light: ArenaLight; spin: readonly ArenaSpin[] }
+
+const ARENA_TUNING: Record<ArenaId, ArenaTuning> = {
+  warung: { light: WARUNG_TUNING.light, spin: [] },
+  pasarmalam: {
+    light: {
+      sun: { color: '#FFE2C8', intensity: 1.2, position: [-3, 4, 5] },
+      hemi: { sky: '#E2D8F0', ground: '#EBCDB4', intensity: 1.9 },
+      /** Soft dusty lavender (table-arenas A2: "never black"). */
+      sky: '#D9CDE6',
+      /** Starts further back than warung: the ferris wheel at z -9.4 must stay a readable silhouette. */
+      fog: { start: 9, depth: 26 },
+      lightMapIntensity: Math.PI,
+      toneMapping: 'none',
+      exposure: 1.0,
+    },
+    spin: [{ node: 'ferris_wheel', radPerSec: 0.06 }],
+  },
+};
+
+/** Tuning for an arena id, undefined for anything unknown (untrusted input: settings, ?arena=). */
+export function arenaTuning(id: unknown): ArenaTuning | undefined {
+  return typeof id === 'string' && Object.hasOwn(ARENA_TUNING, id) ? ARENA_TUNING[id as ArenaId] : undefined;
+}

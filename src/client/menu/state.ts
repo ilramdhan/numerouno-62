@@ -5,13 +5,14 @@ import noMercy from '../../../data/config/modes/noMercy.json';
 import expansion from '../../../data/config/modes/expansion.json';
 import allWild from '../../../data/config/modes/allWild.json';
 import { MSTR } from './strings';
+import { ARENAS, type ArenaId } from '../scene/layout';
 
 /** A mode card on the select screen. */
 export type Mode = 'normal' | 'noMercy' | 'expansion' | 'allWild' | 'custom';
 export const MODES: readonly Mode[] = ['normal', 'noMercy', 'expansion', 'allWild', 'custom'];
 export type Screen = 'modes' | 'custom' | 'settings';
 /** Saved player settings. `auto` motion = follow prefers-reduced-motion. */
-export type Settings = { motion: 'auto' | 'normal' | 'fast' | 'reduced'; muted: boolean; players: number; botMix: 'mix' | 'santai' | 'lihai' | 'kejam' };
+export type Settings = { motion: 'auto' | 'normal' | 'fast' | 'reduced'; muted: boolean; players: number; botMix: 'mix' | 'santai' | 'lihai' | 'kejam'; arena: ArenaId };
 /** The Custom editor's working copy: typed knob values (may be invalid mid-edit), per-type count overrides, enabled card types. */
 export type Draft = { knobs: Record<string, unknown>; counts: Record<string, number>; enabled: string[] };
 export type MenuState = { screen: Screen; selected: Mode; settings: Settings; draft: Draft };
@@ -20,7 +21,7 @@ export type MenuEvent =
   | { type: 'setKnob'; key: string; raw: string | boolean } | { type: 'setCount'; cardType: string; raw: string }
   | { type: 'toggleType'; cardType: string; on: boolean } | { type: 'setSetting'; key: keyof Settings; raw: string | boolean };
 /** What Start hands to the game layer. */
-export type StartRequest = { config: Record<string, unknown> & { mode: Mode; players: number }; seats: ('human' | 'santai' | 'lihai' | 'kejam')[]; motion: Settings['motion'] };
+export type StartRequest = { config: Record<string, unknown> & { mode: Mode; players: number }; seats: ('human' | 'santai' | 'lihai' | 'kejam')[]; motion: Settings['motion']; arena: ArenaId };
 
 /** Knob groups for the editor (ui-hud.md §1); every KNOBS key is in exactly one. */
 export const KNOB_GROUPS: Record<string, string[]> = {
@@ -36,8 +37,8 @@ const MOTIONS = ['auto', 'normal', 'fast', 'reduced'] as const, BOTS = ['mix', '
 const clamp = (n: number, a: number, b: number) => Math.min(b, Math.max(a, Math.round(n)));
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
-/** Settings defaults: 4 players, mixed bots, motion follows the device. */
-export const defaultSettings = (): Settings => ({ motion: 'auto', muted: false, players: 4, botMix: 'mix' });
+/** Settings defaults: 4 players, mixed bots, motion follows the device, Warung Kopi table. */
+export const defaultSettings = (): Settings => ({ motion: 'auto', muted: false, players: 4, botMix: 'mix', arena: 'warung' });
 
 /** Defensive: keeps each valid field of untrusted input, defaults and clamps the rest. */
 function cleanSettings(raw: unknown): Settings {
@@ -47,6 +48,7 @@ function cleanSettings(raw: unknown): Settings {
     muted: typeof o.muted === 'boolean' ? o.muted : d.muted,
     players: typeof o.players === 'number' && Number.isFinite(o.players) ? clamp(o.players, 2, 10) : d.players,
     botMix: BOTS.find(b => b === o.botMix) ?? d.botMix,
+    arena: ARENAS.find(a => a === o.arena) ?? d.arena,
   };
 }
 /** Parses a stored settings string (localStorage value or null); any garbage gives defaults. */
@@ -162,5 +164,5 @@ export function startRequest(s: MenuState): StartRequest | null {
   const custom = s.selected === 'custom';
   if (custom && Object.keys(validateDraft(s.draft).errors).length) return null;
   const config = (custom ? { ...draftConfig(s.draft), players: s.settings.players } : presetConfig(s.selected, s.settings.players)) as StartRequest['config'];
-  return { config, seats: seatKinds(config.players, s.settings.botMix), motion: s.settings.motion };
+  return { config, seats: seatKinds(config.players, s.settings.botMix), motion: s.settings.motion, arena: s.settings.arena };
 }

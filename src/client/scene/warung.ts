@@ -5,9 +5,9 @@
 // quads sit under each stool. Layout contract unchanged: table ellipse 2.2 × 1.5 at y 0.75,
 // seatAnchors, cameraPreset (layout.ts).
 import * as THREE from 'three';
-import { bindLightmap, type M1Assets } from './assets';
+import { bindLightmap, type ArenaAssets, type M1Assets } from './assets';
 import { avatarRoot } from './avatarConfig';
-import { cameraPreset, seatAnchors, WARUNG_TUNING as T } from './layout';
+import { arenaTuning, cameraPreset, seatAnchors, WARUNG_TUNING as T, type ArenaTuning } from './layout';
 
 /** The built arena: scene + camera + the hooks main.ts drives. */
 export interface WarungScene {
@@ -22,11 +22,19 @@ export interface WarungScene {
   setSeats(players: number, localBack?: number): void;
   /** Greys seat `seat`'s stool (seat index, 0 = you) toward mist by `amount` 0..1 (elimination beat). */
   setSeatDesaturation(seat: number, amount: number): void;
+  /**
+   * Swaps the arena around the shared table (M4-E1-S01): arena glb, lightmap on arena + table, felt, lights, sky and
+   * fog from layout.ts's arena tuning. Returns that tuning (main.ts sets the renderer's tone mapping from it).
+   */
+  setArena(arena: ArenaAssets): ArenaTuning;
+  /** Advances the arena's animated nodes (ferris wheel spin) by `dt` seconds; `still` (reduced motion) holds the rest pose. */
+  update(dt: number, still: boolean): void;
 }
 
 /**
- * Builds the Warung Kopi table scene from the loaded pack. All tunables in WARUNG_TUNING
- * (lightmap intensity / exposure tuned against assets/m1/preview/warung_landscape.png).
+ * Builds the table scene from the loaded pack, Warung Kopi first (the boot arena); setArena swaps in another
+ * (M4-E1-S01). All tunables in layout.ts (WARUNG_TUNING, arenaTuning; lightmap intensity / exposure tuned
+ * against the Blender previews in assets/m1/preview, assets/m4/preview).
  */
 export function createWarungScene(assets: M1Assets): WarungScene {
   const scene = new THREE.Scene();
@@ -38,20 +46,55 @@ export function createWarungScene(assets: M1Assets): WarungScene {
   const sun = new THREE.DirectionalLight(T.light.sun.color, T.light.sun.intensity);
   sun.position.set(...T.light.sun.position);
   scene.add(sun);
-  scene.add(new THREE.HemisphereLight(T.light.hemi.sky, T.light.hemi.ground, T.light.hemi.intensity));
+  const hemi = new THREE.HemisphereLight(T.light.hemi.sky, T.light.hemi.ground, T.light.hemi.intensity);
+  scene.add(hemi);
+  let fogStart: number = T.light.fog.start, fogDepth: number = T.light.fog.depth, fogFrom = 0;
 
-  // ---- Arena + table: lightmap on UV2 (texture.channel = 1 set by the loader), sRGB.
-  for (const g of [assets.warung, assets.table]) {
-    const bound = bindLightmap(g.scene, assets.lightmap);
-    if (bound === 0) throw new Error('warung: no material carries userData.lightMap — wrong GLB?');
-    g.scene.traverse(o => {
-      if (o instanceof THREE.Mesh) {
-        const mats: THREE.Material[] = Array.isArray(o.material) ? o.material : [o.material];
-        for (const m of mats) (m as THREE.MeshBasicMaterial).lightMapIntensity = T.light.lightMapIntensity;
-      }
+  // ---- Arena + table: lightmap on UV2 (texture.channel = 1 set by the loader), sRGB. The table glb is shared by
+  // every arena: its lightmap and felt follow the arena (same UV2 region in every bake, assets/m4/README.md).
+  let feltMat: THREE.MeshBasicMaterial | undefined;
+  assets.table.scene.traverse(o => { if (o instanceof THREE.Mesh) for (const m of [o.material].flat()) if (m.name === 'felt') feltMat = m as THREE.MeshBasicMaterial; });
+  const feltDefault = feltMat?.map ?? null;
+  scene.add(assets.table.scene);
+  let arenaRoot: THREE.Object3D | undefined;
+  const spins: { node: THREE.Object3D; rate: number; z0: number }[] = [];
+  const setArena = (a: ArenaAssets): ArenaTuning => {
+    const t = arenaTuning(a.id);
+    if (!t) throw new Error(`arena ${a.id}: no tuning in layout.ts`);
+    if (arenaRoot) scene.remove(arenaRoot);
+    arenaRoot = new THREE.Group();
+    arenaRoot.add(a.arena.scene, ...a.animated.map(g => g.scene));
+    for (const g of [a.arena.scene, assets.table.scene]) {
+      if (bindLightmap(g, a.lightmap) === 0) throw new Error(`${a.id}: no material carries userData.lightMap — wrong GLB?`);
+      g.traverse(o => {
+        if (o instanceof THREE.Mesh) for (const m of [o.material].flat()) (m as THREE.MeshBasicMaterial).lightMapIntensity = t.light.lightMapIntensity;
+      });
+    }
+    if (feltMat) { feltMat.map = a.felt ?? feltDefault; feltMat.needsUpdate = true; }
+    // Animated glbs: unlit, no lightmap. BLEND parts (the wheel) draw after the opaque and MASK passes, never write depth.
+    for (const g of a.animated) g.scene.traverse(o => {
+      if (o instanceof THREE.Mesh) for (const m of [o.material].flat()) if (m.transparent) { m.depthWrite = false; o.renderOrder = 2; }
     });
-    scene.add(g.scene);
-  }
+    spins.length = 0;
+    for (const sp of t.spin) {
+      const node = arenaRoot.getObjectByName(sp.node);
+      if (!node) throw new Error(`${a.id}: animated node ${sp.node} missing`);
+      spins.push({ node, rate: sp.radPerSec, z0: node.rotation.z });
+    }
+    scene.add(arenaRoot);
+    const L = t.light;
+    (scene.background as THREE.Color).set(L.sky); fog.color.set(L.sky);
+    sun.color.set(L.sun.color); sun.intensity = L.sun.intensity; sun.position.set(...L.sun.position);
+    hemi.color.set(L.hemi.sky); hemi.groundColor.set(L.hemi.ground); hemi.intensity = L.hemi.intensity;
+    fogStart = L.fog.start; fogDepth = L.fog.depth;
+    fog.near = fogFrom + fogStart; fog.far = fog.near + fogDepth;
+    return t;
+  };
+  let spinT = 0;
+  const update = (dt: number, still: boolean): void => {
+    if (!still) spinT += dt;
+    for (const sp of spins) sp.node.rotation.z = sp.z0 + (still ? 0 : spinT * sp.rate);
+  };
 
   // ---- Stools: one InstancedMesh, tinted per seat via instanceColor (white COLOR_0 in the glb).
   let stoolSrc: THREE.Mesh | undefined;
@@ -107,11 +150,13 @@ export function createWarungScene(assets: M1Assets): WarungScene {
     camera.position.set(pz.position.x, pz.position.y, pz.position.z);
     camera.lookAt(pz.target.x, pz.target.y, pz.target.z);
     // Fog rides with the camera distance, so portrait hazes only the backdrop, like landscape.
-    fog.near = pz.distance + T.light.fog.start;
-    fog.far = fog.near + T.light.fog.depth;
+    fogFrom = pz.distance;
+    fog.near = fogFrom + fogStart;
+    fog.far = fog.near + fogDepth;
     camera.updateProjectionMatrix();
   };
   resize(16, 9);
+  setArena({ id: 'warung', arena: assets.warung, lightmap: assets.lightmap, animated: [] });
 
-  return { scene, camera, resize, setSeats, setSeatDesaturation };
+  return { scene, camera, resize, setSeats, setSeatDesaturation, setArena, update };
 }

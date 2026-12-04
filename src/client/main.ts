@@ -19,7 +19,9 @@ import { loadM1Assets } from './scene/assets';
 import { loadAvatarConfig } from './scene/avatarConfig';
 import { createAvatarLayer } from './scene/avatars';
 import { createCardLayer, layoutDemo } from './scene/cards';
-import { cameraPreset, seatAnchors, WARUNG_TUNING } from './scene/layout';
+import { arenaTuning, cameraPreset, seatAnchors, WARUNG_TUNING, type ArenaTuning } from './scene/layout';
+import { ARENA_BUILT } from './scene/arenaUrls';
+import { loadSettings } from './menu/menu';
 import { createWarungScene } from './scene/warung';
 import { createHud, parseHudDebug } from './hud/hud';
 import { createMenu, parseMenuDebug } from './menu/menu';
@@ -53,6 +55,31 @@ const assets = await loadM1Assets(renderer).catch((err: unknown) => {
 const orientParam = params.get('orient');
 const orient = orientParam === 'portrait' || orientParam === 'landscape' ? orientParam : undefined;
 const warung = createWarungScene(assets);
+// ---- Arena (M4-E1-S01): Settings → Arena, or ?arena=<id> (QA, wins). Warung is built above and stays the boot path;
+// another arena loads lazily and swaps in when its files arrive. A failed load is shown like the boot failure.
+const applyTone = (t: ArenaTuning): void => {
+  renderer.toneMapping = { none: THREE.NoToneMapping, neutral: THREE.NeutralToneMapping, aces: THREE.ACESFilmicToneMapping }[t.light.toneMapping];
+  renderer.toneMappingExposure = t.light.exposure;
+};
+let arenaId = 'warung';
+/** window.arenaReady: the arena on screen (QA captures wait for it). */
+const arenaState = { id: 'warung', loading: false };
+function useArena(id: string): void {
+  if (id === arenaId || !arenaTuning(id) || !ARENA_BUILT(id)) return;
+  arenaId = id; arenaState.loading = true;
+  assets.loadArena(id).then(a => {
+    if (arenaId !== id) return; // a newer pick won
+    applyTone(warung.setArena(a)); arenaState.id = id; arenaState.loading = false; budgetLogged = false;
+  }, (err: unknown) => {
+    arenaState.loading = false;
+    const box = document.createElement('pre');
+    box.style.cssText = 'position:fixed;inset:0;margin:0;padding:16px;background:#3B332C;color:#FAF3E7;font:14px monospace;white-space:pre-wrap;z-index:9';
+    box.textContent = `Arena ${id} failed to load:\n${err instanceof Error ? err.stack ?? err.message : String(err)}`;
+    document.body.appendChild(box);
+    throw err;
+  });
+}
+const arenaParam = params.get('arena');
 
 // ---- Cards (M1-E4-S02, S09): one InstancedMesh from the pack's card mesh + atlas. Debug views for evidence:
 // ?cards=gallery (every face top-down) | ?cards=table (piles + hand fan); ?cvd=protan|deutan
@@ -277,13 +304,14 @@ const motionBeat = { step: '', idle: true, phase: '' };
  * Returns false when the key is unknown, the seat has no avatar or the avatar is eliminated.
  */
 const avatarReact = (seat: number, key: string): boolean => avatars?.playReaction(seat, 0, key) ?? false;
-Object.assign(window, { renderInfo, renderInfoMax, motionBeat, avatarReact }); // + the peak since boot
+Object.assign(window, { renderInfo, renderInfoMax, motionBeat, avatarReact, arenaState }); // + the peak since boot
 let lastDraw = clock.now();
 function render(): void { // the field's x and y are three.js's x and z
   if (scene === 'title') { // the Warung Kopi table is the title backdrop (M1-E4-S01)
     drawTable();
     const now = clock.now();
     avatars?.update(Math.min(now - lastDraw, 0.25)); // throttled to 30 Hz inside
+    warung.update(Math.min(now - lastDraw, 0.25), motionName === 'reduced'); // ferris wheel etc.; static in reduced motion
     lastDraw = now;
     renderer.render(warung.scene, warung.camera);
     renderInfo.calls = renderer.info.render.calls; renderInfo.triangles = renderer.info.render.triangles;
@@ -296,7 +324,7 @@ function render(): void { // the field's x and y are three.js's x and z
     if (!budgetLogged) { // perf budget check (≤100 calls / ≤150k tris total; arena ≤20 / ≤25k)
       budgetLogged = true;
       const { calls, triangles } = renderer.info.render;
-      console.log(`warung render: ${calls} calls, ${triangles} tris`);
+      console.log(`${arenaState.id} render: ${calls} calls, ${triangles} tris`);
       if (cards) { // the card layer alone: render it once more by itself
         renderer.render(cards.mesh, warung.camera);
         console.log(`cards render: ${renderer.info.render.calls} calls, ${renderer.info.render.triangles} tris, ${cards.mesh.count} cards`);
@@ -389,11 +417,14 @@ if (playMode) startMatch({ ...noMercy, players: debugPlayers }, ['human', ...Arr
 else if (!cardsMode) {
   menu = createMenu(document.body, r => {
     menu!.hide(); setMuted(menu!.settings.muted);
+    if (!arenaParam) useArena(r.arena);
     startMatch(r.config, r.seats, undefined, r.motion);
   }, parseMenuDebug(params.get('menu')));
   setMuted(menu.settings.muted);
 }
 
+// Boot arena: ?arena= first, else the saved Setting (the title backdrop shows it too).
+useArena(arenaParam ?? (menu?.settings ?? loadSettings()).arena);
 reset();
 const asked = params.get('scene');
 scene = asked && asked in scenes ? asked : 'title';

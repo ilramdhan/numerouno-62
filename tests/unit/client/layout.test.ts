@@ -1,6 +1,6 @@
 // M1-E4-S01: seat anchors (table-arenas.md §2) and camera presets (§3). Pure math, no three.js.
 import { describe, expect, it } from 'vitest';
-import { cameraPreset, seatAnchors, WARUNG_TUNING as T } from '../../../src/client/scene/layout';
+import { arenaTuning, ARENAS, cameraPreset, seatAnchors, WARUNG_TUNING as T } from '../../../src/client/scene/layout';
 
 const deg = (rad: number) => (rad * 180) / Math.PI;
 // Clock hour of an anchor as seen on screen: 12 at the far side (−z), 3 screen-right (+x),
@@ -110,5 +110,26 @@ describe('cameraPreset (§3, FOV 40 both orientations)', () => {
 
   it('portrait aims the look target toward the player so the table sits in the upper screen', () => {
     expect(cameraPreset(9 / 16).target.z).toBeGreaterThan(cameraPreset(16 / 9).target.z);
+  });
+});
+
+// M4-E1-S01: per-arena tuning lookup (light, fog, animated nodes) as data.
+describe('arena tuning', () => {
+  it('warung is first (the default and boot arena) and uses WARUNG_TUNING.light', () => {
+    expect(ARENAS[0]).toBe('warung');
+    expect(arenaTuning('warung')!.light).toBe(T.light);
+  });
+  it('pasarmalam: lavender sky/fog, unlit bake path, ferris wheel spin inside 0.05-0.08 rad/s', () => {
+    const p = arenaTuning('pasarmalam')!;
+    expect(p.light.sky).toBe('#D9CDE6');
+    expect(p.light.lightMapIntensity).toBe(Math.PI);
+    expect(p.light.toneMapping).toBe('none');
+    expect(p.spin).toHaveLength(1);
+    expect(p.spin[0]!.node).toBe('ferris_wheel');
+    expect(p.spin[0]!.radPerSec).toBeGreaterThanOrEqual(0.05);
+    expect(p.spin[0]!.radPerSec).toBeLessThanOrEqual(0.08);
+  });
+  it('unknown or inherited ids give undefined', () => {
+    for (const id of ['mars', '', 'toString', '__proto__', null, 3]) expect(arenaTuning(id)).toBeUndefined();
   });
 });

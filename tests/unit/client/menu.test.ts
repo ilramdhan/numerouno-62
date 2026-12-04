@@ -101,6 +101,13 @@ describe('settings', () => {
     expect(parseSettings('{"players":1}').players).toBe(2);
     expect(parseSettings('{"motion":"fast","muted":true,"botMix":"kejam"}')).toMatchObject({ motion: 'fast', muted: true, botMix: 'kejam' });
   });
+  it('arena: defaults to warung, keeps a known arena, rejects unknown ones (M4-E1-S01)', () => {
+    expect(defaultSettings().arena).toBe('warung');
+    expect(parseSettings('{"arena":"pasarmalam"}').arena).toBe('pasarmalam');
+    for (const bad of ['"mars"', '3', 'null', '"__proto__"']) expect(parseSettings(`{"arena":${bad}}`).arena).toBe('warung');
+    expect(run(fresh(), { type: 'setSetting', key: 'arena', raw: 'pasarmalam' }).settings.arena).toBe('pasarmalam');
+    expect(startRequest(run(fresh(), { type: 'setSetting', key: 'arena', raw: 'pasarmalam' }))!.arena).toBe('pasarmalam');
+  });
   it('round-trips', () => {
     const s = { ...defaultSettings(), motion: 'reduced' as const, players: 6 };
     expect(parseSettings(serializeSettings(s))).toEqual(s);

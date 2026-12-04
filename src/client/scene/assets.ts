@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { arenaUrl } from './arenaUrls';
 // The Basis transcoder: KTX2Loader's default (transcoderPath '') resolves it with
 // new URL('../libs/basis/…', import.meta.url), which Vite emits (dist/) or inlines (dist-single/).
 // Card atlas: 4k UASTC for the folder build (2k when the GPU caps textures below 4096),
@@ -59,7 +60,22 @@ export interface M1Assets {
   wardrobe: Map<string, GLTF>;
   /** flair.glb: the table props, four unskinned named meshes on one `avatar_flair` material (palette strip). */
   flair: GLTF;
+  /** Lazy-loads an M4 arena pack (assets/m4/arenas/<id>/), cached per id; 'warung' resolves to the M1 pack. Rejects on any failure. */
+  loadArena(id: string): Promise<ArenaAssets>;
 }
+
+/** One arena's files: the merged glb, its lightmap (UV2) and felt, and the animated glbs (nodes moved by the scene). */
+export interface ArenaAssets {
+  id: string;
+  arena: GLTF;
+  lightmap: THREE.CompressedTexture;
+  /** felt_<id> for the shared table's `felt` slot; undefined keeps the table's own (warung). */
+  felt?: THREE.CompressedTexture;
+  animated: GLTF[];
+}
+
+/** Animated glbs per arena (assets/m4/README.md "Files"). S02/S03 add rooftop / posronda here. */
+const ANIMATED: Record<string, readonly string[]> = { pasarmalam: ['ferris_wheel.glb'] };
 
 /** The lightmap userData binding the pack writes on every unlit arena material (README "Arena"). */
 export function bindLightmap(root: THREE.Object3D, lightmap: THREE.Texture): number {
@@ -91,7 +107,11 @@ const first = (g: GLTF): THREE.Mesh => {
  */
 export async function loadM1Assets(renderer: THREE.WebGLRenderer): Promise<M1Assets> {
   const manager = new THREE.LoadingManager();
-  manager.setURLModifier(url => uriTable[url.split('/').pop()!.split('?')[0]!] ?? url);
+  // Arena textures are referenced by basename too ("pasarmalam_atlas.ktx2" → arenas/pasarmalam/); ids prefix every name.
+  manager.setURLModifier(url => {
+    const b = url.split('/').pop()!.split('?')[0]!;
+    return uriTable[b] ?? arenaUrl(b.replace(/^felt_/, '').split(/[_.]/)[0]!, b) ?? url;
+  });
   const ktx2 = new KTX2Loader(manager).detectSupport(renderer);
   const gltf = new GLTFLoader(manager).setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder);
 
@@ -122,5 +142,36 @@ export async function loadM1Assets(renderer: THREE.WebGLRenderer): Promise<M1Ass
     throw new Error(`card_mesh_std.glb: _face attribute missing (has: ${Object.keys(cardGeometry.attributes).join(',')})`);
   }
   const wardrobe = new Map(Object.keys(wardrobeUrls).map((k, i) => [k, wardrobeList[i]!]));
-  return { cardAtlas, cardGeometry, warung, table, stool, lightmap, blobShadow, body, anims, wardrobe, flair };
+
+  const arenas = new Map<string, Promise<ArenaAssets>>([['warung', Promise.resolve({ id: 'warung', arena: warung, lightmap, animated: [] })]]);
+  const url = (id: string, file: string): string => {
+    const u = arenaUrl(id, file);
+    if (!u) throw new Error(`arena ${id}: ${file} is not in this build`);
+    return u;
+  };
+  const loadArena = (id: string): Promise<ArenaAssets> => {
+    let p = arenas.get(id);
+    if (!p) {
+      p = (async () => {
+        const [arena, lm, felt, ...animated] = await Promise.all([
+          gltf.loadAsync(url(id, `${id}.glb`)),
+          srgb(url(id, `${id}_lightmap.ktx2`), 1),
+          srgb(url(id, `felt_${id}.ktx2`)),
+          ...(ANIMATED[id] ?? []).map(f => gltf.loadAsync(url(id, f))),
+        ]);
+        // The animated glbs reference the arena atlas again: share the arena's copy, drop the duplicate upload.
+        let atlas: THREE.Texture | undefined;
+        arena.scene.traverse(o => { if (!atlas && o instanceof THREE.Mesh) atlas = (o.material as THREE.MeshBasicMaterial).map ?? undefined; });
+        for (const g of animated) g.scene.traverse(o => {
+          const m = o instanceof THREE.Mesh ? o.material as THREE.MeshBasicMaterial : undefined;
+          if (m?.map && atlas && m.map !== atlas) { m.map.dispose(); m.map = atlas; }
+        });
+        return { id, arena, lightmap: lm, felt, animated };
+      })();
+      p.catch(() => arenas.delete(id)); // a failed load may be retried
+      arenas.set(id, p);
+    }
+    return p;
+  };
+  return { cardAtlas, cardGeometry, warung, table, stool, lightmap, blobShadow, body, anims, wardrobe, flair, loadArena };
 }
