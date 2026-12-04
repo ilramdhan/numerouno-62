@@ -11,10 +11,10 @@ import motionJson from '../../data/config/motion.json';
 import avatarsJson from '../../data/config/avatars.json';
 import { createOfflineClient, type OfflineClient } from './offline/client';
 import type { Action } from '@numerouno/rules';
-import type { FromWorker, OfflineView } from './offline/host';
+import type { FromWorker, OfflineView, Seat } from './offline/host';
 import { avatarEventFor, createAnimator, seatDesaturation } from './scene/animator';
 import { createCameraDirector, type CameraView } from './scene/cameraMath';
-import { loadMotion, profile, selectProfile } from './scene/motionConfig';
+import { loadMotion, profile, selectProfile, type Profile, type ProfileName } from './scene/motionConfig';
 import { loadM1Assets } from './scene/assets';
 import { loadAvatarConfig } from './scene/avatarConfig';
 import { createAvatarLayer } from './scene/avatars';
@@ -22,6 +22,7 @@ import { createCardLayer, layoutDemo } from './scene/cards';
 import { cameraPreset, seatAnchors, WARUNG_TUNING } from './scene/layout';
 import { createWarungScene } from './scene/warung';
 import { createHud, parseHudDebug } from './hud/hud';
+import { createMenu, parseMenuDebug } from './menu/menu';
 
 // ---- Values: data/config.json holds every tuning value ----------------------------------
 const tuning: Tuning = { speed: config.speed.value };
@@ -70,18 +71,19 @@ if (cards && cardsMode) {
 // first legal move) | ?play=bots (your seat auto-plays too). Worker sends snapshot + events; the animator
 // tweens the events and shows each snapshot only after its tweens: the table never leads the host.
 const playParam = params.get('play');
-const playMode = playParam === 'offline' || playParam === 'bots' ? playParam : undefined;
-const table = playMode ? createCardLayer(200, renderer.capabilities.getMaxAnisotropy(), assets) : undefined;
-// ?players=2..10 for the match (default 4); bot personalities cycle santai/lihai/kejam.
+let playMode: 'offline' | 'bots' | undefined = playParam === 'offline' || playParam === 'bots' ? playParam : undefined;
+let table: ReturnType<typeof createCardLayer> | undefined; // the match's card layer, avatars and HUD are built by startMatch()
+// ?players=2..10 for the ?play= match (default 4); bot personalities cycle santai/lihai/kejam.
 const playersParam = Number(params.get('players') ?? 4);
-const players = Number.isInteger(playersParam) && playersParam >= 2 && playersParam <= 10 ? playersParam : 4;
+const debugPlayers = Number.isInteger(playersParam) && playersParam >= 2 && playersParam <= 10 ? playersParam : 4;
 // ---- Motion (M4-E2-S01, vfx-audio-cues.md §Motion Language): every duration comes from data/config/motion.json,
 // clamped into its safe range. ?motion=normal|fast|reduced picks the profile until the Settings screen (M1-E4-S05)
 // exists; with no param, `prefers-reduced-motion: reduce` picks `reduced`.
 const loadedMotion = loadMotion(motionJson);
 if (loadedMotion.clamped.length || loadedMotion.defaulted.length) console.warn('motion.json: values clamped or defaulted', loadedMotion.clamped, loadedMotion.defaulted);
-const motionName = selectProfile(location.search, matchMedia('(prefers-reduced-motion: reduce)').matches);
-const motion = profile(loadedMotion.motion, motionName);
+const prefersReduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let motionName: ProfileName = selectProfile(location.search, prefersReduced); // the Settings pick replaces this in startMatch (?motion= still wins)
+let motion = profile(loadedMotion.motion, motionName);
 // ?seed=<n> repeats a match for evidence captures (debug; without it the worker draws a fresh CSPRNG seed).
 const debugSeed = params.has('seed') && Number.isFinite(Number(params.get('seed'))) ? Number(params.get('seed')) >>> 0 : undefined;
 // ---- Avatars (M1-E4-S09, M4-E1-S04): reactions from assets/m1/avatars/reactions.json, the layer's own numbers from
@@ -89,7 +91,7 @@ const debugSeed = params.has('seed') && Number.isFinite(Number(params.get('seed'
 // ambient motion (alternate idles, idle phase) off. Reaction props (speech burst, confetti) are HUD/VFX work: not drawn yet.
 const loadedAvatars = loadAvatarConfig(avatarsJson);
 if (loadedAvatars.clamped.length || loadedAvatars.defaulted.length) console.warn('avatars.json: values clamped or defaulted', loadedAvatars.clamped, loadedAvatars.defaulted);
-const avatars = playMode ? createAvatarLayer(assets, { config: loadedAvatars.config, seed: debugSeed ?? (Math.random() * 2 ** 32) >>> 0, ambient: motionName !== 'reduced' }) : undefined;
+let avatars: ReturnType<typeof createAvatarLayer> | undefined;
 /** The rest view: layout.ts's preset for the window (or the forced ?orient=), as warung.resize aims it. */
 function restView(): { view: CameraView; fov: number } {
   const pz = cameraPreset(orient ? (orient === 'portrait' ? 9 / 16 : 16 / 9) : innerWidth / innerHeight);
@@ -97,12 +99,13 @@ function restView(): { view: CameraView; fov: number } {
 }
 // Camera director: action focus + cam_reaction around the rest view; inert in the reduced profile.
 const rest0 = restView();
-const director = createCameraDirector(motion, rest0.view, { fovDeg: rest0.fov, aspect: innerWidth / innerHeight });
+const makeDirector = (m: Profile) => createCameraDirector(m, rest0.view, { fovDeg: rest0.fov, aspect: innerWidth / innerHeight });
+let director = makeDirector(motion);
 let camView: CameraView = rest0.view;
 let match: OfflineClient | undefined, busy = false, latest: OfflineView | undefined, autoWait = 0, playLogged = false;
 // Cues fire on the card motion's own beat (play_card at arc start, recoil when the stream lands, collapse at the
 // elimination beat start, win at the win beat): the animator times them, this only routes them.
-const anim = createAnimator(motion, (cue, shot) => {
+const makeAnim = (m: Profile) => createAnimator(m, (cue, shot) => {
   if (cue.type === 'avatar') avatars?.onEvent(avatarEventFor(cue), latest?.me ?? 0);
   else if (!shot) return;
   else {
@@ -118,6 +121,7 @@ const anim = createAnimator(motion, (cue, shot) => {
     if (cue.reaction) director.react(cue.reaction, shot); else director.focus(shot);
   }
 });
+let anim = makeAnim(motion);
 let wasIdle = true;
 const AUTO_DELAY = 0.4; // ponytail: debug auto-play pace for ?play=bots; the real turn pacing is S04's
 const take = (m: FromWorker): void => {
@@ -129,28 +133,40 @@ function humanAct(): void { // only once the latest snapshot is on screen and it
   const legal = latest.legal, a: Action | undefined = legal.find(x => x.type === 'call') ?? legal.find(x => x.type === 'play') ?? legal[0];
   if (a) { busy = true; void match.intent(a).then(take); }
 }
-if (table) {
-  warung.scene.add(table.mesh);
-  warung.setSeats(players, loadedAvatars.config.seat0.show ? loadedAvatars.config.seat0.back : 0); // the stool follows a shown local avatar
-  avatars!.setSeats(players);
-  warung.scene.add(avatars!.group);
-  match = createOfflineClient();
-  busy = true;
-  const bots = ['santai', 'lihai', 'kejam'] as const;
-  void match.start({ ...noMercy, players }, ['human', ...Array.from({ length: players - 1 }, (_, i) => bots[i % 3]!)], 1, debugSeed).then(take);
-}
 /** The HUD sends one legal action through the offline client; it is locked while the table animates or the host is busy. */
 function send(a: Action): void { if (match && !busy && anim.idle) { busy = true; void match.intent(a).then(take); } }
-const hud = table ? createHud(document.body, send, { reduced: motionName === 'reduced', debug: parseHudDebug(params.get('hud')) }) : undefined;
+let hud: ReturnType<typeof createHud> | undefined;
+/**
+ * Starts an offline match on the Warung table: builds the card layer, avatars and HUD, applies the motion profile
+ * (`pick` is the Settings choice; ?motion= in the address still wins) and asks the host worker to deal.
+ * Used by the menu's Start button and by ?play= (QA).
+ */
+function startMatch(config: unknown, seats: readonly Seat[], seed?: number, pick: 'auto' | ProfileName = 'auto'): void {
+  const players = seats.length;
+  playMode ??= 'offline';
+  motionName = new URLSearchParams(location.search).has('motion') || pick === 'auto' ? selectProfile(location.search, prefersReduced) : pick;
+  motion = profile(loadedMotion.motion, motionName); anim = makeAnim(motion); director = makeDirector(motion);
+  table = createCardLayer(200, renderer.capabilities.getMaxAnisotropy(), assets);
+  avatars = createAvatarLayer(assets, { config: loadedAvatars.config, seed: debugSeed ?? (Math.random() * 2 ** 32) >>> 0, ambient: motionName !== 'reduced' });
+  warung.scene.add(table.mesh);
+  warung.setSeats(players, loadedAvatars.config.seat0.show ? loadedAvatars.config.seat0.back : 0); // the stool follows a shown local avatar
+  avatars.setSeats(players);
+  warung.scene.add(avatars.group);
+  hud = createHud(document.body, send, { reduced: motionName === 'reduced', debug: parseHudDebug(params.get('hud')) });
+  match = createOfflineClient();
+  busy = true;
+  void match.start(config, seats, 1, seed ?? debugSeed).then(take);
+}
 const pm = new THREE.Matrix4(), pq = new THREE.Quaternion(), pr = new THREE.Quaternion(), pe = new THREE.Euler(), pp = new THREE.Vector3(), ps = new THREE.Vector3();
 function drawTable(): void {
-  if (!table) return;
+  const tb = table;
+  if (!tb) return;
   const f = anim.frame();
   // sx / sz are the landing squash (width / length). ponytail: Pose.opacity (reduced-motion fades) is not drawn —
   // the card layer has no per-instance alpha, so a reduced card appears in place, which §3 allows. Upgrade: an
   // instanced alpha attribute in cards.ts.
-  f.poses.forEach((c, i) => table.set(i, c.face, pm.compose(pp.set(c.x, c.y, c.z), pq.setFromEuler(pe.set(c.pitch, c.yaw, 0, 'YXZ')).multiply(pr.setFromEuler(pe.set(0, c.spin, c.roll, 'YXZ'))), ps.set(c.scale * c.sx, c.scale, c.scale * c.sz))));
-  table.mesh.count = f.poses.length;
+  f.poses.forEach((c, i) => tb.set(i, c.face, pm.compose(pp.set(c.x, c.y, c.z), pq.setFromEuler(pe.set(c.pitch, c.yaw, 0, 'YXZ')).multiply(pr.setFromEuler(pe.set(0, c.spin, c.roll, 'YXZ'))), ps.set(c.scale * c.sx, c.scale, c.scale * c.sz))));
+  tb.mesh.count = f.poses.length;
   const v = f.view;
   if (v) for (let p = 0; p < v.players.length; p++) { // seat-desaturate hook: eliminated seats grey toward mist
     const d = seatDesaturation(f, p);
@@ -216,6 +232,7 @@ const down = new Set<string>(), hit = new Set<string>();
 const pressed = (code: string): boolean => hit.has(code); // true for one step after the key goes down
 addEventListener('keydown', e => {
   startAudio();
+  if (e.target instanceof Element && e.target.closest('.menu')) return; // menu controls own their keys (Enter/Space activate buttons)
   if (!e.repeat) { down.add(e.code); hit.add(e.code); }
   if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
 });
@@ -301,10 +318,10 @@ const scenes: Record<string, Scene> = {
         if (playMode === 'bots' && autoWait >= AUTO_DELAY) humanAct();
         return;
       }
-      if (pressed('Enter') || pressed('Space')) { reset(); tone(440, 0.1); scene = 'play'; }
+      if ((!menu || manual) && (pressed('Enter') || pressed('Space'))) { reset(); tone(440, 0.1); scene = 'play'; }
     },
     draw() {
-      if (playMode) { /* drawTable() writes the words */ } else if (cardsMode) say(''); else say(`<div style="font-size:40px">${TITLE}</div>${CONTROLS.map(c => `<div>${c}</div>`).join('')}<div>Enter to start</div>`);
+      if (playMode) { /* drawTable() writes the words */ } else if (cardsMode || menu) say(''); else say(`<div style="font-size:40px">${TITLE}</div>${CONTROLS.map(c => `<div>${c}</div>`).join('')}<div>Enter to start</div>`);
       render();
     },
   },
@@ -364,6 +381,18 @@ install({
   step(n = 1, draw = true) { for (let i = 0; i < n; i++) step(); if (draw) scenes[scene].draw(); },
   get offline() { return (offline ??= createOfflineClient()); }, // spawned on first use, not at boot
 });
+
+// ---- Menu (M1-E4-S05): the title scene shows it unless a QA param (?play=, ?cards=) asks for something else.
+// Start launches the offline match; ?play=offline|bots starts one at load with the noMercy preset.
+let menu: ReturnType<typeof createMenu> | undefined;
+if (playMode) startMatch({ ...noMercy, players: debugPlayers }, ['human', ...Array.from({ length: debugPlayers - 1 }, (_, i) => (['santai', 'lihai', 'kejam'] as const)[i % 3]!)], 1);
+else if (!cardsMode) {
+  menu = createMenu(document.body, r => {
+    menu!.hide(); setMuted(menu!.settings.muted);
+    startMatch(r.config, r.seats, undefined, r.motion);
+  }, parseMenuDebug(params.get('menu')));
+  setMuted(menu.settings.muted);
+}
 
 reset();
 const asked = params.get('scene');

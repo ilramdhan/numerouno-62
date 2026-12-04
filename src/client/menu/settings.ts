@@ -1,0 +1,28 @@
+import { el, type Screen } from './dom';
+import type { MenuEvent, MenuState, Settings } from './state';
+import { MSTR } from './strings';
+
+/** Settings: motion profile, mute, player count 2-10, bot mix. Stored by the menu; the audio layer reads `muted` when it exists. */
+export function createSettings(get: () => MenuState, send: (e: MenuEvent) => void, back: () => void): Screen {
+  const root = el('section', 'menu-screen menu-settings', '', { 'aria-labelledby': 'menu-set-h' });
+  root.append(el('h1', 'menu-title', MSTR.settings, { id: 'menu-set-h' }));
+  const form = el('div', 'menu-form');
+  const field = (label: string, control: HTMLElement, id: string): void => {
+    const l = el('label', 'menu-field', '', { for: id }); l.append(el('span', 'menu-label', label), control); form.append(l);
+  };
+  const select = (key: keyof Settings, opts: Record<string, string>, id: string): HTMLSelectElement => {
+    const s = el('select', 'menu-input', '', { id });
+    for (const [v, t] of Object.entries(opts)) s.append(el('option', '', t, { value: v }));
+    s.onchange = () => send({ type: 'setSetting', key, raw: s.value });
+    return s;
+  };
+  const motion = select('motion', MSTR.motionOpt, 'set-motion'), mix = select('botMix', MSTR.botOpt, 'set-mix');
+  const players = el('input', 'menu-input', '', { id: 'set-players', type: 'number', min: '2', max: '10', step: '1', inputmode: 'numeric' });
+  players.onchange = () => send({ type: 'setSetting', key: 'players', raw: players.value });
+  const muted = el('input', 'menu-check', '', { id: 'set-muted', type: 'checkbox' });
+  muted.onchange = () => send({ type: 'setSetting', key: 'muted', raw: muted.checked });
+  field(MSTR.motion, motion, 'set-motion'); field(MSTR.players, players, 'set-players'); field(MSTR.botMix, mix, 'set-mix'); field(MSTR.muted, muted, 'set-muted');
+  const foot = el('div', 'menu-foot'), b = el('button', 'menu-btn menu-primary', MSTR.back, { type: 'button' }); b.onclick = back; foot.append(b);
+  root.append(form, foot);
+  return { root, update() { const s = get().settings; motion.value = s.motion; mix.value = s.botMix; if (document.activeElement !== players) players.value = String(s.players); muted.checked = s.muted; } };
+}

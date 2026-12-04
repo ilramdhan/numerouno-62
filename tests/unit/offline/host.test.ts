@@ -108,7 +108,7 @@ it('rejects a table without exactly one human seat', () => {
 // AC "main thread never runs game logic": main-thread client files may import rules/bots/host as types only.
 it('main-thread client code has no value import of @numerouno/rules, @numerouno/bots or the host core', () => {
   const dir = join(import.meta.dirname, '../../../src/client');
-  const workerSide = new Set(['offline/host.ts', 'offline/worker.ts']);
+  const workerSide = new Set(['offline/host.ts', 'offline/worker.ts', 'menu/rulesConfig.ts']); // rulesConfig: KNOBS + validateConfig only (config validation, no game logic)
   const files = (d: string): string[] => readdirSync(d).flatMap(n => {
     const p = join(d, n);
     return n === 'node_modules' ? [] : statSync(p).isDirectory() ? files(p) : /\.ts$/.test(n) && n !== 'vite.config.ts' ? [p] : [];
