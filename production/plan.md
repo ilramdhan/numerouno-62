@@ -39,7 +39,7 @@ Write each ADR (from `docs/architecture/architecture.md` §10) **before** the ga
 | ADR-005 | Seeded-RNG purity contract + PRNG choice | M1-E2-S01 | decided (arch §2) — write down |
 | ADR-003 | Event-sourced rounds (seed + action log) | M1-E2-S03 | decided (arch §2) — write down |
 | ADR-008 | Determinized lookahead for Kejam (K, depth, ≤50 ms budget) | M1-E3-S03 | accepted (adr-008-kejam-lookahead.md) |
-| ADR-006 | DOM overlay UI: vanilla vs lit vs preact | M1-E4-S04 | **open — user decision** |
+| ADR-006 | DOM overlay UI: vanilla DOM (`docs/architecture/adr-006-dom-hud.md`) | M1-E4-S04 | accepted 2026-12-04 |
 | ADR-002 | Plain `ws` over Colyseus | M2-E1-S01 | **user-confirmed 2026-12-03** — write down |
 | ADR-010 | JSON wire format v1 (binary later, isolated in `protocol`) | M2-E1-S01 | decided (arch §4) — write down |
 | ADR-004 | Redacted per-player views, redaction tested in CI | M2-E1-S02 | decided (arch §3) — write down |
