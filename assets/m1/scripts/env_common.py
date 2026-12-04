@@ -1,7 +1,11 @@
-"""Shared constants for the Warung Kopi arena (BRIEF 4). Pure Python: imported by the venv
+"""Shared constants for the arenas (BRIEF 4; M4-E1-S00 adds A2-A4). Pure Python: imported by the venv
 scripts and by Blender's Python. Game space: Y-up, metres, +Z toward the local player,
-origin at the table centre on the floor."""
-import math
+origin at the table centre on the floor.
+
+One pipeline, four arenas: ENV_ARENA=warung|pasarmalam|rooftop|posronda (default warung, which
+reproduces the M1 files byte for byte). Everything arena-specific for A2-A4 lives in
+scripts/env_arena_<id>.py - see the "Arena module contract" at the bottom of this file."""
+import math, os, importlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -105,3 +109,72 @@ def region_uv(name, inset=1.0):
     """(u0, v0, u1, v1) with v up for a textured region."""
     x, y, w, h = REGIONS[name]
     return ((x + inset) / ATLAS, 1 - (y + h - inset) / ATLAS, (x + w - inset) / ATLAS, 1 - (y + inset) / ATLAS)
+
+
+# =============================================================================== arena selection
+# Arena module contract (scripts/env_arena_<id>.py; plain data + functions, no bpy/PIL import at
+# module level because both Blender's Python and the venv import it):
+#   TITLE        display name
+#   PALETTE      {name: "#hex"} overrides/extras on top of the warung palette. The cell order of the
+#                warung names is kept, new names are appended (<= 96 cells = 3 rows), so every helper
+#                of env_build.py keeps working and the shared table's wood cells (PINNED) sit at the
+#                same atlas UVs in every arena: the game may bind any arena atlas to table_base.glb.
+#   REGIONS      {name: (x, y, w, h)} painted atlas regions in px, top-left origin, y >= REGION_Y0
+#   BUDGET       dict(tris=, gpu_mb=, draws=)
+#   BACKGROUND   "#hex" preview world colour = suggested scene.background / fog colour for the game
+#   GAME         dict of suggested game tuning (lights for the dynamic avatars, fog) - handover only
+#   optional     GROUND_RECT, LM_GROUND, LM_CUTOUT, LM_PROPS, SUN_ELEV, SUN_AZ, SUN_COLOR, SUN_SOFT,
+#                SKY_TOP, SKY_BOTTOM (linear rgb of the bake hemisphere), LIGHT (env_lightmap.py knobs),
+#                BULB_EMISSIVE ([r, g, b] glTF emissiveFactor), BULB_STRENGTH (preview gain),
+#                ANIMATED = [dict(file="ferris_wheel", alpha="BLEND"|"MASK"|"OPAQUE",
+#                                 nodes=[dict(node="ferris_wheel", group="anim_ferris", pivot=(x, y, z))])]
+#   paint(atlas, T)   paint REGIONS into the PIL atlas; T = the env_textures module (helpers)
+#   felt(T)           -> float array (1024, 1024, 3), 0..255, tileable, very low contrast
+#   build(B)          emit geometry; B = the env_build module (emit/box/cyl/lathe/poly/tube/xform/...)
+#                     groups: 'ground' + 'props' (opaque), 'cutout' (alpha mask), 'bulbs' (emissive),
+#                     and the ANIMATED groups (unlit, no lightmap, exported as separate glbs)
+#   gobo(B)           optional bake-only shadow casters in group 'gobo'
+#   lights(B)         optional bake-only lamps: B.lamp(pos, "#hex", watts, radius) -> third pass 'lamp'
+ARENA_IDS = ("warung", "pasarmalam", "rooftop", "posronda")
+ARENA = os.environ.get("ENV_ARENA", "warung")
+if ARENA not in ARENA_IDS:
+    raise SystemExit(f"ENV_ARENA must be one of {ARENA_IDS}, got {ARENA!r}")
+REPO = ROOT.parent.parent
+M4 = REPO / "assets" / "m4"
+BASE_PALETTE = dict(PALETTE)
+PINNED = ("table_wood", "table_wood_dark", "table_leg", "white")
+REGION_Y0 = 296            # A2-A4: three palette rows (96 cells), painted regions start below them
+SUN_SOFT = 3.2             # sun disc, degrees
+SKY_TOP, SKY_BOTTOM = (1.0, 0.93, 0.80), (0.78, 0.55, 0.36)
+BACKGROUND = "#FBEBCB"
+BULB_EMISSIVE, BULB_STRENGTH = [1.0, 0.78, 0.45], 1.12
+ANIMATED = []
+LIGHT = {}
+A = None
+if ARENA == "warung":
+    PREFIX, GLB, OUT, TITLE = "warung", "warung_kopi", ENV, "Warung Kopi"
+    BUDGET = dict(tris=25000, gpu_mb=8, draws=20)
+else:
+    A = importlib.import_module("env_arena_" + ARENA)
+    PREFIX = GLB = ARENA
+    OUT, PREVIEW, TITLE, BUDGET = M4 / "arenas" / ARENA, M4 / "preview", A.TITLE, A.BUDGET
+    PALETTE = {**BASE_PALETTE, **A.PALETTE}
+    for _k in PINNED:
+        PALETTE[_k] = BASE_PALETTE[_k]
+    PAL_NAMES = list(PALETTE)
+    assert len(PAL_NAMES) <= 96, f"{len(PAL_NAMES)} palette cells, max 96"
+    REGIONS = A.REGIONS
+    for _n, (_x, _y, _w, _h) in REGIONS.items():
+        assert _y >= REGION_Y0 and _x >= 0 and _x + _w <= ATLAS and _y + _h <= ATLAS, f"region {_n} outside the atlas / over the palette rows"
+    for _k in ("GROUND_RECT", "LM_GROUND", "LM_CUTOUT", "LM_PROPS", "SUN_ELEV", "SUN_AZ", "SUN_COLOR", "SUN_SOFT",
+               "SKY_TOP", "SKY_BOTTOM", "BACKGROUND", "BULB_EMISSIVE", "BULB_STRENGTH", "ANIMATED", "LIGHT"):
+        if hasattr(A, _k):
+            globals()[_k] = getattr(A, _k)
+SRC = OUT / "src"          # uncompressed glbs + bake intermediates of the selected arena
+ATLAS_PNG, LIGHTMAP_PNG, FELT_PNG = OUT / f"{PREFIX}_atlas.png", OUT / f"{PREFIX}_lightmap.png", OUT / f"felt_{PREFIX}.png"
+
+
+def hex_lin(h):
+    """'#RRGGBB' -> linear rgb tuple (gamma 2.2, as the bake uses)."""
+    h = h.lstrip("#")
+    return tuple((int(h[i:i + 2], 16) / 255) ** 2.2 for i in (0, 2, 4))

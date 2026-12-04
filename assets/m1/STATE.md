@@ -183,6 +183,37 @@ Dimensions for other phases (game space: Y-up, metres, +Z to the local player, o
 Open points: three.js loading of the external KTX2 URIs from the glb is unverified (DECISIONS "Arena"); lightmap texel density on small props is coarse (about 4-5 cm); nothing was tested in the game engine or on a device. Not done here: README.md, manifest.json (final QA phase).
 <!-- Arena:end -->
 
+<!-- ArenasA2A4:start -->
+## Arenas A2-A4 (M4-E1-S00) - DONE 2026-12-04 (art-director approved from the previews)
+Regenerate per arena (`pasarmalam`, `rooftop`, `posronda`), from this folder, in this order (each re-runnable; `env_arena_<id>.py` holds the content):
+1. `export ENV_ARENA=<id>`
+2. `.venv/bin/python -I scripts/env_textures.py` - `assets/m4/arenas/<id>/<id>_atlas.png`, `felt_<id>.png`
+3. `blender -b -P scripts/env_build.py` - geometry, UV2, vertex AO, raw bake passes (sun, sky, and `lamp` where used), `src/*.glb` (192 samples default, CPU Cycles)
+4. `.venv/bin/python -I scripts/env_lightmap.py` - `<id>_lightmap.png` (retune `LIGHT` here, no re-bake)
+5. `blender -b -P scripts/env_preview.py` - `assets/m4/preview/<id>_landscape.png`, `<id>_portrait.png` (`ENV_CAM=game` = the game's camera presets)
+6. `.venv/bin/python -I scripts/env_finish.py` - meshopt, material patch, KTX2 via basisu, animated glbs
+After all three, with `ENV_ARENA` unset: `.venv/bin/python -I scripts/env_compare.py` (`assets/m4/preview/arenas_compare.png`), then `.venv/bin/python -I scripts/env_qa_arenas.py` (QA "Arenas A2-A4" + `assets/m4/manifest.json`).
+
+Results (QA: 73 PASS / 0 FAIL; GPU = block maths at 8 bpp incl. mips, not a device measurement; draw calls = arena + animated primitives + table 2 + stools 1 + blobs 1):
+| Arena | Triangles / budget | GPU textures / budget | Draw calls (est.) / budget | Lightmap table pool |
+|---|---:|---:|---:|---:|
+| `pasarmalam` | 21,830 / 35,000 (`pasarmalam.glb` 21,828 + wheel 2) | 4.00 MB / 10 MB | 8 / 25 | 0.911 |
+| `rooftop` | 12,350 / 20,000 (`rooftop.glb` 12,318 + kites 32) | 4.00 MB / 9 MB | 8 / 18 | 0.936 |
+| `posronda` | 12,823 / 22,000 (arena + kentongan 424 + smoke 2) | 4.00 MB / 8 MB | 9 / 18 | 0.914 |
+- Each arena: 3 KTX2 (atlas, lightmap, felt; 1024^2, UASTC, 11 mips) of 1.33 MB GPU; ring 1.0x-1.6x has 0 vertices above the floor; glTF-Validator 0 errors on every glb; darkest lightmap texel at the `FLOOR` value.
+- Warung default run unchanged after the pipeline change (`git status assets/m1/env` clean).
+
+Animated nodes (empty at the pivot, mesh on its child; pivot error 0.00000 m in QA):
+- `pasarmalam/ferris_wheel.glb`: node `ferris_wheel`, pivot (0.2, 0.05, -9.4), one quad 2.8 x 2.8 m in XY, BLEND.
+- `rooftop/kites.glb`: `kite_0` pivot (0.95, 1.0, -7.9), coral/cream 0.54 x 0.68 m; `kite_1` pivot (3.25, 0.96, -8.05), teal/gold 0.46 x 0.58 m; MASK; each carries its tail and line.
+- `posronda/kentongan.glb`: node `kentongan`, pivot (-1.5, 2.44, -3.34), OPAQUE, drum 0.95 m long; `posronda/coil_smoke.glb`: node `coil_smoke`, pivot (1.619, 0.545, -3.688), 0.30 x 0.80 m card, BLEND, bottom centre = pivot.
+- Motion suggestions are in `README.md` ("Arenas A2-A4") and `assets/m4/README.md`.
+
+Open points: nothing loaded in the game engine or on a device; BLEND sorting of wheel and smoke untested in three.js; `GAME` light and fog values are suggestions; three.js resolving the external KTX2 URIs is still unverified (see "Arena");
+residuals in DECISIONS "Arenas A2-A4" (pasarmalam front-paving mottling, rooftop table shadow toward the front-left seats and small far pillar in landscape, posronda faint lamp glow). `rooftop/src/lm_lamp.npy` is an unused leftover of an
+early placeholder scene (git-ignored).
+<!-- ArenasA2A4:end -->
+
 <!-- Avatars:start -->
 ## Avatars (BRIEF 5; extended by M4-E1-S04 "Avatar set + emotes") - DONE 2026-12-04
 Regenerate, in this order (each re-runnable):

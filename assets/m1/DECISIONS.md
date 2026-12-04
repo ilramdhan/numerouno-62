@@ -156,6 +156,65 @@
   splayed legs, an apron with a clean quad arch on each side; seat top 0.45 m, footprint 0.34 m, flat-shaded.
 <!-- Arena:end -->
 
+<!-- ArenasA2A4:start -->
+## Arenas A2-A4 (M4-E1-S00)
+
+Pipeline decisions
+- **One pipeline, not three forks.** `env_common.py`, `env_textures.py`, `env_build.py`, `env_lightmap.py`, `env_preview.py` and `env_finish.py` take `ENV_ARENA=warung|pasarmalam|rooftop|posronda`
+  (default `warung`). Arena content for A2-A4 lives in `scripts/env_arena_<id>.py` (module contract at the bottom of `env_common.py`). Re-running the default reproduces `env/` byte for byte
+  (`git status assets/m1/env` clean, md5 of the `env/src` glbs and `lm_sun.npy` unchanged, checked three times). Outputs go to `assets/m4/arenas/<id>/`.
+- **Same material contract as A1** (unlit + `extras` lightmap binding, external KTX2, meshopt). The table is the shared `env/table_base.glb`; each arena bakes it into the same UV2 region (QA proves identity),
+  so `<id>_lightmap` and `felt_<id>` bind to it. The table wood cells are pinned at the same atlas UVs in every arena (`PINNED` in `env_common.py`); binding `<id>_atlas` to `table_wood` is allowed.
+- **96 palette cells, painted regions from y = 296 down** (three palette rows). The warung cell order is kept so every build helper works; arenas override cell colours or append new cells.
+- **Third optional bake pass `lamp`** (bake-only point lights, weight `LAMP_SHARE`) for lantern and lamp arenas. `LIGHT` knobs (`POOL`, `SKY_SHARE`, `LAMP_SHARE`, `FLOOR`, tints) retune the look without a
+  re-bake; `src/lightmap.json` records floor and pool.
+- **Animated parts are separate unlit glbs** (empty node at the pivot, mesh as its child; atlas only, no lightmap, not in the bake, `extras.animated: true`), so the game can move them without a skeleton.
+- **New tooling:** `env_qa_arenas.py` (checks the shipped files, writes QA "Arenas A2-A4" and `assets/m4/manifest.json`), `env_compare.py` (`assets/m4/preview/arenas_compare.png`), `ENV_CAM=game` in
+  `env_preview.py` (the game's own camera presets). `.gitignore` ignores `assets/m4/preview/` and `assets/m4/arenas/*/src/`.
+- **Priority when choices conflicted:** legibility of the table and seats first, then warmth and tone, then performance. All three arenas land at 58-62 % of their triangle budget and 4.00 MB GPU.
+- **`GAME` blocks** (background / fog, sun and hemisphere for avatars) in each module are suggestions for M4-E1-S01..S03. They were not tried in the game engine.
+
+Pasar Malam (A2, `pasarmalam`)
+- *Camera reality drives the layout.* No sky is ever in frame and anything behind a 2.5 m stall is hidden in landscape, so the two main stalls (MARTABAK, SATE) flank a 2.6 m centre gap and the far fair and
+  ferris wheel are seen through it, over a low open fence at z = -6.6. Both formats get stall - wheel - stall. The ES TEH stall, a round tent (framing only) and the cotton-candy cart close the corners.
+- *Ferris wheel small and low* (hub (0.2, 0.05, -9.4), billboard half-size 1.4 m): in landscape the visible height at that depth is about 1.3 m, so a larger wheel would show only its bottom third.
+- *Lantern strings do not cross the gap* (the first version put lanterns over the wheel); they run from the side posts to a mast on each stall's inner awning corner.
+- *Floor:* hexagonal pavers over a sage lawn, so it is not the warung's square tile terrace. The clearing runs to z = +7.6 so the portrait preset does not show bare lawn. Round woven mat, sandals and confetti in the portrait foreground.
+- *Lighting:* sun only 8 % of the pool (elevation 30, azimuth 150, from the camera-left front, so no prop shadows the table); sky 31 %, lamps 61 %. Roof signboards sit at y 3.1-3.9, readable in portrait only; the counter signs carry the copy in landscape.
+- *Deviation, flagged:* three fixture-less 45 W bake lamps at y 3.6 over the table. Without them the table centre is the point furthest from every lantern and the floor was as bright as the table (flat scene).
+  Nothing may hang over the ring, so there is no fixture to model. Lantern pools are therefore soft, not distinct.
+- *Palette:* 95 of 96 cells; the warung cells `ground`, `ground_far`, `street`, `tile_a/b/c`, `kerb` are overridden (lawn, grout, pavers, stone). Triangles 62 % of budget.
+- *Residuals:* mild per-hex mottling and some darker patches in the front paving (portrait, vertex AO); ES TEH stall mostly hidden by the cart in landscape; felt lattice very faint, reads as plain pale cream.
+
+Rooftop Jakarta (A3, `rooftop`)
+- *Flat kampung roof, parapet with a see-through middle.* Solid 0.9 m parapet left only a thin skyline band in landscape. The middle of the back (x -1.6..3.1) is therefore a 0.5 m upstand with a steel railing, so the camera
+  looks down onto 3D neighbour roofs (z -5.2..-7.6), then a near skyline billboard (z -8.2), a far skyline billboard (z -9.4) and a haze card.
+- *Sun low from the back-right* (elevation 26, azimuth -55): shadows are about 2x object height, so every tall prop (hut, laundry, tank) is placed where its shadow misses the table; the tank is kept squat (top 1.6 m).
+- *Haze card leans back 45 deg:* an upright 10 m card shadowed the back half of the roof and put the table centre in penumbra.
+- *`GROUND_RECT` overridden* to (-5.8, -4.7, 5.8, 6.5): about 2.3 cm per lightmap texel on the slab instead of 3.5.
+- *Vertex-AO workarounds live in the module* (no shared script touched): floor grid stops at wall faces (a floor vertex under other geometry bakes AO 0 and greys its panel); boxes stacked flush, never nested; cutout textures keep a
+  3 px transparent rim because `env_build.py` leaves the cutout mesh unshaded only if every card corner is transparent; a flat alpha card with `lm=1` bakes its clear corners into the floor (the spare kite uses `lm=3`).
+- *LIGHT after the art-director retune:* POOL 1.24, SKY_SHARE 0.50, FLOOR 0.20, felt base `#D4DED3`; table pool 0.936 (QA). Laundry and both skyline layers are full-bright (`lm=3`).
+- *Deviations, flagged:* back parapet partly a railing; the near skyline layer is alpha-MASK (crisp roofline, blur is in the painting); kites fly in front of the near layer and far towers so both formats see both; triangles 62 % of budget.
+- *Residuals:* the monument-like far pillar is small in landscape (about 45 px tall at 1600 x 900, near the frame edge), clear in portrait; the table's baked shadow falls toward the front-left seats; the tank shadow crosses the seat ring behind the right-back seat
+  (avatars there are not shadowed by it); bougainvillea is simple blobs; sneakers and the chilli tray are tiny; the bottom third of the portrait frame is mostly screed.
+
+Pos Ronda (A4, `posronda`)
+- *Pos ronda directly behind the table, centred* (platform x +-2.2, z -3.5..-6.0, floor 0.5 m, clay-tile gable, open front); nothing of it is over the seat ring (front eave z = -3.1). The signboard hangs under the front eave and the eave was shortened
+  from 0.55 m to 0.4 m, because the portrait camera (40 deg) cut the sign's top half behind the eave.
+- *Sun azimuth 72, elevation 22* (left, slightly behind), not a more "from behind" angle: with azimuth <= 60 the hut's 9 m shadow reached the right half of the table. At 72 the table is fully sunlit and the hut's shadow falls to the right over the yard.
+  Tall left-side plants sit at z < -5; everything left of the table at z -2..+2.5 is under 1.2 m.
+- *Far view:* verge, a 0.3 m bank, five rows of paddies as unlit flat planes (z -7.45..-11.45, forced perspective), backdrop card at z = -11.5, leaning haze card. House corner on the right (a left-hand house was rejected: it would shadow the yard).
+  Earth "patches" were tried and removed (paper cut-out look, and decal vertices under other objects bake dark AO wedges). A bake-only gobo (unseen tree) dapples the yard in front of the table only (z > 3.9).
+- *Light:* one 30 W bake lamp at the hurricane lamp (`LAMP_SHARE` 0.05), only a faint warm touch in daylight; raise `LAMP_SHARE` or lower `LAMP_REF` (no re-bake) for more.
+- *Deviations, flagged:* sun more from the left than briefed; kentongan hangs a third in from the left corner (x = -1.5) so it stays in the portrait frame and clear of the post when it swings; clay tile, no thatch variant; a rooster, hen and chicks instead of a cat (the warung already has the cat).
+- *Residuals:* kentongan and smoke are unlit, the drum reads slightly lighter than the lit wood in portrait; roster title hidden by the eave in portrait (day rows visible); right house wall plain; palm fronds stylised and only visible in portrait; the cutout AO workaround
+  (frond texture keeps empty side margins) lives in the module; the unlit paddies are full-bright, heavy fog will pale them further.
+
+Review: art director, 2026-12-04, all three approved from the previews, with the deviations above accepted. **Not verified:** BLEND sorting of the ferris wheel and the smoke in three.js, the `GAME` light and fog values, fog distance against the hazy backdrops
+(Pasar Malam fog should start beyond z = -8), and anything on a device. Nothing was loaded in the game engine.
+<!-- ArenasA2A4:end -->
+
 <!-- Avatars:start -->
 ## Avatars (BRIEF 5; M4-E1-S04 additions below)
 

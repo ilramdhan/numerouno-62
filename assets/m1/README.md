@@ -91,6 +91,40 @@ Set the `width` of `<rect id="<tier>-fill-clip-rect">` (inside a `clipPath`) to 
 **Stickers**: `stickers.json` = `{version, viewBox, packs[{id, name_id, name_en, stickers[{id, text_id, text_en, label_id, label_en, trigger, files[]}]}]}` (text stickers ship `_id` / `_en` files).
 `sticker_atlas.json` = `{image, ktx2, size 2048, cell 256, sticker_size 240, gutter 8, stickers[{file, id, pack, locale: any|id|en, rect, cell, label_id, label_en}]}`; sample with `rect` (pixels, top-left origin).
 
+## Arenas A2-A4 (M4-E1-S00)
+
+Three more arenas, made with the same pipeline as the Warung Kopi: Pasar Malam (`pasarmalam`), Rooftop Jakarta (`rooftop`), Pos Ronda (`posronda`). Output is **`assets/m4/arenas/<id>/`**
+(not `env/`); `assets/m4/README.md` is the short integration table, `assets/m4/manifest.json` the per-file list (written by `scripts/env_qa_arenas.py`), QA section "Arenas A2-A4" in `QA.md`.
+
+| File in `assets/m4/arenas/<id>/` | Contents |
+|---|---|
+| `<id>.glb` | meshes opaque / cutout / emissive, materials `<id>_opaque`, `<id>_cutout`, `<id>_bulbs` (`rooftop` has no bulbs mesh) |
+| `<id>_atlas.{ktx2,png}`, `<id>_lightmap.{ktx2,png}`, `felt_<id>.{ktx2,png}` | all 1024^2; KTX2 = UASTC + mips; the PNG is the source, not loaded at runtime |
+| animated glbs | `pasarmalam`: `ferris_wheel.glb`; `rooftop`: `kites.glb`; `posronda`: `kentongan.glb`, `coil_smoke.glb` |
+| `src/` | git-ignored: uncompressed glbs, raw bake passes, `finish.json`, `notes.md` (author hand-off notes) |
+
+- **Same contract as the warung.** `KHR_materials_unlit` + `extras {lightMap: "<id>_lightmap.ktx2", lightMapTexCoord: 1, lightMapColorSpace: "srgb", vertexAO: "COLOR_0"}`; external KTX2 through
+  `KHR_texture_basisu`, relative to the glb; meshopt.
+- **Table and felt.** The table is the shared `assets/m1/env/table_base.glb`. Each arena's lightmap carries the table in the same UV2 region (QA checks that the bake's table UV2 equals the shipped table),
+  so bind `felt_<id>.ktx2` to the table material `felt` and `<id>_lightmap.ktx2` to both table materials. The table wood cells sit at the same atlas UVs in every arena atlas, so `<id>_atlas.ktx2` can be
+  bound to `table_wood` instead of loading `warung_atlas.ktx2` (saves 1.33 MB GPU); keeping `warung_atlas.ktx2` also works.
+- **Animated glbs.** Each named node is an empty at the pivot, the mesh is its child (meshopt quantisation puts a scale / translation on the mesh node, so it never moves the pivot). Materials
+  `<id>_anim_blend|mask|opaque`: unlit, atlas only, no lightmap, `extras.animated: true`. Not in the bake (no baked shadow). Intended motion (suggestions, not tested in the game):
+
+| Arena | Node | Pivot (x, y, z) | Alpha | Motion |
+|---|---|---|---|---|
+| `pasarmalam` | `ferris_wheel` | (0.2, 0.05, -9.4) = hub | BLEND | rotate about local Z, about 0.05-0.08 rad/s (one turn in 80-120 s) |
+| `rooftop` | `kite_0` | (0.95, 1.0, -7.9) = spar crossing | MASK | rotate about Z +-6 deg at about 0.25 Hz, bob +-0.06 m Y and +-0.08 m X at 0.17 Hz; keep the Y bob under 0.1 m |
+| `rooftop` | `kite_1` | (3.25, 0.96, -8.05) | MASK | same, different phase |
+| `posronda` | `kentongan` | (-1.5, 2.44, -3.34) = top of the rope | OPAQUE | pendulum about local Z, about +-14 deg, period about 1.9 s, damped over 3-4 swings; not more than 5 deg about X |
+| `posronda` | `coil_smoke` | (1.619, 0.545, -3.688) = coil tip | BLEND | sway about Z +-6 deg at about 0.25 Hz, scale Y 0.9..1.1, opacity 0.7..1.0; draw after the opaque meshes, depthWrite off |
+
+  Reduced motion: leave all of them at rest (kentongan: one 4 deg nudge or none).
+- **Regeneration, per arena** (from this folder; `ENV_ARENA` selects the arena, default `warung`; arena content is in `scripts/env_arena_<id>.py`):
+  `export ENV_ARENA=<id>`, then `scripts/env_textures.py`, `blender -b -P scripts/env_build.py` (192 samples, CPU Cycles), `scripts/env_lightmap.py`, `blender -b -P scripts/env_preview.py`
+  (`ENV_CAM=game` uses the game's own camera presets), `scripts/env_finish.py`. After all three arenas, with `ENV_ARENA` unset: `scripts/env_compare.py`, `scripts/env_qa_arenas.py`.
+  Re-running the default (`warung`) reproduces `env/` byte for byte.
+
 ## Regeneration order
 
 Run from this folder. Each script is re-runnable; later steps need earlier outputs.
@@ -123,6 +157,10 @@ blender -b -P scripts/env_build.py
 .venv/bin/python -I scripts/env_lightmap.py
 blender -b -P scripts/env_preview.py
 .venv/bin/python -I scripts/env_finish.py
+# arenas A2-A4 (M4-E1-S00), content in scripts/env_arena_<id>.py: repeat the five env_ steps above once per arena with ENV_ARENA=pasarmalam, rooftop, posronda;
+# then, with ENV_ARENA unset:
+.venv/bin/python -I scripts/env_compare.py
+.venv/bin/python -I scripts/env_qa_arenas.py
 .venv/bin/python -I scripts/avatar_textures.py
 blender -b -P scripts/avatar_build.py
 blender -b -P scripts/avatar_anim.py

@@ -1,0 +1,397 @@
+[
+ {
+  "id": "arenas.pasarmalam.felt_pasarmalam.ktx2",
+  "path": "arenas/pasarmalam/felt_pasarmalam.ktx2",
+  "format": "ktx2/uastc",
+  "bytes": 529577,
+  "size": [
+   1024,
+   1024
+  ],
+  "mips": 11,
+  "colourSpace": "sRGB",
+  "gpuBytes": 1398128,
+  "budget": {
+   "group": "pasarmalam_textures",
+   "gpuBytes": 10485760
+  },
+  "groupTotal": 4194384,
+  "note": "UASTC assumed transcoded to BC7/ASTC 4x4 at 8 bpp incl. mips",
+  "pass": true
+ },
+ {
+  "id": "arenas.pasarmalam.felt_pasarmalam.png",
+  "path": "arenas/pasarmalam/felt_pasarmalam.png",
+  "format": "png",
+  "bytes": 463223,
+  "size": [
+   1024,
+   1024
+  ],
+  "budget": null,
+  "note": "source of the KTX2 next to it; not loaded at runtime",
+  "pass": true
+ },
+ {
+  "id": "arenas.pasarmalam.ferris_wheel.glb",
+  "path": "arenas/pasarmalam/ferris_wheel.glb",
+  "format": "glb",
+  "bytes": 2944,
+  "triangles": 2,
+  "primitives": 1,
+  "budget": {
+   "group": "pasarmalam_triangles",
+   "triangles": 35000
+  },
+  "groupTotal": 21830,
+  "pass": true
+ },
+ {
+  "id": "arenas.pasarmalam.pasarmalam.glb",
+  "path": "arenas/pasarmalam/pasarmalam.glb",
+  "format": "glb",
+  "bytes": 378896,
+  "triangles": 21828,
+  "primitives": 3,
+  "budget": {
+   "group": "pasarmalam_triangles",
+   "triangles": 35000
+  },
+  "groupTotal": 21830,
+  "pass": true
+ },
+ {
+  "id": "arenas.pasarmalam.pasarmalam_atlas.ktx2",
+  "path": "arenas/pasarmalam/pasarmalam_atlas.ktx2",
+  "format": "ktx2/uastc",
+  "bytes": 316543,
+  "size": [
+   1024,
+   1024
+  ],
+  "mips": 11,
+  "colourSpace": "sRGB",
+  "gpuBytes": 1398128,
+  "budget": {
+   "group": "pasarmalam_textures",
+   "gpuBytes": 10485760
+  },
+  "groupTotal": 4194384,
+  "note": "UASTC assumed transcoded to BC7/ASTC 4x4 at 8 bpp incl. mips",
+  "pass": true
+ },
+ {
+  "id": "arenas.pasarmalam.pasarmalam_atlas.png",
+  "path": "arenas/pasarmalam/pasarmalam_atlas.png",
+  "format": "png",
+  "bytes": 225882,
+  "size": [
+   1024,
+   1024
+  ],
+  "budget": null,
+  "note": "source of the KTX2 next to it; not loaded at runtime",
+  "pass": true
+ },
+ {
+  "id": "arenas.pasarmalam.pasarmalam_lightmap.ktx2",
+  "path": "arenas/pasarmalam/pasarmalam_lightmap.ktx2",
+  "format": "ktx2/uastc",
+  "bytes": 1049124,
+  "size": [
+   1024,
+   1024
+  ],
+  "mips": 11,
+  "colourSpace": "sRGB",
+  "gpuBytes": 1398128,
+  "budget": {
+   "group": "pasarmalam_textures",
+   "gpuBytes": 10485760
+  },
+  "groupTotal": 4194384,
+  "note": "UASTC assumed transcoded to BC7/ASTC 4x4 at 8 bpp incl. mips",
+  "pass": true
+ },
+ {
+  "id": "arenas.pasarmalam.pasarmalam_lightmap.png",
+  "path": "arenas/pasarmalam/pasarmalam_lightmap.png",
+  "format": "png",
+  "bytes": 975124,
+  "size": [
+   1024,
+   1024
+  ],
+  "budget": null,
+  "note": "source of the KTX2 next to it; not loaded at runtime",
+  "pass": true
+ },
+ {
+  "id": "arenas.rooftop.felt_rooftop.ktx2",
+  "path": "arenas/rooftop/felt_rooftop.ktx2",
+  "format": "ktx2/uastc",
+  "bytes": 616200,
+  "size": [
+   1024,
+   1024
+  ],
+  "mips": 11,
+  "colourSpace": "sRGB",
+  "gpuBytes": 1398128,
+  "budget": {
+   "group": "rooftop_textures",
+   "gpuBytes": 9437184
+  },
+  "groupTotal": 4194384,
+  "note": "UASTC assumed transcoded to BC7/ASTC 4x4 at 8 bpp incl. mips",
+  "pass": true
+ },
+ {
+  "id": "arenas.rooftop.felt_rooftop.png",
+  "path": "arenas/rooftop/felt_rooftop.png",
+  "format": "png",
+  "bytes": 552006,
+  "size": [
+   1024,
+   1024
+  ],
+  "budget": null,
+  "note": "source of the KTX2 next to it; not loaded at runtime",
+  "pass": true
+ },
+ {
+  "id": "arenas.rooftop.kites.glb",
+  "path": "arenas/rooftop/kites.glb",
+  "format": "glb",
+  "bytes": 4888,
+  "triangles": 32,
+  "primitives": 2,
+  "budget": {
+   "group": "rooftop_triangles",
+   "triangles": 20000
+  },
+  "groupTotal": 12350,
+  "pass": true
+ },
+ {
+  "id": "arenas.rooftop.rooftop.glb",
+  "path": "arenas/rooftop/rooftop.glb",
+  "format": "glb",
+  "bytes": 254848,
+  "triangles": 12318,
+  "primitives": 2,
+  "budget": {
+   "group": "rooftop_triangles",
+   "triangles": 20000
+  },
+  "groupTotal": 12350,
+  "pass": true
+ },
+ {
+  "id": "arenas.rooftop.rooftop_atlas.ktx2",
+  "path": "arenas/rooftop/rooftop_atlas.ktx2",
+  "format": "ktx2/uastc",
+  "bytes": 296431,
+  "size": [
+   1024,
+   1024
+  ],
+  "mips": 11,
+  "colourSpace": "sRGB",
+  "gpuBytes": 1398128,
+  "budget": {
+   "group": "rooftop_textures",
+   "gpuBytes": 9437184
+  },
+  "groupTotal": 4194384,
+  "note": "UASTC assumed transcoded to BC7/ASTC 4x4 at 8 bpp incl. mips",
+  "pass": true
+ },
+ {
+  "id": "arenas.rooftop.rooftop_atlas.png",
+  "path": "arenas/rooftop/rooftop_atlas.png",
+  "format": "png",
+  "bytes": 153622,
+  "size": [
+   1024,
+   1024
+  ],
+  "budget": null,
+  "note": "source of the KTX2 next to it; not loaded at runtime",
+  "pass": true
+ },
+ {
+  "id": "arenas.rooftop.rooftop_lightmap.ktx2",
+  "path": "arenas/rooftop/rooftop_lightmap.ktx2",
+  "format": "ktx2/uastc",
+  "bytes": 1010417,
+  "size": [
+   1024,
+   1024
+  ],
+  "mips": 11,
+  "colourSpace": "sRGB",
+  "gpuBytes": 1398128,
+  "budget": {
+   "group": "rooftop_textures",
+   "gpuBytes": 9437184
+  },
+  "groupTotal": 4194384,
+  "note": "UASTC assumed transcoded to BC7/ASTC 4x4 at 8 bpp incl. mips",
+  "pass": true
+ },
+ {
+  "id": "arenas.rooftop.rooftop_lightmap.png",
+  "path": "arenas/rooftop/rooftop_lightmap.png",
+  "format": "png",
+  "bytes": 816700,
+  "size": [
+   1024,
+   1024
+  ],
+  "budget": null,
+  "note": "source of the KTX2 next to it; not loaded at runtime",
+  "pass": true
+ },
+ {
+  "id": "arenas.posronda.coil_smoke.glb",
+  "path": "arenas/posronda/coil_smoke.glb",
+  "format": "glb",
+  "bytes": 2992,
+  "triangles": 2,
+  "primitives": 1,
+  "budget": {
+   "group": "posronda_triangles",
+   "triangles": 22000
+  },
+  "groupTotal": 12823,
+  "pass": true
+ },
+ {
+  "id": "arenas.posronda.felt_posronda.ktx2",
+  "path": "arenas/posronda/felt_posronda.ktx2",
+  "format": "ktx2/uastc",
+  "bytes": 732447,
+  "size": [
+   1024,
+   1024
+  ],
+  "mips": 11,
+  "colourSpace": "sRGB",
+  "gpuBytes": 1398128,
+  "budget": {
+   "group": "posronda_textures",
+   "gpuBytes": 8388608
+  },
+  "groupTotal": 4194384,
+  "note": "UASTC assumed transcoded to BC7/ASTC 4x4 at 8 bpp incl. mips",
+  "pass": true
+ },
+ {
+  "id": "arenas.posronda.felt_posronda.png",
+  "path": "arenas/posronda/felt_posronda.png",
+  "format": "png",
+  "bytes": 633064,
+  "size": [
+   1024,
+   1024
+  ],
+  "budget": null,
+  "note": "source of the KTX2 next to it; not loaded at runtime",
+  "pass": true
+ },
+ {
+  "id": "arenas.posronda.kentongan.glb",
+  "path": "arenas/posronda/kentongan.glb",
+  "format": "glb",
+  "bytes": 6888,
+  "triangles": 424,
+  "primitives": 1,
+  "budget": {
+   "group": "posronda_triangles",
+   "triangles": 22000
+  },
+  "groupTotal": 12823,
+  "pass": true
+ },
+ {
+  "id": "arenas.posronda.posronda.glb",
+  "path": "arenas/posronda/posronda.glb",
+  "format": "glb",
+  "bytes": 269364,
+  "triangles": 12397,
+  "primitives": 3,
+  "budget": {
+   "group": "posronda_triangles",
+   "triangles": 22000
+  },
+  "groupTotal": 12823,
+  "pass": true
+ },
+ {
+  "id": "arenas.posronda.posronda_atlas.ktx2",
+  "path": "arenas/posronda/posronda_atlas.ktx2",
+  "format": "ktx2/uastc",
+  "bytes": 317891,
+  "size": [
+   1024,
+   1024
+  ],
+  "mips": 11,
+  "colourSpace": "sRGB",
+  "gpuBytes": 1398128,
+  "budget": {
+   "group": "posronda_textures",
+   "gpuBytes": 8388608
+  },
+  "groupTotal": 4194384,
+  "note": "UASTC assumed transcoded to BC7/ASTC 4x4 at 8 bpp incl. mips",
+  "pass": true
+ },
+ {
+  "id": "arenas.posronda.posronda_atlas.png",
+  "path": "arenas/posronda/posronda_atlas.png",
+  "format": "png",
+  "bytes": 217897,
+  "size": [
+   1024,
+   1024
+  ],
+  "budget": null,
+  "note": "source of the KTX2 next to it; not loaded at runtime",
+  "pass": true
+ },
+ {
+  "id": "arenas.posronda.posronda_lightmap.ktx2",
+  "path": "arenas/posronda/posronda_lightmap.ktx2",
+  "format": "ktx2/uastc",
+  "bytes": 1058964,
+  "size": [
+   1024,
+   1024
+  ],
+  "mips": 11,
+  "colourSpace": "sRGB",
+  "gpuBytes": 1398128,
+  "budget": {
+   "group": "posronda_textures",
+   "gpuBytes": 8388608
+  },
+  "groupTotal": 4194384,
+  "note": "UASTC assumed transcoded to BC7/ASTC 4x4 at 8 bpp incl. mips",
+  "pass": true
+ },
+ {
+  "id": "arenas.posronda.posronda_lightmap.png",
+  "path": "arenas/posronda/posronda_lightmap.png",
+  "format": "png",
+  "bytes": 932417,
+  "size": [
+   1024,
+   1024
+  ],
+  "budget": null,
+  "note": "source of the KTX2 next to it; not loaded at runtime",
+  "pass": true
+ }
+]

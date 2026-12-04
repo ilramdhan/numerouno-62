@@ -175,7 +175,7 @@ All stories are **Logic** type, evidence in `tests/unit/rules/`. Engine is pure:
 
 | ID | Title | Type | Est | Model | Deps | Acceptance criteria |
 |---|---|---|---|---|---|---|
-| M4-E1-S00 | Arena asset pack A2–A4 (Pasar Malam, Rooftop, Pos Ronda) in `assets/m4/arenas/` | Visual | L | fable (desktop, `production/asset-briefs/fable-prompts-m4.md` Prompt C) | M1 asset pack | per `table-arenas.md` A2–A4 + §4; same pipeline/contract as `assets/m1/env/`; budgets per arena; previews viewed; QA all PASS |
+| M4-E1-S00 | Arena asset pack A2–A4 (Pasar Malam, Rooftop, Pos Ronda) in `assets/m4/arenas/` - **done 2026-12-04** (`assets/m1/QA.md` "Arenas A2-A4" 73 PASS / 0 FAIL; `assets/m4/README.md`; art-director approved from previews) | Visual | L | fable (desktop, `production/asset-briefs/fable-prompts-m4.md` Prompt C) | M1 asset pack | per `table-arenas.md` A2–A4 + §4; same pipeline/contract as `assets/m1/env/`; budgets per arena; previews viewed; QA all PASS |
 | M4-E1-S01 | Pasar Malam arena: integrate S00 pack | Visual | M | opus | S00, M1-E4-S09 | arena selectable; lightmap + tone match previews; budgets hold; sign-off + screenshot |
 | M4-E1-S02 | Rooftop Jakarta arena: integrate S00 pack | Visual | S | sonnet | S01 | per A3 via S01's loader; sign-off + screenshot |
 | M4-E1-S03 | Pos Ronda arena: integrate S00 pack | Visual | S | sonnet | S02 | per A4 via S01's loader; sign-off + screenshot |
