@@ -32,6 +32,8 @@ const REACT = {
 
 /** A draw this big gets the recoil + shock face instead of the plain draw. */
 const BIG_DRAW = 6;
+/** Elimination desaturate target (art-bible mist) and the untinted base. */
+const MIST = new THREE.Color('#A89F94'), WHITE = new THREE.Color('#ffffff');
 /** Skinned-mesh animation rate (handover AC3). */
 const MIXER_HZ = 30;
 
@@ -49,6 +51,8 @@ export interface AvatarLayer {
   setSeats(players: number): void;
   /** Reacts to one host event (plays the mapped clip + face on that player's bot); `me` = the local player index. */
   onEvent(e: AvatarEvent, me: number): void;
+  /** Greys `player`'s bot toward mist by `amount` 0..1 (elimination beat, M4-E2-S01); `me` = the local player index. */
+  setDesaturation(player: number, me: number, amount: number): void;
   /** Advances the mixers; call every frame — internally throttled to 30 Hz. */
   update(dt: number): void;
 }
@@ -61,6 +65,9 @@ type Bot = {
   current?: THREE.AnimationAction;
   /** Collapsed (eliminated): ignores further reactions. */
   down: boolean;
+  /** Every material of this bot (all cloned per bot), and the desaturation last applied. */
+  mats: THREE.MeshBasicMaterial[];
+  desat: number;
   setFace(id: string): void;
 };
 
@@ -150,7 +157,9 @@ export function createAvatarLayer(assets: M1Assets): AvatarLayer {
       if (!uv) throw new Error(`faces_atlas.json: face ${id} missing`);
       (faceMat as THREE.MeshBasicMaterial).map!.offset.set(uv[0], uv[1]);
     };
-    return { root: rig, mixer, actions, idle, setFace, down: false };
+    const mats: THREE.MeshBasicMaterial[] = [];
+    rig.traverse(o => { if ((o as THREE.Mesh).isMesh) mats.push((o as THREE.Mesh).material as THREE.MeshBasicMaterial); });
+    return { root: rig, mixer, actions, idle, setFace, down: false, mats, desat: 0 };
   }
 
   return {
@@ -198,6 +207,14 @@ export function createAvatarLayer(assets: M1Assets): AvatarLayer {
         case 'MercyCalled': react((e as { player: number }).player, REACT.shout); break;
         case 'RoundEnded': react((e as { winner: number }).winner, REACT.win); break;
       }
+    },
+    setDesaturation(player, me, amount) {
+      const b = bots[(player - me + seats) % seats];
+      if (!b || b.desat === amount) return;
+      b.desat = amount;
+      // ponytail: a colour multiply toward mist, not a true saturation drop (the map's hue survives, dimmed).
+      // Ceiling: reads as "greyed out", not monochrome. Upgrade: a saturation uniform via onBeforeCompile.
+      for (const m of b.mats) m.color.copy(WHITE).lerp(MIST, amount);
     },
     update: (() => {
       let acc = 0;

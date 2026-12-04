@@ -60,21 +60,44 @@ describe('seatAnchors (§2 poker arc)', () => {
 });
 
 describe('cameraPreset (§3, FOV 40 both orientations)', () => {
+  const tan = Math.tan((T.camera.fov * Math.PI) / 360);
   it('FOV is 40 in both presets', () => {
     expect(cameraPreset(16 / 9).fov).toBe(40);
     expect(cameraPreset(9 / 16).fov).toBe(40);
   });
 
-  it('landscape: 32° elevation; portrait: 35°', () => {
+  // M4-E2-S01 redo: portrait 35° → 40° (flat cards on the felt read taller); landscape unchanged.
+  it('landscape: 32° elevation; portrait: 40°', () => {
     expect(cameraPreset(16 / 9).elevationDeg).toBe(32);
-    expect(cameraPreset(9 / 16).elevationDeg).toBe(35);
+    expect(cameraPreset(9 / 16).elevationDeg).toBe(40);
   });
 
   it('portrait distance grows by the aspect term (fit-sphere refit)', () => {
     const land = cameraPreset(16 / 9), port = cameraPreset(9 / 16);
-    const base = T.camera.fitRadius / Math.tan((40 * Math.PI) / 360);
-    expect(land.distance).toBeCloseTo(base, 5); // min(1, aspect) = 1
-    expect(port.distance).toBeCloseTo(base / (9 / 16), 5);
+    expect(land.distance).toBeCloseTo(T.camera.fitRadius / tan, 5); // min(1, aspect) = 1
+    // M4-E2-S01 redo: portrait fits its own radius (3.15, was the shared 2.9) so 10p avatars are not cut.
+    expect(port.distance).toBeCloseTo(T.camera.portrait.fitRadius / tan / (9 / 16), 5);
+    expect(T.camera.portrait.fitRadius).toBeGreaterThanOrEqual(T.camera.fitRadius);
+  });
+
+  it('portrait keeps the whole table top in the upper 55% of the screen', () => {
+    for (const aspect of [9 / 16, 430 / 932, 9 / 21]) {
+      const p = cameraPreset(aspect), el = (p.elevationDeg * Math.PI) / 180;
+      // Screen y (0 top, 1 bottom) of the table's near rim: project onto the camera's forward/up axes.
+      const dy = T.table.height - p.position.y, dz = T.table.ovalZ - p.position.z;
+      const depth = -dy * Math.sin(el) - dz * Math.cos(el), up = dy * Math.cos(el) - dz * Math.sin(el);
+      const y = 0.5 - up / (depth * tan) / 2;
+      expect(y).toBeLessThan(0.55);
+      expect(y).toBeGreaterThan(0.45); // and not wastefully high either
+    }
+  });
+
+  it('the camera clears the table top by a wide margin in every preset (never grazes it)', () => {
+    for (const aspect of [9 / 21, 9 / 16, 1, 16 / 9, 21 / 9]) {
+      const p = cameraPreset(aspect);
+      expect(p.elevationDeg).toBeGreaterThanOrEqual(30);
+      expect(p.position.y - T.table.height).toBeGreaterThan(3);
+    }
   });
 
   it('camera position is above the table, looking at it, never under', () => {

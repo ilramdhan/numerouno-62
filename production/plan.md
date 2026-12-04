@@ -179,7 +179,7 @@ All stories are **Logic** type, evidence in `tests/unit/rules/`. Engine is pure:
 | M4-E1-S02 | Rooftop Jakarta arena | Visual | L | sonnet | S01 | per A3; sign-off + screenshot |
 | M4-E1-S03 | Pos Ronda arena | Visual | M | sonnet | S02 | per A4; sign-off + screenshot |
 | M4-E1-S04 | Avatar set (Quaternius CC0 chibi restyle) + emote animations | Visual | L | fable | M3-E5-S02 | per `avatars.md` slots/reactions/rig budget; sign-off |
-| M4-E2-S01 | Motion language pass | Visual | M | fable | M1-E4-S03 | card arcs/flips/camera per `vfx-audio-cues.md` §Motion Language + `table-arenas.md` §3 numbers (tuned, not copied); sign-off |
+| M4-E2-S01 | Motion language pass + Fable redo of S01–S03 look — **done 2026-12-04** (`production/qa/evidence/m4-e2-s01/signoff.md`) | Visual | M | fable | M1-E4-S03 | card arcs/flips/camera per `vfx-audio-cues.md` §Motion Language + `table-arenas.md` §3 numbers (tuned, not copied); sign-off |
 | M4-E2-S02 | SFX/VO: audio sprites (ogg/opus), cue table | Integration | L | sonnet | S01 | per `vfx-audio-cues.md` §1; captions for voice lines; no 270-mp3 anti-pattern |
 | M4-E2-S03 | VFX particles within budget + reduced-motion mode | Visual | M | sonnet | S01 | `vfx-audio-cues.md` §2–3; `prefers-reduced-motion` honored; sign-off |
 | M4-E3-S01 | Perf pass: bundle, fps, quality tiers, GC hitches | Config | L | sonnet | E1, E2 done | all PRD §6 budgets measured on target device; quality tiers (DPR cap, shadows off, post off) switch correctly |

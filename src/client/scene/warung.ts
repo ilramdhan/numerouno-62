@@ -1,7 +1,7 @@
 // M1-E4-S09 Warung Kopi arena from the M1 asset pack: warung_kopi.glb (stall, awning, props,
 // bulbs on one atlas) + table_base.glb (wood + felt) + stool.glb instanced and tinted per seat.
 // Materials are KHR_materials_unlit with the baked lightmap bound on UV2 (assets/m1/README.md
-// "Arena"); the only scene lighting the cards need is kept (cards are MeshLambert). Blob-shadow
+// "Arena"); the scene lights shade the avatars only (cards are unlit, cards.ts). Blob-shadow
 // quads sit under each stool. Layout contract unchanged: table ellipse 2.2 × 1.5 at y 0.75,
 // seatAnchors, cameraPreset (layout.ts).
 import * as THREE from 'three';
@@ -16,6 +16,8 @@ export interface WarungScene {
   resize(width: number, height: number, orient?: 'portrait' | 'landscape'): void;
   /** Places `players` stools (suit-tinted, instanced) with blob shadows on the seat anchors. */
   setSeats(players: number): void;
+  /** Greys seat `seat`'s stool (seat index, 0 = you) toward mist by `amount` 0..1 (elimination beat). */
+  setSeatDesaturation(seat: number, amount: number): void;
 }
 
 /**
@@ -25,9 +27,10 @@ export interface WarungScene {
 export function createWarungScene(assets: M1Assets): WarungScene {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(T.light.sky);
-  scene.fog = new THREE.Fog(T.light.sky, 14, 34);
+  const fog = new THREE.Fog(T.light.sky, 14, 34); // near/far are set per camera preset in resize()
+  scene.fog = fog;
 
-  // ---- Lighting: the arena itself is unlit + lightmap; these lights shade cards and avatars.
+  // ---- Lighting: the arena and the cards are unlit; these lights shade the avatars.
   const sun = new THREE.DirectionalLight(T.light.sun.color, T.light.sun.intensity);
   sun.position.set(...T.light.sun.position);
   scene.add(sun);
@@ -67,7 +70,15 @@ export function createWarungScene(assets: M1Assets): WarungScene {
 
   const m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler(), s1 = new THREE.Vector3(1, 1, 1);
   const tints = T.seat.stoolTints.map(c => new THREE.Color(c));
+  const mist = new THREE.Color(T.seat.mist), tint = new THREE.Color(), desat: number[] = [];
+  const setSeatDesaturation = (seat: number, amount: number): void => {
+    if (seat < 0 || seat >= stools.count || desat[seat] === amount) return;
+    desat[seat] = amount;
+    stools.setColorAt(seat, tint.copy(tints[seat % tints.length]!).lerp(mist, amount));
+    if (stools.instanceColor) stools.instanceColor.needsUpdate = true;
+  };
   const setSeats = (players: number): void => {
+    desat.length = 0;
     const anchors = seatAnchors(players);
     stools.count = blobs.count = anchors.length;
     anchors.forEach((a, i) => {
@@ -82,7 +93,7 @@ export function createWarungScene(assets: M1Assets): WarungScene {
   };
   setSeats(6);
 
-  // ---- Camera rig (§3): FOV 40, portrait/landscape presets.
+  // ---- Camera rig (§3): FOV 40, portrait/landscape presets (near/far from WARUNG_TUNING).
   const camera = new THREE.PerspectiveCamera(T.camera.fov, 1, T.camera.near, T.camera.far);
   const resize = (width: number, height: number, orient?: 'portrait' | 'landscape'): void => {
     const aspect = width / height;
@@ -91,9 +102,12 @@ export function createWarungScene(assets: M1Assets): WarungScene {
     camera.fov = pz.fov;
     camera.position.set(pz.position.x, pz.position.y, pz.position.z);
     camera.lookAt(pz.target.x, pz.target.y, pz.target.z);
+    // Fog rides with the camera distance, so portrait hazes only the backdrop, like landscape.
+    fog.near = pz.distance + T.light.fog.start;
+    fog.far = fog.near + T.light.fog.depth;
     camera.updateProjectionMatrix();
   };
   resize(16, 9);
 
-  return { scene, camera, resize, setSeats };
+  return { scene, camera, resize, setSeats, setSeatDesaturation };
 }

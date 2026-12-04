@@ -7,14 +7,17 @@ import config from '../../data/config.json';
 import { FIELD, STEP, makeRng, newState, update, type State, type Tuning } from './game/rules';
 import { audioContext, clock, install, manual, params, seedFrom } from './hook';
 import noMercy from '../../data/config/modes/noMercy.json';
+import motionJson from '../../data/config/motion.json';
 import { createOfflineClient, type OfflineClient } from './offline/client';
 import type { Action } from '@numerouno/rules';
 import type { FromWorker, OfflineView } from './offline/host';
-import { createAnimator } from './scene/animator';
+import { avatarEventFor, createAnimator, seatDesaturation } from './scene/animator';
+import { createCameraDirector, type CameraView } from './scene/cameraMath';
+import { loadMotion, profile, selectProfile } from './scene/motionConfig';
 import { loadM1Assets } from './scene/assets';
-import { createAvatarLayer, type AvatarEvent } from './scene/avatars';
+import { createAvatarLayer } from './scene/avatars';
 import { createCardLayer, layoutDemo } from './scene/cards';
-import { seatAnchors, WARUNG_TUNING } from './scene/layout';
+import { cameraPreset, seatAnchors, WARUNG_TUNING } from './scene/layout';
 import { createWarungScene } from './scene/warung';
 
 // ---- Values: data/config.json holds every tuning value ----------------------------------
@@ -70,14 +73,46 @@ const table = playMode ? createCardLayer(200, renderer.capabilities.getMaxAnisot
 const playersParam = Number(params.get('players') ?? 4);
 const players = Number.isInteger(playersParam) && playersParam >= 2 && playersParam <= 10 ? playersParam : 4;
 const avatars = playMode ? createAvatarLayer(assets) : undefined;
-const anim = createAnimator();
-const AUTO_DELAY = 0.4; // ponytail: debug auto-play pace for ?play=bots; the real turn pacing is S04's
-// Avatar reactions wait for the animator like the table does: an event reacts when its update is on screen.
-const pending: { e: AvatarEvent; me: number }[] = [];
+// ---- Motion (M4-E2-S01, vfx-audio-cues.md §Motion Language): every duration comes from data/config/motion.json,
+// clamped into its safe range. ?motion=normal|fast|reduced picks the profile until the Settings screen (M1-E4-S05)
+// exists; with no param, `prefers-reduced-motion: reduce` picks `reduced`.
+const loadedMotion = loadMotion(motionJson);
+if (loadedMotion.clamped.length || loadedMotion.defaulted.length) console.warn('motion.json: values clamped or defaulted', loadedMotion.clamped, loadedMotion.defaulted);
+const motionName = selectProfile(location.search, matchMedia('(prefers-reduced-motion: reduce)').matches);
+const motion = profile(loadedMotion.motion, motionName);
+/** The rest view: layout.ts's preset for the window (or the forced ?orient=), as warung.resize aims it. */
+function restView(): { view: CameraView; fov: number } {
+  const pz = cameraPreset(orient ? (orient === 'portrait' ? 9 / 16 : 16 / 9) : innerWidth / innerHeight);
+  return { view: { position: pz.position, target: pz.target }, fov: pz.fov };
+}
+// Camera director: action focus + cam_reaction around the rest view; inert in the reduced profile.
+const rest0 = restView();
+const director = createCameraDirector(motion, rest0.view, { fovDeg: rest0.fov, aspect: innerWidth / innerHeight });
+let camView: CameraView = rest0.view;
 let match: OfflineClient | undefined, busy = false, latest: OfflineView | undefined, autoWait = 0, playLogged = false;
+// Cues fire on the card motion's own beat (play_card at arc start, recoil when the stream lands, collapse at the
+// elimination beat start, win at the win beat): the animator times them, this only routes them.
+const anim = createAnimator(motion, (cue, shot) => {
+  if (cue.type === 'avatar') avatars?.onEvent(avatarEventFor(cue), latest?.me ?? 0);
+  else if (!shot) return;
+  else {
+    // Portrait: the rest view only just fits ten seats and keeps the table in the upper half for the hand/HUD
+    // below it. So a plain action focus stays on the rest view (legibility first), and a cam_reaction punch-in
+    // keeps the rest view's downward look offset, scaled to its own distance, so its subject sits in the
+    // upper half too instead of at the screen centre. Landscape uses the shot table as is.
+    const portrait = orient ? orient === 'portrait' : innerWidth < innerHeight;
+    if (portrait) {
+      if (!cue.reaction) return;
+      shot.z += restView().view.target.z * (shot.R / WARUNG_TUNING.camera.portrait.fitRadius);
+    }
+    if (cue.reaction) director.react(cue.reaction, shot); else director.focus(shot);
+  }
+});
+let wasIdle = true;
+const AUTO_DELAY = 0.4; // ponytail: debug auto-play pace for ?play=bots; the real turn pacing is S04's
 const take = (m: FromWorker): void => {
   busy = false;
-  if (m.type === 'update') { anim.push(m); latest = m.view; pending.push(...m.events.map(e => ({ e, me: m.view.me }))); } else console.error(`offline host: ${m.message}`);
+  if (m.type === 'update') { latest = m.view; anim.push(m); } else console.error(`offline host: ${m.message}`);
 };
 function humanAct(): void { // only once the latest snapshot is on screen and it is our turn
   if (!match || busy || !anim.idle || latest?.phase !== 'playing' || latest.current !== latest.me) return;
@@ -92,16 +127,28 @@ if (table) {
   match = createOfflineClient();
   busy = true;
   const bots = ['santai', 'lihai', 'kejam'] as const;
-  void match.start({ ...noMercy, players }, ['human', ...Array.from({ length: players - 1 }, (_, i) => bots[i % 3]!)], 1).then(take);
+  // ?seed=<n> repeats a match for evidence captures (debug; without it the worker draws a fresh CSPRNG seed).
+  const debugSeed = params.has('seed') && Number.isFinite(Number(params.get('seed'))) ? Number(params.get('seed')) >>> 0 : undefined;
+  void match.start({ ...noMercy, players }, ['human', ...Array.from({ length: players - 1 }, (_, i) => bots[i % 3]!)], 1, debugSeed).then(take);
 }
 const pm = new THREE.Matrix4(), pq = new THREE.Quaternion(), pr = new THREE.Quaternion(), pe = new THREE.Euler(), pp = new THREE.Vector3(), ps = new THREE.Vector3();
 function drawTable(): void {
   if (!table) return;
   const f = anim.frame();
-  if (anim.idle) for (const p of pending.splice(0)) avatars?.onEvent(p.e, p.me);
-  f.poses.forEach((c, i) => table.set(i, c.face, pm.compose(pp.set(c.x, c.y, c.z), pq.setFromEuler(pe.set(c.pitch, c.yaw, 0, 'YXZ')).multiply(pr.setFromEuler(pe.set(0, c.spin, c.roll, 'YXZ'))), ps.setScalar(c.scale))));
+  // sx / sz are the landing squash (width / length). ponytail: Pose.opacity (reduced-motion fades) is not drawn —
+  // the card layer has no per-instance alpha, so a reduced card appears in place, which §3 allows. Upgrade: an
+  // instanced alpha attribute in cards.ts.
+  f.poses.forEach((c, i) => table.set(i, c.face, pm.compose(pp.set(c.x, c.y, c.z), pq.setFromEuler(pe.set(c.pitch, c.yaw, 0, 'YXZ')).multiply(pr.setFromEuler(pe.set(0, c.spin, c.roll, 'YXZ'))), ps.set(c.scale * c.sx, c.scale, c.scale * c.sz))));
   table.mesh.count = f.poses.length;
   const v = f.view;
+  if (v) for (let p = 0; p < v.players.length; p++) { // seat-desaturate hook: eliminated seats grey toward mist
+    const d = seatDesaturation(f, p);
+    avatars?.setDesaturation(p, v.me, d);
+    warung.setSeatDesaturation((p - v.me + v.players.length) % v.players.length, d);
+  }
+  warung.camera.position.set(camView.position.x, camView.position.y, camView.position.z);
+  warung.camera.lookAt(camView.target.x, camView.target.y, camView.target.z);
+  // frame.fx stamp / ticker / winner label are HUD (M1-E4-S04): not drawn here.
   say(v ? `<div style="position:fixed;left:12px;top:8px;font-size:14px;text-align:left;text-shadow:0 1px 2px #000">${v.phase === 'playing' ? `turn: seat ${v.current}${v.current === v.me ? ' (you)' : ''}` : `round over: seat ${v.winner} wins`} · hand ${v.hand.length} · stack ${v.pendingDraw?.total ?? 0}${playMode === 'offline' && anim.idle && v.current === v.me ? ' · Space: play' : ''}</div>` : '');
 }
 const CVD: Record<string, string> = { // Machado 2009, severity 1.0
@@ -144,6 +191,9 @@ function fit(): void { // fills the window at any size and pixel ratio
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
   warung.resize(innerWidth, innerHeight, orient); // picks the §3 portrait/landscape preset
+  const r = restView(); // the director eases around the new rest view
+  director.setRest(r.view);
+  director.setLens({ fovDeg: r.fov, aspect: innerWidth / innerHeight });
   if (cardsMode === 'gallery') { // top-down over the table so every face reads flat
     warung.camera.position.set(0, WARUNG_TUNING.table.height + 5.6, 0.001);
     warung.camera.lookAt(0, WARUNG_TUNING.table.height, 0);
@@ -192,7 +242,9 @@ function reset(): void {
 let budgetLogged = false;
 /** Last frame's renderer.info (M1-E4-S09 budget evidence), read by checks as window.renderInfo. */
 const renderInfo = { calls: 0, triangles: 0 }, renderInfoMax = { calls: 0, triangles: 0 };
-Object.assign(window, { renderInfo, renderInfoMax }); // + the peak since boot
+/** The beat on screen (animator step kind, '' at rest) and whether the table is idle: read by evidence captures as window.motionBeat. */
+const motionBeat = { step: '', idle: true, phase: '' };
+Object.assign(window, { renderInfo, renderInfoMax, motionBeat }); // + the peak since boot
 let lastDraw = clock.now();
 function render(): void { // the field's x and y are three.js's x and z
   if (scene === 'title') { // the Warung Kopi table is the title backdrop (M1-E4-S01)
@@ -205,6 +257,7 @@ function render(): void { // the field's x and y are three.js's x and z
     renderInfoMax.calls = Math.max(renderInfoMax.calls, renderInfo.calls); renderInfoMax.triangles = Math.max(renderInfoMax.triangles, renderInfo.triangles);
     if (table && !playLogged && anim.frame().view) {
       playLogged = true;
+      console.log(`motion profile: ${motionName}`);
       console.log(`play render: ${renderer.info.render.calls} calls, ${renderer.info.render.triangles} tris, ${table.mesh.count} cards`);
     }
     if (!budgetLogged) { // perf budget check (≤100 calls / ≤150k tris total; arena ≤20 / ≤25k)
@@ -228,7 +281,7 @@ const scenes: Record<string, Scene> = {
     update() {
       if (playMode) { // the table match replaces the template's play scene
         autoWait = anim.idle && !busy ? autoWait + STEP : 0;
-        if (pressed('Space') || (pressed('KeyS') && !anim.idle)) { if (anim.idle) humanAct(); else anim.skip(); }
+        if (pressed('Space') || (pressed('KeyS') && !anim.idle)) { if (anim.idle) humanAct(); else { anim.skip(); director.reset(); } }
         if (playMode === 'bots' && autoWait >= AUTO_DELAY) humanAct();
         return;
       }
@@ -261,6 +314,13 @@ const scenes: Record<string, Scene> = {
 function step(): void {
   if (pressed('KeyM')) setMuted(!muted);
   anim.tick(STEP);
+  if (table) {
+    motionBeat.step = anim.frame().step ?? ''; motionBeat.idle = anim.idle && !busy; motionBeat.phase = latest?.phase ?? '';
+    // The snapshot is on screen and the round goes on: hand the table back (a hold never outlasts its update).
+    if (anim.idle && !wasIdle && latest?.phase === 'playing') director.release();
+    wasIdle = anim.idle;
+    camView = director.step(STEP); // fixed step: the camera is as deterministic as the cards
+  }
   scenes[scene].update(STEP);
   hit.clear();
 }

@@ -8,8 +8,9 @@ import OfflineWorker from './worker.ts?worker&inline';
 
 /** A running offline game. The worker answers every message once, in order. */
 export type OfflineClient = {
-  /** Starts a round (config is validated in the worker); resolves with the first update for the human seat. */
-  start(config: unknown, seats: readonly Seat[], first: number): Promise<FromWorker>;
+  /** Starts a round (config is validated in the worker); resolves with the first update for the human seat.
+   * `seed` is a debug override for repeatable captures; leave it out and the worker draws a fresh one. */
+  start(config: unknown, seats: readonly Seat[], first: number, seed?: number): Promise<FromWorker>;
   /** Sends one human action (normally an entry of the last view's `legal`); resolves once the bots have answered. */
   intent(action: Action): Promise<FromWorker>;
   /** Stops the worker. */
@@ -24,7 +25,7 @@ export function createOfflineClient(): OfflineClient {
   worker.onmessage = (e: MessageEvent<FromWorker>) => waiting.shift()?.(e.data);
   worker.onerror = e => waiting.shift()?.({ type: 'error', message: e.message });
   return {
-    start: (config, seats, first) => send({ type: 'start', config, seats, first }),
+    start: (config, seats, first, seed) => send(seed === undefined ? { type: 'start', config, seats, first } : { type: 'start', config, seats, first, seed }),
     intent: action => send({ type: 'intent', action }),
     stop: () => worker.terminate(),
   };

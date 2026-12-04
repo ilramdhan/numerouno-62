@@ -6,14 +6,20 @@ export const WARUNG_TUNING = {
   camera: {
     /** One FOV for portrait and landscape (§3). */
     fov: 40,
-    /** Radius of the sphere the camera fits: table oval + seated avatars. */
+    /** Radius of the sphere the camera fits: table oval + seated avatars. Landscape fits it top to bottom. */
     fitRadius: 2.9,
     /** Height of the look target — the table surface. */
     targetY: 0.75,
     landscape: { elevationDeg: 32, targetZ: 0 },
-    /** Portrait pushes the target toward the player so the table sits in the upper ~55% (§3 mobile row). */
-    portrait: { elevationDeg: 35, targetZ: 1.25 },
-    near: 0.1,
+    /**
+     * Portrait pushes the target toward the player so the table sits in the upper ~55% (§3 mobile row).
+     * It fits side to side, so it carries its own, wider radius: at 9-10 players the 9 and 3 o'clock
+     * avatars sit nearer the camera than the table centre and were cut by the screen edge at 2.9.
+     * 40° (not §3's 35° starting point): flat cards on the felt read ~12% taller, faces still show.
+     */
+    portrait: { elevationDeg: 40, targetZ: 1.3, fitRadius: 3.15 },
+    /** 0.5, not 0.1: five times the depth precision for 4 mm card stacks seen from 17+ units in portrait. */
+    near: 0.5,
     far: 60,
     /** Renderer pixel ratio cap (§3). */
     maxPixelRatio: 1.5,
@@ -27,6 +33,8 @@ export const WARUNG_TUNING = {
     /** Avatar scale at 9–10 players so nameplates never overlap (§2). */
     crowdedScale: 0.85,
     /** Stool tints cycled per seat (brand palette.json suits + neutrals). */
+    /** Elimination desaturate target for stools and avatars (art-bible mist). */
+    mist: '#A89F94',
     stoolTints: ['#4EC283', '#D84436', '#F2C230', '#2F7FD0', '#FAF3E7', '#A89F94'] as const,
   },
   table: { ovalX: 2.2, ovalZ: 1.5, height: 0.75 },
@@ -37,6 +45,12 @@ export const WARUNG_TUNING = {
     hemi: { sky: '#FAF3E7', ground: '#F0D48A', intensity: 1.4 },
     /** Soft pale sky tint for the background (lighting note, palette art-bible §3). */
     sky: '#FAF3E7',
+    /**
+     * Linear fog measured from the camera's own distance to the table: it starts `start` units behind
+     * the table centre and is full `depth` units later. Camera-relative so portrait (camera ~2.3x
+     * farther) hazes the same backdrop as landscape instead of washing out the table.
+     */
+    fog: { start: 6, depth: 20 },
     /** Baked lightmap gain. three's MeshBasicMaterial scales a lightmap by 1/π (meshbasic.glsl), which is why
      * the viewer reads darker than the Blender previews; π restores the bake. Tuned against
      * assets/m1/preview/warung_landscape.png. */
@@ -109,13 +123,14 @@ export interface CameraPreset {
 
 /**
  * Camera preset for an aspect ratio (table-arenas.md §3): FOV 40 in both orientations,
- * 32° elevation landscape / 35° portrait, portrait framed wider via the aspect term.
+ * 32° elevation landscape / 40° portrait, portrait framed wider via the aspect term and its own
+ * fit radius. Elevation is fixed per preset, so the camera is always well above the table top.
  */
 export function cameraPreset(aspect: number): CameraPreset {
   const c = WARUNG_TUNING.camera;
   const portrait = aspect < 1;
   const o = portrait ? c.portrait : c.landscape;
-  const distance = c.fitRadius / (Math.tan((c.fov * Math.PI) / 360) * Math.min(1, aspect));
+  const distance = (portrait ? c.portrait.fitRadius : c.fitRadius) / (Math.tan((c.fov * Math.PI) / 360) * Math.min(1, aspect));
   const el = (o.elevationDeg * Math.PI) / 180;
   const target = { x: 0, y: c.targetY, z: o.targetZ };
   return {

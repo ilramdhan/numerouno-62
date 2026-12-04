@@ -25,7 +25,9 @@ export type FromWorker =
 
 /** Main thread → worker. `config` is untrusted input; the worker validates it. */
 export type ToWorker =
-  | { readonly type: 'start'; readonly config: unknown; readonly seats: readonly Seat[]; readonly first: number }
+  | { readonly type: 'start'; readonly config: unknown; readonly seats: readonly Seat[]; readonly first: number;
+      /** Debug only (`?seed=`, evidence captures): a caller-supplied round seed. Absent ⇒ the worker draws one from the CSPRNG (ADR-005 §3). */
+      readonly seed?: number }
   | { readonly type: 'intent'; readonly action: Action };
 // ponytail: message types live with the client, not in @numerouno/protocol, because the view type comes from
 // @numerouno/bots, which protocol may not import (ADR-001). Move them with PlayerView in M2-E1-S02.

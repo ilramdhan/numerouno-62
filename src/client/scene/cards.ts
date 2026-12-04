@@ -2,7 +2,7 @@
 // vertex attribute 0 front / 1 back / 2 edge) + card_atlas_4k/2k.ktx2, one InstancedMesh,
 // one material = 1 draw call for every table card. Each instance carries its atlas cell's
 // face-art UV rect (`aCell`); a small onBeforeCompile patch remaps the glb's 0-1 UVs into
-// that rect (front), the shared back cell (back) or the cell's gutter colour (edge).
+// that rect (front) or the shared back cell (back); the edge strip is paper-coloured. Unlit.
 // UVs and atlas rects are glTF convention (v = 0 at top) and the KTX2 texture has
 // flipY = false, so the numbers are used as they are (assets/m1/README.md "Card atlas").
 import * as THREE from 'three';
@@ -11,8 +11,22 @@ import { CARD_ATLAS, cellOf, type CardFace } from './cardKeys';
 
 export type { CardFace } from './cardKeys';
 
-/** Card world size (5:7): the 1.0 × 1.4 × 0.012 glb scaled to the table (thickness 0.0036 < STACK_GAP). */
-export const CARD_TUNING = { scale: 0.3, width: 0.3, height: 0.42, thickness: 0.0036 } as const;
+/**
+ * Card look, all tunables. World size (5:7): the 1.0 × 1.4 × 0.012 glb scaled by `scale` in its plane;
+ * `thickness` is set on its own so it stays under the animator's 4 mm STACK_GAP whatever the scale.
+ */
+export const CARD_TUNING = {
+  /** 0.36 (was 0.3): corner indexes gain 20% on screen; the preview renders use ~0.40 (see look-notes). */
+  scale: 0.36, width: 0.36, height: 0.504, thickness: 0.0036,
+  /** Card side colour (paper stock, sRGB): piles read as a light stack under a dark back, as in the previews. */
+  edgeColor: '#E3D8C4',
+  /** Brightness of a surface facing away from `shadeDir`; a face toward it shows the atlas colour untouched. */
+  shadeFloor: 0.8,
+  /** World direction (up, leaning to the camera) that gets full brightness. */
+  shadeDir: [0, 0.8, 0.6] as const,
+  /** Mip LOD bias: −0.5 keeps corner indexes crisp at portrait table distance; anisotropy stops the shimmer. */
+  lodBias: -0.5,
+} as const;
 
 /** The card layer: one InstancedMesh holding up to `capacity` cards. */
 export interface CardLayer {
@@ -34,7 +48,9 @@ const f = (x: number): string => x.toFixed(5);
 export function createCardLayer(capacity: number, anisotropy: number, assets: M1Assets): CardLayer {
   // The glb stands in XY (front +Z): lay it flat, front up, top edge toward −z, at table scale.
   const geo = assets.cardGeometry.clone();
-  geo.scale(CARD_TUNING.scale, CARD_TUNING.scale, CARD_TUNING.scale);
+  geo.computeBoundingBox();
+  const depth = geo.boundingBox!.max.z - geo.boundingBox!.min.z; // 0.012 in the glb
+  geo.scale(CARD_TUNING.scale, CARD_TUNING.scale, CARD_TUNING.thickness / depth);
   geo.rotateX(-Math.PI / 2);
   geo.clearGroups(); // one material → one draw call
   const aCell = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
@@ -42,14 +58,34 @@ export function createCardLayer(capacity: number, anisotropy: number, assets: M1
 
   const tex = assets.cardAtlas;
   tex.anisotropy = anisotropy;
-  const mat = new THREE.MeshLambertMaterial({ map: tex });
+  tex.minFilter = THREE.LinearMipmapLinearFilter; // the KTX2 carries a full mip chain (cards.md §5)
+  tex.magFilter = THREE.LinearFilter;
+  // Unlit: a face shows the atlas colour exactly (suit hexes are the colour-blind-checked ones,
+  // cards.md), whatever the tilt or the scene lights. The only shading is a fixed facing term that
+  // darkens the sides so a pile reads as an object.
+  // ponytail: no light response at all (cards ignore the dappled lightmap and any arena relight);
+  // ceiling = arenas with coloured light (Pasar Malam, M2). Upgrade: multiply by a per-arena tint uniform.
+  const mat = new THREE.MeshBasicMaterial({ map: tex });
   const back = CARD_ATLAS.cells[CARD_ATLAS.backIndex]!.uv;
+  const edge = new THREE.Color(CARD_TUNING.edgeColor); // linear working space
+  const dir = new THREE.Vector3(...CARD_TUNING.shadeDir).normalize();
   mat.onBeforeCompile = shader => {
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 aCell;\nattribute float _face;')
-      .replace('#include <uv_vertex>', `#include <uv_vertex>
+    const patch = (src: string, find: string, put: string): string => {
+      if (!src.includes(find)) throw new Error(`cards: shader chunk "${find}" not found (three.js changed?)`);
+      return src.replace(find, put);
+    };
+    shader.vertexShader = patch(patch(shader.vertexShader,
+      '#include <common>', '#include <common>\nattribute vec4 aCell;\nattribute float _face;\nvarying float vEdge;\nvarying float vShade;'),
+      '#include <uv_vertex>', `#include <uv_vertex>
   vec4 rect = _face < 0.5 ? aCell : vec4(${f(back[0])}, ${f(back[1])}, ${f(back[2])}, ${f(back[3])});
-  vMapUv = _face < 1.5 ? mix(rect.xy, rect.zw, uv) : aCell.xy + vec2(0.002);`);
+  vMapUv = mix(rect.xy, rect.zw, uv);
+  vEdge = step(1.5, _face);
+  vec3 nW = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);
+  vShade = mix(${f(CARD_TUNING.shadeFloor)}, 1.0, smoothstep(0.0, 0.7, dot(nW, vec3(${f(dir.x)}, ${f(dir.y)}, ${f(dir.z)})) * 0.5 + 0.5));`);
+    shader.fragmentShader = patch(patch(shader.fragmentShader,
+      '#include <common>', '#include <common>\nvarying float vEdge;\nvarying float vShade;'),
+      '#include <map_fragment>', `vec4 sampledDiffuseColor = texture2D(map, vMapUv, ${f(CARD_TUNING.lodBias)});
+  diffuseColor.rgb *= mix(sampledDiffuseColor.rgb, vec3(${f(edge.r)}, ${f(edge.g)}, ${f(edge.b)}), vEdge) * vShade;`);
   };
   const mesh = new THREE.InstancedMesh(geo, mat, capacity);
   mesh.count = 0;
@@ -85,7 +121,7 @@ export function layoutDemo(layer: CardLayer, mode: 'gallery' | 'table', seats: R
   let i = 0;
   if (mode === 'gallery') {
     const faces = CARD_ATLAS.cells.filter(c => c.key !== 'back').map(c => c as unknown as CardFace & { key: string });
-    const cols = 14, gap = 1.06, all = [...faces, BACK, BACK, BACK, BACK];
+    const cols = 16, gap = 1.06, all = [...faces, BACK, BACK, BACK, BACK];
     const rows = Math.ceil(all.length / cols);
     all.forEach((face, k) => {
       const c = k % cols, r = Math.floor(k / cols);
@@ -109,8 +145,8 @@ export function layoutDemo(layer: CardLayer, mode: 'gallery' | 'table', seats: R
     const a = (k - (hand.length - 1) / 2) * 0.12, w = R * (1 - Math.cos(a));
     put(i++, face, s0.x * 0.62 + Math.sin(a) * R, y + 0.12 - w * Math.sin(tilt) + k * gap * Math.cos(tilt), s0.z * 0.62 + w * Math.cos(tilt) + k * gap * Math.sin(tilt), 0, tilt, true, -a);
   });
-  for (const s of seats.slice(1)) for (let k = 0; k < 5; k++) { // opponents: face-down fans by their seat
+  for (const s of seats.slice(1)) for (let k = 0; k < 5; k++) { // opponents: face-down fans on the felt in front of their seat (0.64 of the seat ring is inside the rim)
     const a = (k - 2) * 0.14;
-    put(i++, BACK, s.x * 0.8 + Math.cos(s.yaw) * (k - 2) * 0.09, y + k * gap, s.z * 0.8 - Math.sin(s.yaw) * (k - 2) * 0.09, s.yaw, 0, false, a);
+    put(i++, BACK, s.x * 0.64 + Math.cos(s.yaw) * (k - 2) * 0.09, y + k * gap, s.z * 0.64 - Math.sin(s.yaw) * (k - 2) * 0.09, s.yaw, 0, false, a);
   }
 }

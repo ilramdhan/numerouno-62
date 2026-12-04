@@ -1,204 +1,578 @@
-// M1-E4-S03 event-queue animator (design/assets/vfx-audio-cues.md §1 motion table, architecture §7).
-// Host updates (snapshot + the events that led to it) queue up; each event becomes tween steps played in
-// order; a snapshot is shown only once its own steps have finished (or on skip/overflow). Between snapshots
-// the table shows the previous one plus the in-flight cards, so the UI never shows a state the host has not
-// sent. Pure math, no three.js: main.ts turns poses into instance matrices.
-import type { Card, CardId } from '@numerouno/rules';
+// Event-queue animator (M1-E4-S03; motion language pass M4-E2-S01). Spec: design/assets/vfx-audio-cues.md
+// §Motion Language + §3 Reduced-Motion Mode, architecture §7. Host updates (snapshot + the events that
+// led to it) queue up; each event becomes one tween step played in order; a snapshot is shown only once
+// its own steps have finished (or on skip/overflow). Every duration, height and scale comes from the
+// resolved motion profile (motionConfig.ts ← data/config/motion.json): nothing is timed in this file.
+// Pure math, no three.js: the renderer turns poses into instance matrices, and the cues a step carries
+// tell it when to start an avatar clip or a camera shot on the same beat as the cards.
+// Main-thread rule: @numerouno/rules as types only; no game logic here, only where things are drawn.
+import type { CardId } from '@numerouno/rules';
 import type { OfflineEvent, OfflineView } from '../offline/host';
-import type { CardFace } from './cardKeys';
-import { seatAnchors, WARUNG_TUNING } from './layout';
+import type { ReactionKind, Shot } from './cameraMath';
+import { backOut, bounceOut, clamp01, elasticOut, lerp, power1In, power2In, power2InOut, power2Out, power3In, smoothstep } from './easing';
+import { DEFAULT_PROFILE, type Profile, type ShotName } from './motionConfig';
+import {
+  discardPose, faceOf, handCount, handX, handYaw, handZ, seatOf, shownCount, slot, STACK_GAP, TABLE, TABLE_Y, take,
+  createSink, writeHand, writePiles, writeResting, type Pose, type PoseSink,
+} from './tablePoses';
 
-/**
- * Motion tuning, seconds unless noted (vfx-audio-cues.md §1, normal-motion column).
- * ponytail: one const, not a config file with the §1 safe-range clamps; move to data/ with the Settings
- * screen (fast mode / reduced motion, M1-E4-S05).
- */
-export const MOTION = {
-  /** Play to pile: arc 0.35 s back.out(1.4), arc height in scene units. */
-  arc: { dur: 0.35, overshoot: 1.4, height: 0.3 },
-  /** Draw to hand: lift above the pile, glide, own cards flip mid-glide; a big draw streams with a capped stagger. */
-  draw: { lift: 0.22, liftHeight: 0.5, glide: 0.35, flip: 0.25, stagger: 0.05, cap: 0.6, maxInFlight: 12 },
-  /** Stack grow: stamp slam scale 2.2 → 1 power3.in, then a 0.94 squash. */
-  pulse: { slam: 0.18, from: 2.2, squash: 0.16, squashScale: 0.94 },
-  /** Elimination beat: the seat's cards drop and slide off the table with bounce.out. */
-  eliminate: { beat: 2.6, slide: 1.2 },
-  /** More pending updates than this ⇒ fast-forward to the latest snapshot. */
-  queue: { maxPending: 8 },
-} as const;
+export * from './easing';
+export { HAND_PITCH, restingPoses, STACK_GAP, type Pose } from './tablePoses';
 
 /** One host update as the animator sees it. */
 export type Update = { readonly view: OfflineView; readonly events: readonly OfflineEvent[] };
 
-/** One tween step. `player` is an engine seat; `count` = cards shown in flight. */
-export type Step =
-  | { readonly kind: 'arc'; readonly dur: number; readonly player: number; readonly card: CardId }
-  | { readonly kind: 'draw'; readonly dur: number; readonly player: number; readonly count: number; readonly cards?: readonly CardId[]; readonly faceUp: boolean }
-  | { readonly kind: 'pulse'; readonly dur: number }
-  | { readonly kind: 'eliminate'; readonly dur: number; readonly player: number };
+/** Avatar clips a step can trigger (anims.glb clip names; the clips themselves are not re-authored here). */
+export type AvatarClip = 'play_card' | 'draw_card' | 'recoil' | 'collapse' | 'shout' | 'win';
 
-/** A card on the table: world position, yaw/pitch/roll (roll π = face down), uniform scale. `id` −1 = anonymous back. */
-/** Rotation is Ry(yaw)·Rx(pitch)·Ry(spin)·Rz(roll): `spin` fans a card inside its own plane, so a fan of cards stays parallel. */
-export type Pose = { id: number; face: CardFace; x: number; y: number; z: number; yaw: number; pitch: number; spin: number; roll: number; scale: number };
+/**
+ * Something the renderer starts at `at` seconds into its step, on the same beat as the card motion.
+ * - `avatar`: play `clip` on `player`'s avatar. `count` = cards drawn (draw clips), else 0. `persist`
+ *   cues still fire when the step is skipped (an eliminated avatar must end up collapsed).
+ * - `camera`: frame shot `shot` of the profile's shot table around `players` (see `resolveShot`);
+ *   `reaction` set ⇒ use the director's `react` (cam_reaction), null ⇒ plain `focus`.
+ */
+export type Cue =
+  | { readonly type: 'avatar'; readonly at: number; readonly clip: AvatarClip; readonly player: number; readonly count: number; readonly persist: boolean }
+  | { readonly type: 'camera'; readonly at: number; readonly shot: ShotName; readonly players: readonly number[]; readonly reaction: ReactionKind | null };
 
-/** Gap between stacked/fanned cards along their face normal: card thickness 0.003 (cards.ts CARD_TUNING) + 0.001. */
-export const STACK_GAP = 0.004;
+type StepBase = { readonly dur: number; readonly cues: readonly Cue[] };
 
-/** Maps one event to its steps. Events without motion (turn, call, reshuffle…) and unknown kinds give none. */
-export function stepsFor(e: OfflineEvent, me: number): Step[] {
+/**
+ * One tween step. `player` is an engine seat. Kinds: `deal` (cards fly from the deck to every seat,
+ * `count` cards, one every `gap` s, starting with seat `first`) · `arc` (play to pile) · `draw` (`count`
+ * cards shown in flight out of `total` drawn, one every `gap` s, the last landing at `landAt`; `big` =
+ * the long big-draw beat) · `pulse` (stack grew to `total`) · `swap` / `rotate` (hands travel as
+ * card-back bundles) · `eliminate` · `win` · `cue` (no motion, only cues).
+ */
+export type Step = StepBase & (
+  | { readonly kind: 'deal'; readonly first: number; readonly count: number; readonly gap: number }
+  | { readonly kind: 'arc'; readonly player: number; readonly card: CardId }
+  | { readonly kind: 'draw'; readonly player: number; readonly count: number; readonly total: number; readonly cards?: readonly CardId[]; readonly faceUp: boolean; readonly gap: number; readonly landAt: number; readonly big: boolean }
+  | { readonly kind: 'pulse'; readonly total: number }
+  | { readonly kind: 'swap'; readonly a: number; readonly b: number }
+  | { readonly kind: 'rotate'; readonly direction: 1 | -1 }
+  | { readonly kind: 'eliminate'; readonly player: number }
+  | { readonly kind: 'win'; readonly player: number }
+  | { readonly kind: 'cue' }
+);
+
+const NONE = -1;
+const avatar = (at: number, clip: AvatarClip, player: number, count = 0, persist = false): Cue => ({ type: 'avatar', at, clip, player, count, persist });
+/** A camera cue at the step start; none when the profile's camera does not move, no reaction when cam_reaction is off. */
+const camera = (P: Profile, shot: ShotName, players: readonly number[], reaction: ReactionKind | null = null): Cue[] =>
+  P.cameraMoves ? [{ type: 'camera', at: 0, shot, players, reaction: P.cameraReaction ? reaction : null }] : [];
+
+/**
+ * Maps one event to its steps, with every duration read from `profile`. Events without motion (turn,
+ * catch, reshuffle…) and unknown kinds give none. `view` is the update's snapshot: only the deal needs
+ * it (table size); without it a `RoundStarted` gives no step.
+ */
+export function stepsFor(e: OfflineEvent, me: number, profile: Profile = DEFAULT_PROFILE, view?: OfflineView): Step[] {
+  const P = profile, r = P.reduced;
   switch (e.type) {
-    case 'CardPlayed': return [{ kind: 'arc', dur: MOTION.arc.dur, player: e.player, card: e.card }];
-    case 'CardsDrawn': {
-      const d = MOTION.draw;
-      if (e.count <= 0) return [];
-      return [{ kind: 'draw', dur: d.lift + d.glide + Math.min(d.stagger * e.count, d.cap), player: e.player, count: Math.min(e.count, d.maxInFlight), cards: e.cards, faceUp: e.player === me }];
+    case 'RoundStarted': {
+      if (!view) return [];
+      const size = view.config.handSize, count = size + (view.players.length - 1) * Math.min(size, TABLE.maxBacks);
+      const gap = count > 1 ? Math.min(P.arcs ? P.deal.stagger : r.stagger, P.deal.cap / (count - 1)) : 0;
+      const land = P.arcs ? P.deal.card + (P.squash ? P.deal.squashDur + P.deal.settle : 0) : r.fade;
+      return [{ kind: 'deal', dur: (count - 1) * gap + land, first: e.firstPlayer, count, gap, cues: camera(P, 'deal', []) }];
     }
-    case 'StackGrew': return [{ kind: 'pulse', dur: MOTION.pulse.slam + MOTION.pulse.squash }];
-    case 'PlayerEliminated': return [{ kind: 'eliminate', dur: MOTION.eliminate.beat, player: e.player }];
-    // ponytail: swap/rotate bundles, deal and win beats are not animated yet (the snapshot just lands); add with S04 HUD polish.
+    case 'CardPlayed':
+      return [{ kind: 'arc', dur: P.arcs ? P.play.arc + (P.squash ? P.play.squashDur : 0) : r.fade, player: e.player, card: e.card, cues: [...camera(P, 'play', [e.player]), avatar(0, 'play_card', e.player, 1)] }];
+    case 'CardsDrawn': {
+      if (e.count <= 0) return [];
+      const d = P.draw, b = P.bigDraw, count = Math.min(e.count, b.maxInFlight), recoil = e.count >= b.recoilCount;
+      const big = P.stream && e.count >= P.camera.reactionDraw;
+      const gap = P.stream && count > 1 ? Math.min(b.stagger, b.cap / (count - 1)) : 0;
+      const landAt = P.stream ? (count - 1) * gap + d.lift + d.glide : r.fade;
+      const dur = P.stream ? (big ? Math.max(b.beat, landAt + b.fan) : landAt) : recoil ? r.hold : r.fade;
+      const cam = e.count >= P.camera.reactionDraw ? camera(P, 'bigDraw', [e.player], 'bigDraw') : camera(P, 'draw', [e.player]);
+      const clip = recoil ? avatar(landAt, 'recoil', e.player, e.count) : avatar(0, 'draw_card', e.player, e.count);
+      return [{ kind: 'draw', dur, player: e.player, count, total: e.count, cards: e.cards, faceUp: e.player === me, gap, landAt, big, cues: [...cam, clip] }];
+    }
+    case 'StackGrew':
+      return [{ kind: 'pulse', dur: P.squash ? P.stack.slam + P.stack.squashDur : r.fade, total: e.total, cues: camera(P, 'stack', []) }];
+    case 'HandsSwapped':
+      return [{ kind: 'swap', dur: bundleDur(P), a: e.a, b: e.b, cues: camera(P, 'swap', [e.a, e.b]) }];
+    case 'HandsRotated':
+      return [{ kind: 'rotate', dur: bundleDur(P), direction: e.direction, cues: camera(P, 'rotate', []) }];
+    case 'PlayerEliminated':
+      return [{ kind: 'eliminate', dur: P.arcs ? P.eliminate.beat : r.hold, player: e.player, cues: [...camera(P, 'eliminate', [e.player], 'elimination'), avatar(0, 'collapse', e.player, 0, true)] }];
+    case 'RoundEnded':
+      return [{ kind: 'win', dur: P.squash ? P.win.beat : r.hold, player: e.winner, cues: [...camera(P, 'win', [e.winner], 'win'), avatar(0, 'win', e.winner)] }];
+    case 'MercyCalled':
+      return [{ kind: 'cue', dur: 0, cues: [avatar(0, 'shout', e.player)] }];
+    // Colour pick is a HUD beat (M1-E4-S04): its knobs are in motion.json (`colorPick`), nothing moves on the table.
     default: return [];
   }
 }
+const bundleDur = (P: Profile): number => (P.bundles ? P.swap.gather + P.swap.travel + P.swap.hold + P.swap.squashDur : P.reduced.crossfade);
 
-const BACK: CardFace = { type: 'back', color: null };
-const Y = WARUNG_TUNING.table.height + 0.025; // felt top + a hair (warung.ts)
-const DRAW_PILE = { x: -0.25, z: -0.05 }, DISCARD = { x: 0.22, z: -0.05 };
-/** Own hand tilt toward the camera (radians). */
-export const HAND_PITCH = 0.9;
-const MAX_BACKS = 12; // ponytail: piles/opponent fans show at most 12 cards; counts go to the S04 HUD
-
-function faceOf(view: OfflineView, id: CardId): CardFace {
-  const c = view.cards[id] as Card;
-  const variant = view.config.sevenZeroEnabled ? (c.type === 'n7' ? 'swap' : c.type === 'n0' ? 'rotate' : undefined) : undefined;
-  return variant ? { type: c.type, color: c.color, variant } : { type: c.type, color: c.color };
-}
-
-const seatOf = (view: OfflineView, p: number) => seatAnchors(view.players.length)[(p - view.me + view.players.length) % view.players.length]!;
-
-/** Where seat `p`'s hand rests: centre and yaw (own hand fans toward the camera). */
-function handAnchor(view: OfflineView, p: number) {
-  const s = seatOf(view, p);
-  return p === view.me ? { x: s.x * 0.62, z: s.z * 0.62, yaw: 0 } : { x: s.x * 0.8, z: s.z * 0.8, yaw: s.yaw };
-}
-
-/** The table as a snapshot alone puts it: piles, own hand face-up (fanned), opponents face-down. */
-export function restingPoses(view: OfflineView): Pose[] {
-  const out: Pose[] = [];
-  const put = (id: number, face: CardFace, x: number, y: number, z: number, yaw: number, pitch = 0, up = true, spin = 0) =>
-    out.push({ id, face, x, y, z, yaw, pitch, spin, roll: up ? 0 : Math.PI, scale: 1 });
-  for (let k = 0; k < Math.min(view.drawCount, MAX_BACKS); k++) put(-1, BACK, DRAW_PILE.x + k * 0.0004, Y + k * STACK_GAP, DRAW_PILE.z, 0.08 + (k % 3) * 0.02, 0, false);
-  view.discardPile.slice(-3).forEach((id, k) => put(id, faceOf(view, id), DISCARD.x + k * 0.01, Y + k * STACK_GAP, DISCARD.z, -0.3 + ((id * 0.37) % 0.6)));
-  view.players.forEach((pl, p) => {
-    const h = handAnchor(view, p);
-    if (p === view.me) {
-      // One tilted plane (pitch), fanned by in-plane spin around a pivot below the hand; card k sits k gaps
-      // up the plane normal, so no card cuts another and later cards cover earlier ones.
-      const n = view.hand.length, step = Math.min(0.12, 1.4 / Math.max(n, 1)), p = HAND_PITCH, R = 0.9;
-      view.hand.forEach((id, k) => {
-        const a = (k - (n - 1) / 2) * step, u = Math.sin(a) * R, w = R * (1 - Math.cos(a)), g = k * STACK_GAP;
-        put(id, faceOf(view, id), h.x + u, Y + 0.12 - w * Math.sin(p) + g * Math.cos(p), h.z + w * Math.cos(p) + g * Math.sin(p), 0, p, true, -a);
-      });
-    } else {
-      const n = Math.min(pl.count, MAX_BACKS);
-      for (let k = 0; k < n; k++) {
-        const o = k - (n - 1) / 2;
-        put(-1, BACK, h.x + Math.cos(h.yaw) * o * 0.06, Y + k * STACK_GAP, h.z - Math.sin(h.yaw) * o * 0.06, h.yaw, 0, false, o * 0.1);
-      }
-    }
-  });
+/**
+ * Turns a camera cue into the sphere the camera director frames: the shot's radius, lift and yaw rate
+ * from the profile, centred on what its `target` names — the table centre, a pile, a seat (your own
+ * seat = your hand; pulled toward the table centre by the shot's `inset`) or the midpoint of two seats (radius = half their distance + the shot's R as margin).
+ * Writes into `out` when given (no allocation).
+ */
+export function resolveShot(view: OfflineView, profile: Profile, cue: Cue, out: Shot = { x: 0, y: 0, z: 0, R: 0, yawRate: 0 }): Shot {
+  out.x = 0; out.z = 0; out.y = TABLE_Y; out.R = 0; out.yawRate = 0;
+  if (cue.type !== 'camera') return out;
+  const sh = profile.shots[cue.shot], a = cue.players[0], b = cue.players[1];
+  const px = (p: number): number => (p === view.me ? handX(view, p) : seatOf(view, p).x), pz = (p: number): number => (p === view.me ? handZ(view, p) : seatOf(view, p).z);
+  out.y = TABLE_Y + sh.lift; out.R = sh.R; out.yawRate = sh.yawRate;
+  if (sh.target === 'pile') { out.x = TABLE.discard.x; out.z = TABLE.discard.z; }
+  else if (sh.target === 'deck') { out.x = TABLE.drawPile.x; out.z = TABLE.drawPile.z; }
+  else if (sh.target === 'seat' && a !== undefined) { out.x = px(a) * (1 - sh.inset); out.z = pz(a) * (1 - sh.inset); } // leans in: the piles stay in frame
+  else if (sh.target === 'midpoint' && a !== undefined && b !== undefined) {
+    out.x = (px(a) + px(b)) / 2; out.z = (pz(a) + pz(b)) / 2;
+    out.R = Math.hypot(px(a) - px(b), pz(a) - pz(b)) / 2 + sh.R;
+  }
   return out;
 }
 
-// Easing (vfx-audio-cues §1 names, GSAP-style).
-const clamp01 = (u: number) => Math.min(1, Math.max(0, u));
-const backOut = (u: number, s: number) => 1 + (s + 1) * (u - 1) ** 3 + s * (u - 1) ** 2;
-const power3In = (u: number) => u ** 3;
-const smooth = (u: number) => u * u * (3 - 2 * u);
-const quadOut = (u: number) => 1 - (1 - u) ** 2;
-const bounceOut = (u: number) => {
-  const n = 7.5625, d = 2.75;
-  if (u < 1 / d) return n * u * u;
-  if (u < 2 / d) return n * (u -= 1.5 / d) * u + 0.75;
-  if (u < 2.5 / d) return n * (u -= 2.25 / d) * u + 0.9375;
-  return n * (u -= 2.625 / d) * u + 0.984375;
-};
-const lerp = (a: number, b: number, u: number) => a + (b - a) * u;
+/**
+ * The host-event shape the avatar layer's `onEvent` already understands for an avatar cue, so cues can
+ * drive avatars.ts unchanged (a `recoil` cue carries a count at or above the layer's big-draw line).
+ */
+export function avatarEventFor(cue: Cue): { readonly type: string; readonly player?: number; readonly count?: number; readonly winner?: number } {
+  if (cue.type !== 'avatar') return { type: 'None' };
+  switch (cue.clip) {
+    case 'play_card': return { type: 'CardPlayed', player: cue.player };
+    case 'draw_card': case 'recoil': return { type: 'CardsDrawn', player: cue.player, count: cue.count };
+    case 'collapse': return { type: 'PlayerEliminated', player: cue.player };
+    case 'shout': return { type: 'MercyCalled', player: cue.player };
+    case 'win': return { type: 'RoundEnded', winner: cue.player };
+  }
+}
 
-/** Resting poses of `view` with step `s` applied at time `t` (0 ≤ t ≤ s.dur). */
-function overlay(view: OfflineView, s: Step, t: number): Pose[] {
-  let base = restingPoses(view);
-  if (s.kind === 'arc') {
-    if (s.player === view.me) base = base.filter(p => p.id !== s.card); // it is in the air, not in the hand
-    const from = handAnchor(view, s.player), u = clamp01(t / s.dur), e = backOut(u, MOTION.arc.overshoot);
-    base.push({ id: s.card, face: faceOf(view, s.card), x: lerp(from.x, DISCARD.x, e), y: Y + 0.02 + MOTION.arc.height * Math.sin(Math.PI * u), z: lerp(from.z, DISCARD.z, e), yaw: lerp(from.yaw, 0, e), pitch: 0, spin: 0, roll: 0, scale: 1 });
-  } else if (s.kind === 'draw') {
-    const d = MOTION.draw, to = handAnchor(view, s.player), gap = s.count > 1 ? (s.dur - d.lift - d.glide) / s.count : 0;
-    for (let k = 0; k < s.count; k++) {
-      const lt = t - k * gap, id = s.cards?.[k];
-      if (lt < 0) continue;
-      const lu = quadOut(clamp01(lt / d.lift)), gu = smooth(clamp01((lt - d.lift) / d.glide));
-      // own cards flip 180° about the long axis, centred mid-glide (§1 Draw to hand)
-      const fu = s.faceUp ? clamp01((lt - d.lift - (d.glide - d.flip) / 2) / d.flip) : 0;
-      if (lt >= d.lift + d.glide) continue; // landed: the next snapshot puts it in the hand
-      base.push({ id: id ?? -1, face: s.faceUp && id !== undefined ? faceOf(view, id) : BACK, x: lerp(DRAW_PILE.x, to.x, gu), y: Y + 0.04 + d.liftHeight * lu * (1 - gu), z: lerp(DRAW_PILE.z, to.z, gu), yaw: lerp(0, to.yaw, gu), pitch: 0, spin: 0, roll: Math.PI * (1 - fu), scale: 1 });
-    }
-  } else if (s.kind === 'pulse') {
-    const p = MOTION.pulse, top = view.discardPile.at(-1);
-    const sc = t < p.slam ? lerp(p.from, 1, power3In(t / p.slam)) : lerp(p.squashScale, 1, clamp01((t - p.slam) / p.squash));
-    for (const q of base) if (q.id === top) q.scale = sc;
-  } else {
-    // eliminate: the seat's fan drops and slides outward off the table (bounce.out), then stays gone until the snapshot
-    const seat = seatOf(view, s.player), h = handAnchor(view, s.player), u = bounceOut(clamp01(t / MOTION.eliminate.slide));
-    for (const q of base) {
-      if (q.id === -1 && Math.hypot(q.x - h.x, q.z - h.z) < 0.5 && s.player !== view.me) {
-        q.x += seat.x * 0.4 * u; q.z += seat.z * 0.4 * u; q.y -= 0.6 * u;
-      } else if (s.player === view.me && view.hand.includes(q.id)) {
-        q.z += 0.8 * u; q.y -= 0.6 * u;
+/**
+ * Per-frame values that are not card poses, for the renderer/HUD to read. A player of −1 or a total /
+ * count of 0 means "not running".
+ */
+export type Fx = {
+  /** Elimination beat: seat `desatPlayer` desaturates toward mist by `desat` 0..1 (see `seatDesaturation`). */
+  desatPlayer: number; desat: number;
+  /** Stack-grow stamp: the counter showing `stampTotal` at `stampScale` × size and `stampOpacity` alpha. */
+  stampTotal: number; stampScale: number; stampOpacity: number;
+  /** Reduced motion draw: show the "+N kartu" ticker (`tickerCount`) at `tickerPlayer`'s seat. */
+  tickerPlayer: number; tickerCount: number;
+  /** Win beat: `winner` is being celebrated; `winPop` is the pop amount (0..1, overshoots) for a spotlight or label. */
+  winner: number; winPop: number;
+};
+
+/**
+ * What to draw now. `view` is the shown host snapshot (null before the first): the HUD reads only this.
+ * `layout` is what the table is drawn from: `view`, or between snapshots `view` plus the facts of the
+ * events already played. `poses` and the frame itself are reused between calls: copy what you keep.
+ */
+export type Frame = { readonly view: OfflineView | null; readonly layout: OfflineView | null; readonly poses: readonly Pose[]; readonly fx: Readonly<Fx>;
+  /** The kind of the step on screen now, null at rest (debug readout; the HUD may use it to hold input during a beat). */
+  readonly step: Step['kind'] | null };
+
+/** The card poses of a frame. */
+export const poses = (f: Frame): readonly Pose[] => f.poses;
+
+/**
+ * The seat-desaturate hook: how far (0..1) `player`'s seat is greyed to mist. 1 once the layout says
+ * the player is eliminated, the running ramp during their elimination beat, else 0.
+ */
+export function seatDesaturation(f: Frame, player: number): number {
+  if (f.fx.desatPlayer === player) return f.fx.desat;
+  return (f.layout ?? f.view)?.players[player]?.eliminated ? 1 : 0;
+}
+
+// ---- Overlay: the table at time t of one step ---------------------------------------------------------
+const A = take(createSink()), B = take(createSink()); // scratch poses
+
+/** Writes the blend of two slot poses (position and rotation) into `out`. */
+function mix(out: Pose, a: Pose, b: Pose, u: number): Pose {
+  out.x = lerp(a.x, b.x, u); out.y = lerp(a.y, b.y, u); out.z = lerp(a.z, b.z, u);
+  out.yaw = lerp(a.yaw, b.yaw, u); out.pitch = lerp(a.pitch, b.pitch, u); out.spin = lerp(a.spin, b.spin, u); out.roll = lerp(a.roll, b.roll, u);
+  return out;
+}
+const pileTopY = (view: OfflineView): number => TABLE_Y + Math.min(view.drawCount, TABLE.maxBacks) * STACK_GAP;
+/** Gives an own-hand pose its card: a known id shows its face, −1 stays a face-down back. */
+function own(view: OfflineView, q: Pose, id: number | undefined): boolean {
+  if (id === undefined || id < 0) { q.roll = Math.PI; return false; }
+  q.id = id; q.face = faceOf(view, id);
+  return true;
+}
+
+function deal(view: OfflineView, s: Extract<Step, { kind: 'deal' }>, t: number, P: Profile, sink: PoseSink): void {
+  writePiles(view, sink);
+  const d = P.deal, n = view.players.length, px = TABLE.drawPile.x, pz = TABLE.drawPile.z, py = pileTopY(view);
+  let i = 0, rounds = 0;
+  for (let p = 0; p < n; p++) rounds = Math.max(rounds, shownCount(view, p, handCount(view, p)));
+  for (let r = 0; r < rounds; r++) {
+    for (let o = 0; o < n; o++) {
+      const p = (s.first + o) % n, held = handCount(view, p);
+      if (r >= shownCount(view, p, held)) continue;
+      const lt = t - i++ * s.gap;
+      if (lt < 0) return; // dealt in order: every later card is still in the deck
+      const q = take(sink);
+      slot(view, p, r, held, B);
+      const faceUp = p === view.me && own(view, q, view.hand[r]);
+      if (!P.arcs) { mix(q, B, B, 1); q.roll = faceUp ? 0 : Math.PI; q.opacity = clamp01(lt / P.reduced.fade); continue; }
+      const u = clamp01(lt / d.card), e = power2Out(u);
+      q.x = lerp(px, B.x, e); q.z = lerp(pz, B.z, e); q.y = lerp(py, B.y, e) + d.arcHeight * Math.sin(Math.PI * u);
+      q.yaw = B.yaw * e; q.pitch = B.pitch * e; q.spin = B.spin * e;
+      q.roll = faceUp ? Math.PI * (1 - smoothstep(u)) : Math.PI; // own cards turn face-up on the way
+      const v = lt - d.card;
+      if (P.squash && v >= 0) { // land: squash along the card, stretch across it, then spring back
+        const c = v < d.squashDur ? power2Out(v / d.squashDur) : 1 - elasticOut((v - d.squashDur) / d.settle);
+        q.sz = lerp(1, d.squash, c); q.sx = lerp(1, d.stretch, c);
       }
     }
   }
-  return base;
 }
 
-/** What to draw now: the shown snapshot (null before the first) and its card poses. */
-export type Frame = { readonly view: OfflineView | null; readonly poses: readonly Pose[] };
-export const poses = (f: Frame) => f.poses;
+function arc(view: OfflineView, s: Extract<Step, { kind: 'arc' }>, t: number, P: Profile, sink: PoseSink): void {
+  const k = P.play, onPile = writePiles(view, sink, s.card);
+  for (let p = 0; p < view.players.length; p++) writeHand(view, p, sink, undefined, 1, p === s.player ? s.card : undefined);
+  const q = take(sink);
+  q.id = s.card; q.face = faceOf(view, s.card);
+  discardPose(s.card, Math.min(onPile, TABLE.discard.shown - 1), B);
+  if (!P.arcs) { mix(q, B, B, 1); q.opacity = clamp01(t / P.reduced.fade); return; } // teleport + fade
+  // It leaves from its own slot in the fan (an opponent's: from the middle of theirs, turning face-up).
+  const held = handCount(view, s.player), i = s.player === view.me ? view.hand.indexOf(s.card) : NONE;
+  slot(view, s.player, i >= 0 ? i : (shownCount(view, s.player, held) - 1) / 2, held, A);
+  if (s.player !== view.me) A.roll = Math.PI;
+  const u = clamp01(t / k.arc), e = backOut(u, k.overshoot), r = power2Out(u);
+  mix(q, A, B, r);
+  q.x = lerp(A.x, B.x, e); q.z = lerp(A.z, B.z, e); // the arrival overshoots the pile and settles back
+  q.y += k.arcHeight * Math.sin(Math.PI * u);
+  if (P.squash && t > k.arc) q.scale = lerp(k.squash, 1, power2Out((t - k.arc) / k.squashDur));
+}
 
-/** The animator. `tick(dt)` is the only clock (deterministic; main.ts passes its fixed step). */
+function draw(view: OfflineView, s: Extract<Step, { kind: 'draw' }>, t: number, P: Profile, sink: PoseSink, fx: Fx): void {
+  const p = s.player, d = P.draw, n0 = handCount(view, p), nF = n0 + s.total, shown = shownCount(view, p, n0);
+  writePiles(view, sink);
+  for (let o = 0; o < view.players.length; o++) if (o !== p) writeHand(view, o, sink);
+  if (!P.stream) { // reduced: the hand is already laid out for the new cards, which fade in face-shown
+    writeHand(view, p, sink, nF);
+    for (let j = 0; j < s.count && (s.faceUp || n0 + j < TABLE.maxBacks); j++) {
+      const q = slot(view, p, n0 + j, nF, take(sink));
+      if (s.faceUp) own(view, q, s.cards?.[j]);
+      q.opacity = clamp01(t / P.reduced.fade);
+    }
+    if (s.total > 1) { fx.tickerPlayer = p; fx.tickerCount = s.total; }
+    return;
+  }
+  // The cards already held make room: smoothly for a small draw; for a big one they wait for the
+  // stream, then the whole hand fans open with elastic.out.
+  const fan = s.big ? elasticOut((t - s.landAt) / P.bigDraw.fan) : 0;
+  const room = s.big ? fan : smoothstep(t / s.landAt), spread = s.big ? lerp(P.bigDraw.bunch, 1, fan) : 1;
+  for (let k = 0; k < shown; k++) {
+    slot(view, p, k, n0, A); slot(view, p, k, nF, B);
+    const q = mix(take(sink), A, B, room);
+    if (s.faceUp) own(view, q, view.hand[k]);
+  }
+  const px = TABLE.drawPile.x, pz = TABLE.drawPile.z, py = pileTopY(view), flipAt = d.lift + (d.glide - d.flip) / 2;
+  for (let j = 0; j < s.count; j++) {
+    const lt = t - j * s.gap;
+    if (lt < 0) return; // still in the deck, and so is every later card
+    if (!s.faceUp && n0 + j >= TABLE.maxBacks && lt >= d.lift + d.glide) continue; // landed past what an opponent fan shows
+    slot(view, p, n0 + j, nF, B, spread);
+    const q = take(sink), up = power2Out(lt / d.lift), g = smoothstep((lt - d.lift) / d.glide);
+    q.x = lerp(px, B.x, g); q.z = lerp(pz, B.z, g); q.y = lerp(py + d.liftHeight * up, B.y, g);
+    q.yaw = B.yaw * g; q.pitch = B.pitch * g; q.spin = B.spin * g;
+    // Own cards: a real 180° flip about the long axis, centred mid-glide. Opponents' stay face-down.
+    const known = s.faceUp && own(view, q, s.cards?.[j]);
+    q.roll = known ? Math.PI * (1 - (P.flip ? smoothstep((lt - flipAt) / d.flip) : 1)) : Math.PI;
+  }
+}
+
+function pulse(view: OfflineView, s: Extract<Step, { kind: 'pulse' }>, t: number, P: Profile, sink: PoseSink, fx: Fx): void {
+  writeResting(view, sink);
+  const k = P.stack, top = view.discardPile.at(NONE);
+  let card = 1;
+  fx.stampTotal = s.total;
+  if (!P.squash) { fx.stampScale = 1; fx.stampOpacity = clamp01(t / P.reduced.fade); } // counter crossfade, no scale
+  else if (t < k.slam) { // hard slam: slow, then all at once
+    const u = t / k.slam;
+    fx.stampScale = lerp(k.stampFrom, 1, power3In(u)); fx.stampOpacity = power1In(u); card = lerp(k.cardFrom, 1, power3In(u));
+  } else { card = fx.stampScale = lerp(k.squash, 1, power2Out((t - k.slam) / k.squashDur)); fx.stampOpacity = 1; }
+  for (let i = 0; i < sink.n; i++) if (sink.pool[i]!.id === top) sink.pool[i]!.scale = card;
+}
+
+/** Where player `p`'s hand goes in a swap / rotate step, or −1 when it stays. */
+function destination(view: OfflineView, s: Extract<Step, { kind: 'swap' | 'rotate' }>, p: number): number {
+  if (s.kind === 'swap') return p === s.a ? s.b : p === s.b ? s.a : NONE;
+  const n = view.players.length;
+  if (view.players[p]!.eliminated) return NONE;
+  for (let q = (p + s.direction + n) % n; q !== p; q = (q + s.direction + n) % n) if (!view.players[q]!.eliminated) return q;
+  return NONE;
+}
+
+/** A face-down stack of `cards` backs at (x, y, z). */
+function stack(sink: PoseSink, cards: number, x: number, y: number, z: number, yaw: number, scale: number, opacity: number): void {
+  for (let j = 0; j < cards; j++) {
+    const q = take(sink);
+    q.x = x; q.y = y + j * STACK_GAP; q.z = z; q.yaw = yaw; q.roll = Math.PI; q.scale = scale; q.opacity = opacity;
+  }
+}
+
+function bundles(view: OfflineView, s: Extract<Step, { kind: 'swap' | 'rotate' }>, t: number, P: Profile, sink: PoseSink): void {
+  const k = P.swap;
+  writePiles(view, sink);
+  for (let p = 0; p < view.players.length; p++) if (destination(view, s, p) === NONE || handCount(view, p) === 0) writeHand(view, p, sink);
+  for (let p = 0; p < view.players.length; p++) {
+    const to = destination(view, s, p), held = handCount(view, p);
+    if (to === NONE || held === 0) continue;
+    const cards = Math.min(held, k.bundleCards), fx = handX(view, p), fz = handZ(view, p), tx = handX(view, to), tz = handZ(view, to);
+    if (!P.bundles) { // reduced: the bundle crossfades from one seat to the other
+      const u = clamp01(t / P.reduced.crossfade);
+      stack(sink, cards, fx, TABLE_Y, fz, handYaw(view, p), 1, 1 - u);
+      stack(sink, cards, tx, TABLE_Y, tz, handYaw(view, to), 1, u);
+      continue;
+    }
+    if (t < k.gather) { // the fan closes and lifts off the felt
+      const u = t / k.gather, first = writeHand(view, p, sink, undefined, 1 - power2In(u));
+      for (let i = first; i < sink.n; i++) sink.pool[i]!.y += k.hover * power2Out(u);
+      continue;
+    }
+    // Crossing arcs: each bundle bows to its own right, so two opposite bundles pass side by side.
+    const tt = t - k.gather, u = power2InOut(tt / k.travel), bow = Math.sin(Math.PI * u) * k.bow, len = Math.hypot(tx - fx, tz - fz) || 1;
+    const land = tt - k.travel - k.hold, half = k.squashDur / 2;
+    let y = TABLE_Y + k.hover + k.arcHeight * Math.sin(Math.PI * u), scale = 1;
+    if (land >= half) { y = TABLE_Y; if (P.squash) scale = lerp(k.squash, 1, power2Out((land - half) / half)); }
+    else if (land > 0) y = TABLE_Y + k.hover * (1 - power2In(land / half));
+    stack(sink, cards, lerp(fx, tx, u) + ((tz - fz) / len) * bow, y, lerp(fz, tz, u) - ((tx - fx) / len) * bow, lerp(handYaw(view, p), handYaw(view, to), u), scale, 1);
+  }
+}
+
+function eliminate(view: OfflineView, s: Extract<Step, { kind: 'eliminate' }>, t: number, P: Profile, sink: PoseSink, fx: Fx): void {
+  const e = P.eliminate, p = s.player;
+  writePiles(view, sink);
+  for (let o = 0; o < view.players.length; o++) if (o !== p) writeHand(view, o, sink);
+  fx.desatPlayer = p;
+  if (!P.arcs) { // reduced: instant dim (+ the HUD's "TERELIMINASI" label), the cards just fade
+    fx.desat = 1;
+    const fade = 1 - clamp01(t / P.reduced.fade);
+    if (fade > 0) for (let i = writeHand(view, p, sink); i < sink.n; i++) sink.pool[i]!.opacity = fade;
+    return;
+  }
+  fx.desat = smoothstep(t / e.desaturate);
+  if (t >= e.slide) return; // off the table
+  // The fan drops and slides off the table away from the centre with bounce.out, shrinking out fast.
+  const u = t / e.slide, b = bounceOut(u), seat = seatOf(view, p), len = Math.hypot(seat.x, seat.z) || 1;
+  const first = writeHand(view, p, sink), mid = (sink.n - first - 1) / 2;
+  for (let i = first; i < sink.n; i++) {
+    const q = sink.pool[i]!;
+    q.x += (seat.x / len) * e.slideOut * b; q.z += (seat.z / len) * e.slideOut * b; q.y -= e.drop * power2In(u);
+    q.spin += (i - first - mid) * e.scatter * b; q.scale = 1 - power3In(u);
+  }
+}
+
+function win(view: OfflineView, s: Extract<Step, { kind: 'win' }>, t: number, P: Profile, sink: PoseSink, fx: Fx): void {
+  const w = P.win;
+  fx.winner = s.player;
+  if (!P.squash) { fx.winPop = 1; writeResting(view, sink); return; } // reduced: static spotlight + label
+  // Pop in with back.out, hold, let go quickly before the snapshot lands.
+  const pop = backOut(t / w.pop, w.overshoot) * (1 - power2In((t - (s.dur - w.pop)) / w.pop));
+  fx.winPop = pop;
+  writePiles(view, sink);
+  let first = 0, end = 0;
+  for (let p = 0; p < view.players.length; p++) { const i = writeHand(view, p, sink); if (p === s.player) { first = i; end = sink.n; } }
+  const top = view.discardPile.at(NONE);
+  for (let i = 0; i < sink.n; i++) {
+    const q = sink.pool[i]!;
+    // The winner's hand pops; a winner who emptied their hand pops the winning card on the pile instead.
+    if (first < end ? i >= first && i < end : q.id === top) { q.scale = lerp(1, w.popScale, pop); q.y += w.popLift * pop; }
+  }
+}
+
+function compose(view: OfflineView, s: Step, t: number, P: Profile, sink: PoseSink, fx: Fx): void {
+  switch (s.kind) {
+    case 'deal': return deal(view, s, t, P, sink);
+    case 'arc': return arc(view, s, t, P, sink);
+    case 'draw': return draw(view, s, t, P, sink, fx);
+    case 'pulse': return pulse(view, s, t, P, sink, fx);
+    case 'swap': case 'rotate': return bundles(view, s, t, P, sink);
+    case 'eliminate': return eliminate(view, s, t, P, sink, fx);
+    case 'win': return win(view, s, t, P, sink, fx);
+    case 'cue': return writeResting(view, sink);
+  }
+}
+
+// ---- Layout between snapshots ---------------------------------------------------------------------------
+// One update can carry several turns. So that a card that has landed stays landed while the next event
+// plays, the table between two snapshots is drawn from a working copy of the shown snapshot with the
+// facts of the already-played events applied (card counts, piles, who is out). It is bookkeeping for
+// drawing only: no rule is evaluated, the HUD never reads it, and the next snapshot replaces it whole.
+// ponytail: counts after a swap/rotate ignore the hand cap, and a discard-all's extra cards are put
+// under the top in event order; both are corrected when the snapshot lands. If the host ever sends one
+// snapshot per applied action, delete this block and draw from the snapshots.
+type Draft = { me: number; hand: number[]; discardPile: number[]; drawCount: number; players: { count: number; eliminated: boolean; called: boolean }[] };
+
+const draftOf = (v: OfflineView): OfflineView => ({ ...v, hand: [...v.hand], discardPile: [...v.discardPile], players: v.players.map(p => ({ ...p })) });
+
+/** Does event `e` change the local player's hand? */
+function touchesMe(e: OfflineEvent, me: number): boolean {
+  switch (e.type) {
+    case 'RoundStarted': case 'HandsRotated': return true;
+    case 'CardPlayed': case 'CardsDiscarded': case 'CardsDrawn': case 'PlayerEliminated': return e.player === me;
+    case 'HandsSwapped': return e.a === me || e.b === me;
+    default: return false;
+  }
+}
+
+/**
+ * Applies the fact of one played event to the working layout. `final` is the update's snapshot and
+ * `settled` says no later event of the update touches your hand: then a hand you were just given
+ * (deal, swap, rotate) is the snapshot's hand; otherwise it is `n` cards you have not been shown yet.
+ */
+function applyFact(layout: OfflineView, e: OfflineEvent, final: OfflineView, settled: boolean): void {
+  const d = layout as unknown as Draft, me = d.me;
+  const count = (p: number): number => (p === me ? d.hand.length : d.players[p]!.count);
+  const give = (p: number, n: number): void => {
+    d.players[p]!.count = n;
+    if (p === me) d.hand = settled ? [...final.hand] : Array.from({ length: n }, () => NONE);
+  };
+  const drop = (p: number, id: number): void => {
+    if (p !== me) { d.players[p]!.count = Math.max(0, d.players[p]!.count - 1); return; }
+    const i = d.hand.indexOf(id);
+    if (i >= 0) d.hand.splice(i, 1); else d.hand.pop();
+  };
+  switch (e.type) {
+    case 'RoundStarted': {
+      const size = layout.config.handSize, n = d.players.length;
+      for (let p = 0; p < n; p++) { d.players[p]!.eliminated = false; d.players[p]!.called = false; give(p, size); }
+      d.discardPile = [e.top]; d.drawCount = Math.max(0, layout.cards.length - n * size - 1);
+      break;
+    }
+    case 'CardPlayed': drop(e.player, e.card); d.discardPile.push(e.card); break;
+    case 'CardsDiscarded':
+      for (const id of e.cards) drop(e.player, id);
+      d.discardPile.splice(Math.max(0, d.discardPile.length - 1), 0, ...e.cards);
+      break;
+    case 'CardsDrawn':
+      if (e.player !== me) d.players[e.player]!.count += e.count;
+      else for (const id of e.cards ?? []) if (!d.hand.includes(id)) d.hand.push(id);
+      d.drawCount = Math.max(0, d.drawCount - e.count);
+      break;
+    case 'HandsSwapped': { const a = count(e.a), b = count(e.b); give(e.a, b); give(e.b, a); break; }
+    case 'HandsRotated': {
+      const alive = d.players.flatMap((p, i) => (p.eliminated ? [] : [i])), held = alive.map(count);
+      alive.forEach((p, k) => give(p, held[(k - e.direction + alive.length) % alive.length]!));
+      break;
+    }
+    case 'PlayerEliminated': d.players[e.player]!.eliminated = true; d.players[e.player]!.count = 0; if (e.player === me) d.hand = []; break;
+    case 'DeckReshuffled': d.drawCount = e.count; d.discardPile = d.discardPile.slice(NONE); break;
+    default: break;
+  }
+}
+
+// ---- The queue ----------------------------------------------------------------------------------------------
+/** Called when a step reaches one of its cues. `shot` is the resolved sphere for a camera cue (a reused object: read it now), null for an avatar cue. */
+export type CueHandler = (cue: Cue, shot: Shot | null) => void;
+
+/** The animator. `tick(dt)` is the only clock (deterministic; the caller passes its fixed step). */
 export type Animator = {
+  /** Queues one host update. Its steps are built now, from the current profile. */
   push(u: Update): void;
+  /** Advances the queue by `dt` seconds, firing the cues it passes. */
   tick(dt: number): void;
-  /** Drops pending motion and shows the latest snapshot now. */
+  /** Drops pending motion and shows the latest snapshot now. Only `persist` cues of the dropped steps fire. */
   skip(): void;
+  /** What to draw now (a reused object). */
   frame(): Frame;
+  /** Switches the motion profile for updates pushed from now on (settings toggle). */
+  setProfile(profile: Profile): void;
   /** No step running and nothing queued: the latest snapshot is on screen. */
   readonly idle: boolean;
 };
 
-export function createAnimator(): Animator {
-  const queue: { view: OfflineView; steps: Step[] }[] = [];
-  let shown: OfflineView | null = null, cur: { view: OfflineView; steps: Step[]; i: number; t: number } | null = null;
-  const skip = () => { const last = queue.at(-1) ?? cur; if (last) shown = last.view; queue.length = 0; cur = null; };
+type Beat = { readonly e: OfflineEvent; readonly step: Step | null };
+type Item = { readonly view: OfflineView; readonly beats: Beat[]; readonly P: Profile };
+
+/**
+ * Creates the animator.
+ * @param profile the resolved motion profile (default: the built-in normal profile)
+ * @param onCue receives avatar and camera cues on their beat
+ */
+export function createAnimator(profile: Profile = DEFAULT_PROFILE, onCue?: CueHandler): Animator {
+  const queue: Item[] = [], sink = createSink(), out: Pose[] = [];
+  const fx: Fx = { desatPlayer: NONE, desat: 0, stampTotal: 0, stampScale: 1, stampOpacity: 0, tickerPlayer: NONE, tickerCount: 0, winner: NONE, winPop: 0 };
+  const shown: { view: OfflineView | null; layout: OfflineView | null; poses: Pose[]; fx: Fx; step: Step['kind'] | null } = { view: null, layout: null, poses: out, fx, step: null };
+  const shot: Shot = { x: 0, y: 0, z: 0, R: 0, yawRate: 0 };
+  let P = profile, cur: { item: Item; i: number; t: number; cue: number; begun: boolean } | null = null;
+  /** The table between snapshots: the shown snapshot plus the facts of this update's played events. */
+  let layout: OfflineView | null = null;
+
+  const fact = (item: Item, i: number): void => {
+    const e = item.beats[i]!.e, me = item.view.me;
+    if (e.type === 'RoundStarted' && !layout) layout = draftOf(item.view); // first round: nothing shown yet
+    if (!layout) return;
+    let settled = true;
+    for (let j = i + 1; j < item.beats.length && settled; j++) settled = !touchesMe(item.beats[j]!.e, me);
+    applyFact(layout, e, item.view, settled);
+  };
+  const fire = (c: Cue, P: Profile): void => {
+    if (!onCue) return;
+    if (c.type === 'avatar') onCue(c, null);
+    else if (layout) onCue(c, resolveShot(layout, P, c, shot));
+  };
+  const persist = (item: Item, from: number, cue: number): void => {
+    for (let i = from; i < item.beats.length; i++) {
+      const cues = item.beats[i]!.step?.cues ?? [];
+      for (let c = i === from ? cue : 0; c < cues.length; c++) if (cues[c]!.type === 'avatar' && (cues[c] as Extract<Cue, { type: 'avatar' }>).persist) onCue?.(cues[c]!, null);
+    }
+  };
+  const skip = (): void => {
+    if (cur) persist(cur.item, cur.i, cur.cue);
+    for (const item of queue) persist(item, 0, 0);
+    const last = queue.at(NONE) ?? cur?.item;
+    if (last) shown.view = last.view;
+    queue.length = 0; cur = null; layout = null;
+  };
+
   return {
-    push(u) { queue.push({ view: u.view, steps: u.events.flatMap(e => stepsFor(e, u.view.me)) }); },
+    push(u) {
+      const beats: Beat[] = [];
+      for (const e of u.events) {
+        const steps = stepsFor(e, u.view.me, P, u.view);
+        if (!steps.length) beats.push({ e, step: null });
+        for (const step of steps) beats.push({ e, step });
+      }
+      queue.push({ view: u.view, beats, P });
+    },
     skip,
+    setProfile(next) { P = next; },
     tick(dt) {
-      if (queue.length > MOTION.queue.maxPending) return skip();
+      if (queue.length > P.queue.maxPending) return skip();
       let left = dt;
       for (;;) {
         if (!cur) {
           const next = queue.shift();
           if (!next) return;
-          cur = { ...next, i: 0, t: 0 };
+          cur = { item: next, i: 0, t: 0, cue: 0, begun: false };
+          layout = shown.view ? draftOf(shown.view) : null;
         }
-        while (cur.i < cur.steps.length && cur.t + left >= cur.steps[cur.i]!.dur) { left -= cur.steps[cur.i]!.dur - cur.t; cur.t = 0; cur.i++; }
-        if (cur.i < cur.steps.length) { cur.t += left; return; }
-        shown = cur.view; cur = null; // its own animations are done: now the snapshot may show
+        const { item } = cur;
+        while (cur.i < item.beats.length) {
+          const b = item.beats[cur.i]!, s = b.step, dur = s ? s.dur : 0, early = b.e.type === 'RoundStarted';
+          // A deal needs the new round's table under it, so its fact lands first; every other fact lands when its tween does.
+          if (!cur.begun) { cur.begun = true; if (early) fact(item, cur.i); }
+          const done = cur.t + left >= dur, now = done ? dur : cur.t + left;
+          if (s) while (cur.cue < s.cues.length && s.cues[cur.cue]!.at <= now) fire(s.cues[cur.cue++]!, item.P);
+          if (!done) { cur.t = now; return; }
+          if (!early) fact(item, cur.i);
+          left -= dur - cur.t; cur.t = 0; cur.i++; cur.cue = 0; cur.begun = false;
+        }
+        shown.view = item.view; cur = null; layout = null; // its own animations are done: now the snapshot may show
       }
     },
     frame() {
-      if (!shown) return { view: null, poses: [] };
-      const s = cur?.steps[cur.i];
-      return { view: shown, poses: s ? overlay(shown, s, cur!.t) : restingPoses(shown) };
+      const base = cur ? layout : shown.view, s = cur?.item.beats[cur.i]?.step;
+      fx.desatPlayer = NONE; fx.desat = 0; fx.stampTotal = 0; fx.stampScale = 1; fx.stampOpacity = 0; fx.tickerPlayer = NONE; fx.tickerCount = 0; fx.winner = NONE; fx.winPop = 0;
+      sink.n = 0;
+      shown.layout = base; shown.step = s?.kind ?? null;
+      if (base) { if (s && cur) compose(base, s, cur.t, cur.item.P, sink, fx); else writeResting(base, sink); }
+      out.length = sink.n;
+      for (let i = 0; i < sink.n; i++) out[i] = sink.pool[i]!;
+      return shown;
     },
     get idle() { return !cur && queue.length === 0; },
   };

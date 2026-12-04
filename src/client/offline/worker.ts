@@ -10,7 +10,9 @@ scope.onmessage = ({ data }) => {
   let reply: FromWorker;
   try {
     if (data?.type === 'start') {
-      const seed = crypto.getRandomValues(new Uint32Array(1))[0]!;
+      // ponytail: a caller-supplied seed is a debug door for repeatable captures (?seed=); offline only, the
+      // online server never accepts one (ADR-005 §3). Remove or gate behind a dev build if offline results ever rank.
+      const seed = typeof data.seed === 'number' && Number.isFinite(data.seed) ? data.seed >>> 0 : crypto.getRandomValues(new Uint32Array(1))[0]!;
       host = createHost({ config: validateConfig(data.config), seats: data.seats, seed, first: data.first });
       reply = host.start();
     } else if (data?.type === 'intent') {
