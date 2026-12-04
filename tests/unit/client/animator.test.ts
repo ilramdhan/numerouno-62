@@ -309,7 +309,7 @@ describe('deal', () => {
     const a = createAnimator(NORMAL), deal = dealStep(), piles = Math.min(u0!.view.drawCount, 12);
     a.push(u0!); a.tick(0);
     expect(a.frame().view).toBeNull(); // the snapshot is shown only after its tweens
-    const inPlay = () => poses(a.frame()).filter(p => !(p.id === -1 && Math.abs(p.x - TABLE.drawPile.x) < 0.01 && Math.abs(p.z - TABLE.drawPile.z) < 0.01) && !u0!.view.discardPile.includes(p.id)).length;
+    const inPlay = () => poses(a.frame()).filter(p => !(p.id === -1 && Math.abs(p.x - TABLE.drawPile.x) < 0.01 && Math.abs(p.z - TABLE.drawPile.z) < 0.01) && !(p.pitch !== HAND_PITCH && u0!.view.discardPile.includes(p.id))).length; // your fan may hold a card that is on the final pile
     expect(poses(a.frame()).length).toBeGreaterThanOrEqual(piles); // the piles are down first
     let seen = 0;
     for (let t = 0; t < deal.dur - DT; t += DT) {
@@ -589,5 +589,23 @@ describe('frame().step: the beat on screen (debug readout, evidence captures)', 
     expect(s.a.frame().step).toBe('arc');
     for (let t = 0; t < 6 && !s.a.idle; t += DT) s.tick(DT);
     expect(s.a.frame().step).toBeNull();
+  });
+});
+
+describe('your own hand mid-update (deal, then a swap and a rotate before your first turn)', () => {
+  it('shows every card face-up: the host tells you your new hand on each event that gives you one', () => {
+    // Arrange: 10 players, seed 3, bots open — the first update deals, swaps and rotates before your turn (m4-e1-s04 shots 02, 19).
+    const bots = ['santai', 'lihai', 'kejam'] as const;
+    const seats: Seat[] = ['human', ...Array.from({ length: 9 }, (_, i) => bots[i % 3]!)];
+    const host = createHost({ config: validateConfig({ ...noMercy, players: 10 }), seats, seed: 3, first: 1 });
+    const first = asUpdate(host.start());
+    expect(first.events.some(e => e.type === 'HandsRotated')).toBe(true); // the fixture must carry the case
+    const a = createAnimator(NORMAL);
+    a.push(first);
+    // Act + Assert: no frame of the update draws an unknown card in your hand
+    let unknown = 0;
+    for (let t = 0; t < 120 && !a.idle; t += 1 / 60) { a.tick(1 / 60); unknown += a.frame().layout?.hand.filter(id => id < 0).length ?? 0; }
+    expect(a.idle).toBe(true);
+    expect(unknown).toBe(0);
   });
 });

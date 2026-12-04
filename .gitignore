@@ -187,3 +187,4 @@ assets/m1/preview/
 # M4 arena pack (A2-A4): QA previews and bake intermediates, regenerable (assets/m1/STATE.md "Arenas A2-A4")
 assets/m4/preview/
 assets/m4/arenas/*/src/
+tools/tmp/

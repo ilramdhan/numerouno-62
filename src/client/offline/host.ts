@@ -8,8 +8,10 @@ export type Seat = 'human' | 'santai' | 'lihai' | 'kejam';
 
 /** A rules event as the human may see it: an opponent's `CardsDrawn` carries the count only (architecture §3). */
 export type OfflineEvent =
-  | Exclude<GameEvent, { type: 'CardsDrawn' }>
-  | { readonly type: 'CardsDrawn'; readonly player: number; readonly count: number; readonly cards?: readonly CardId[] };
+  | Exclude<GameEvent, { type: 'CardsDrawn' | 'RoundStarted' | 'HandsSwapped' | 'HandsRotated' }>
+  | { readonly type: 'CardsDrawn'; readonly player: number; readonly count: number; readonly cards?: readonly CardId[] }
+  /** `hand`: the human's hand right after the action that dealt / swapped / rotated it (their own cards, never an opponent's). */
+  | (Extract<GameEvent, { type: 'RoundStarted' | 'HandsSwapped' | 'HandsRotated' }> & { readonly hand?: readonly CardId[] });
 
 /**
  * The human seat's redacted view: own hand, other seats' counts, the public piles, no draw-pile contents, no RNG,
@@ -59,8 +61,11 @@ export function createHost({ config, seats, seed, first }: HostOptions): Host {
   const me = seats.indexOf('human');
   let state: GameState, memo: KejamMemory = kejamMemory(seats.length), out: OfflineEvent[] = [];
 
-  const redact = (e: GameEvent): OfflineEvent =>
-    e.type !== 'CardsDrawn' ? e : e.player === me ? { ...e, count: e.cards.length } : { type: 'CardsDrawn', player: e.player, count: e.cards.length };
+  // ponytail: `hand` is the hand after the whole action, so a later draw in the same action shows a beat early.
+  const redact = (e: GameEvent): OfflineEvent => {
+    if (e.type === 'RoundStarted' || e.type === 'HandsRotated' || (e.type === 'HandsSwapped' && (e.a === me || e.b === me))) return { ...e, hand: [...state.players[me]!.hand] };
+    return e.type !== 'CardsDrawn' ? e : e.player === me ? { ...e, count: e.cards.length } : { type: 'CardsDrawn', player: e.player, count: e.cards.length };
+  };
 
   function apply(a: Action): void {
     const r = applyAction(state, a);

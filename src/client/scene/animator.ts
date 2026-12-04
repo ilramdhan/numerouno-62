@@ -426,9 +426,10 @@ function touchesMe(e: OfflineEvent, me: number): boolean {
 function applyFact(layout: OfflineView, e: OfflineEvent, final: OfflineView, settled: boolean): void {
   const d = layout as unknown as Draft, me = d.me;
   const count = (p: number): number => (p === me ? d.hand.length : d.players[p]!.count);
+  const told = 'hand' in e ? e.hand : undefined; // the host names your new hand on a deal / swap / rotate
   const give = (p: number, n: number): void => {
     d.players[p]!.count = n;
-    if (p === me) d.hand = settled ? [...final.hand] : Array.from({ length: n }, () => NONE);
+    if (p === me) d.hand = settled ? [...final.hand] : told ? [...told] : Array.from({ length: n }, () => NONE);
   };
   const drop = (p: number, id: number): void => {
     if (p !== me) { d.players[p]!.count = Math.max(0, d.players[p]!.count - 1); return; }
