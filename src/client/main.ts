@@ -6,7 +6,11 @@ import * as THREE from 'three';
 import config from '../../data/config.json';
 import { FIELD, STEP, makeRng, newState, update, type State, type Tuning } from './game/rules';
 import { audioContext, clock, install, manual, params, seedFrom } from './hook';
+import noMercy from '../../data/config/modes/noMercy.json';
 import { createOfflineClient, type OfflineClient } from './offline/client';
+import type { Action } from '@numerouno/rules';
+import type { FromWorker, OfflineView } from './offline/host';
+import { createAnimator } from './scene/animator';
 import { createCardLayer, layoutDemo } from './scene/cards';
 import { seatAnchors, WARUNG_TUNING } from './scene/layout';
 import { createWarungScene } from './scene/warung';
@@ -40,6 +44,39 @@ if (cards && cardsMode) {
   warung.scene.add(cards.mesh);
   // Gallery: cards only (lights kept), so the awning and props never cover a face.
   if (cardsMode === 'gallery') warung.scene.traverse(o => { if (o instanceof THREE.Mesh && o !== cards.mesh) o.visible = false; });
+}
+// ---- Offline match on the table (M1-E4-S03, debug until the S04 HUD): ?play=offline (Space plays your
+// first legal move) | ?play=bots (your seat auto-plays too). Worker sends snapshot + events; the animator
+// tweens the events and shows each snapshot only after its tweens: the table never leads the host.
+const playParam = params.get('play');
+const playMode = playParam === 'offline' || playParam === 'bots' ? playParam : undefined;
+const table = playMode ? createCardLayer(200, renderer.capabilities.getMaxAnisotropy()) : undefined;
+const anim = createAnimator();
+const AUTO_DELAY = 0.4; // ponytail: debug auto-play pace for ?play=bots; the real turn pacing is S04's
+let match: OfflineClient | undefined, busy = false, latest: OfflineView | undefined, autoWait = 0, playLogged = false;
+const take = (m: FromWorker): void => {
+  busy = false;
+  if (m.type === 'update') { anim.push(m); latest = m.view; } else console.error(`offline host: ${m.message}`);
+};
+function humanAct(): void { // only once the latest snapshot is on screen and it is our turn
+  if (!match || busy || !anim.idle || latest?.phase !== 'playing' || latest.current !== latest.me) return;
+  const legal = latest.legal, a: Action | undefined = legal.find(x => x.type === 'call') ?? legal.find(x => x.type === 'play') ?? legal[0];
+  if (a) { busy = true; void match.intent(a).then(take); }
+}
+if (table) {
+  warung.scene.add(table.mesh);
+  match = createOfflineClient();
+  busy = true;
+  void match.start({ ...noMercy, players: 4 }, ['human', 'santai', 'lihai', 'kejam'], 1).then(take);
+}
+const pm = new THREE.Matrix4(), pq = new THREE.Quaternion(), pr = new THREE.Quaternion(), pe = new THREE.Euler(), pp = new THREE.Vector3(), ps = new THREE.Vector3();
+function drawTable(): void {
+  if (!table) return;
+  const f = anim.frame();
+  f.poses.forEach((c, i) => table.set(i, c.face, pm.compose(pp.set(c.x, c.y, c.z), pq.setFromEuler(pe.set(c.pitch, c.yaw, 0, 'YXZ')).multiply(pr.setFromEuler(pe.set(0, c.spin, c.roll, 'YXZ'))), ps.setScalar(c.scale))));
+  table.mesh.count = f.poses.length;
+  const v = f.view;
+  say(v ? `<div style="position:fixed;left:12px;top:8px;font-size:14px;text-align:left;text-shadow:0 1px 2px #000">${v.phase === 'playing' ? `turn: seat ${v.current}${v.current === v.me ? ' (you)' : ''}` : `round over: seat ${v.winner} wins`} · hand ${v.hand.length} · stack ${v.pendingDraw?.total ?? 0}${playMode === 'offline' && anim.idle && v.current === v.me ? ' · Space: play' : ''}</div>` : '');
 }
 const CVD: Record<string, string> = { // Machado 2009, severity 1.0
   protan: '0.152 1.053 -0.205 0 0  0.115 0.786 0.099 0 0  -0.004 -0.048 1.052 0 0  0 0 0 1 0',
@@ -129,7 +166,12 @@ function reset(): void {
 let budgetLogged = false;
 function render(): void { // the field's x and y are three.js's x and z
   if (scene === 'title') { // the Warung Kopi table is the title backdrop (M1-E4-S01)
+    drawTable();
     renderer.render(warung.scene, warung.camera);
+    if (table && !playLogged && anim.frame().view) {
+      playLogged = true;
+      console.log(`play render: ${renderer.info.render.calls} calls, ${renderer.info.render.triangles} tris, ${table.mesh.count} cards`);
+    }
     if (!budgetLogged) { // perf budget check (≤100 calls / ≤150k tris total; arena ≤20 / ≤25k)
       budgetLogged = true;
       const { calls, triangles } = renderer.info.render;
@@ -148,9 +190,17 @@ function render(): void { // the field's x and y are three.js's x and z
 }
 const scenes: Record<string, Scene> = {
   title: {
-    update() { if (pressed('Enter') || pressed('Space')) { reset(); tone(440, 0.1); scene = 'play'; } },
+    update() {
+      if (playMode) { // the table match replaces the template's play scene
+        autoWait = anim.idle && !busy ? autoWait + STEP : 0;
+        if (pressed('Space') || (pressed('KeyS') && !anim.idle)) { if (anim.idle) humanAct(); else anim.skip(); }
+        if (playMode === 'bots' && autoWait >= AUTO_DELAY) humanAct();
+        return;
+      }
+      if (pressed('Enter') || pressed('Space')) { reset(); tone(440, 0.1); scene = 'play'; }
+    },
     draw() {
-      if (cardsMode) say(''); else say(`<div style="font-size:40px">${TITLE}</div>${CONTROLS.map(c => `<div>${c}</div>`).join('')}<div>Enter to start</div>`);
+      if (playMode) { /* drawTable() writes the words */ } else if (cardsMode) say(''); else say(`<div style="font-size:40px">${TITLE}</div>${CONTROLS.map(c => `<div>${c}</div>`).join('')}<div>Enter to start</div>`);
       render();
     },
   },
@@ -175,6 +225,7 @@ const scenes: Record<string, Scene> = {
 // ---- Loop: three.js's animation loop and Timer, fixed step, frame time clamped ------------
 function step(): void {
   if (pressed('KeyM')) setMuted(!muted);
+  anim.tick(STEP);
   scenes[scene].update(STEP);
   hit.clear();
 }

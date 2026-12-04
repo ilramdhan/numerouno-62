@@ -104,8 +104,10 @@ export function createCardLayer(capacity: number, anisotropy = 1): CardLayer {
  */
 export function layoutDemo(layer: CardLayer, mode: 'gallery' | 'table', seats: ReadonlyArray<{ x: number; z: number; yaw: number }>, tableY: number): void {
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
-  const put = (i: number, face: CardFace, x: number, y: number, z: number, yaw: number, pitch = 0, up = true): void => {
-    q.setFromEuler(e.set(pitch, yaw, 0, 'YXZ'));
+  const r = new THREE.Quaternion();
+  // Ry(yaw)·Rx(pitch)·Ry(spin): `spin` fans inside the card's own plane, so a tilted fan stays parallel.
+  const put = (i: number, face: CardFace, x: number, y: number, z: number, yaw: number, pitch = 0, up = true, spin = 0): void => {
+    q.setFromEuler(e.set(pitch, yaw, 0, 'YXZ')).multiply(r.setFromEuler(e.set(0, spin, 0)));
     layer.set(i, face, m.compose(p.set(x, y, z), q, one), up);
   };
   const { width: w, height: h } = CARD_TUNING;
@@ -120,21 +122,23 @@ export function layoutDemo(layer: CardLayer, mode: 'gallery' | 'table', seats: R
     return;
   }
   const y = tableY + 0.025; // felt top is table height + 0.02 (warung.ts)
-  for (let k = 0; k < 12; k++) put(i++, FACES[0]!, -0.25 + k * 0.0004, y + k * 0.003, -0.05, 0.08 + (k % 3) * 0.02, 0, false); // draw pile
+  const gap = CARD_TUNING.thickness + 0.001; // stacked cards sit one card + 1 mm apart, never inside each other
+  for (let k = 0; k < 12; k++) put(i++, FACES[0]!, -0.25 + k * 0.0004, y + k * gap, -0.05, 0.08 + (k % 3) * 0.02, 0, false); // draw pile
   const discard: CardFace[] = [{ type: 'n7', color: 'green' }, { type: 'draw2', color: 'red' }, { type: 'wildDraw10', color: null }];
-  discard.forEach((face, k) => put(i++, face, 0.22 + k * 0.01, y + k * 0.003, -0.05, -0.3 + k * 0.25));
+  discard.forEach((face, k) => put(i++, face, 0.22 + k * 0.01, y + k * gap, -0.05, -0.3 + k * 0.25));
   const hand: CardFace[] = [
     { type: 'n3', color: 'red' }, { type: 'n7', color: 'yellow', variant: 'swap' }, { type: 'skip', color: 'green' },
     { type: 'reverse', color: 'blue' }, { type: 'draw4', color: 'yellow' }, { type: 'wildRoulette', color: null },
     { type: 'n0', color: 'blue', variant: 'rotate' }, { type: 'wildSuddenDeath', color: null },
   ];
   const s0 = seats[0]!;
-  hand.forEach((face, k) => { // fan at seat 0, tilted up toward the camera
-    const a = (k - (hand.length - 1) / 2) * 0.12;
-    put(i++, face, s0.x * 0.62 + Math.sin(a) * 0.9, y + 0.12 + k * 0.004, s0.z * 0.62 - Math.cos(a) * 0.9 + 0.9, -a, 0.9);
+  const tilt = 0.9, R = 0.9;
+  hand.forEach((face, k) => { // fan at seat 0 in one plane tilted toward the camera; card k is k gaps up the normal
+    const a = (k - (hand.length - 1) / 2) * 0.12, w = R * (1 - Math.cos(a));
+    put(i++, face, s0.x * 0.62 + Math.sin(a) * R, y + 0.12 - w * Math.sin(tilt) + k * gap * Math.cos(tilt), s0.z * 0.62 + w * Math.cos(tilt) + k * gap * Math.sin(tilt), 0, tilt, true, -a);
   });
   for (const s of seats.slice(1)) for (let k = 0; k < 5; k++) { // opponents: face-down fans by their seat
     const a = (k - 2) * 0.14;
-    put(i++, FACES[0]!, s.x * 0.8 + Math.cos(s.yaw) * (k - 2) * 0.09, y + k * 0.003, s.z * 0.8 - Math.sin(s.yaw) * (k - 2) * 0.09, s.yaw + a, 0, false);
+    put(i++, FACES[0]!, s.x * 0.8 + Math.cos(s.yaw) * (k - 2) * 0.09, y + k * gap, s.z * 0.8 - Math.sin(s.yaw) * (k - 2) * 0.09, s.yaw, 0, false, a);
   }
 }
