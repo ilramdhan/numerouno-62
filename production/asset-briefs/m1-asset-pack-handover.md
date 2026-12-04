@@ -84,4 +84,4 @@ verifying the pack. **Nothing is wired into the game yet.** Your job starts ther
 Everything is scripted: `assets/m1/scripts/` with `.venv/bin/python -I` (create the venv with
 `uv venv --python 3.12 assets/m1/.venv` and install pillow numpy fonttools brotli scikit-image
 cairosvg) and `blender -b -P` (Blender 5.3, CPU bakes), `resvg`, `basisu`, `npx @gltf-transform/cli`.
-Exact order is in `assets/m1/README.md`. `.venv/`, `cards/.cache/`, `env/src/` are git-ignored.
+Exact order is in `assets/m1/README.md`. `.venv/`, `cards/.cache/`, `env/src/`, `avatars/src/` are git-ignored.
