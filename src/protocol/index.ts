@@ -1,7 +1,7 @@
 // Wire protocol v1 (ADR-010: JSON; ADR-002: plain ws). Arch §4 message schema, §3 input validation.
 // Every inbound message is parsed here and rejected on failure; legality is the server's job (legalActions).
 import { z } from 'zod';
-import { KNOBS, RULES_VERSION, legalActions, validateConfig, type Action, type CardId, type GameEvent, type GameState, type RoomConfig } from '@numerouno/rules';
+import { KNOBS, RULES_VERSION, legalActions, validateConfig, type Action, type standings, type CardId, type GameEvent, type GameState, type RoomConfig } from '@numerouno/rules';
 
 /** Bumped on any breaking wire change; every message carries it as `v`. */
 export const PROTOCOL_VERSION = 1;
@@ -167,6 +167,8 @@ export const clientMessageSchema = z.discriminatedUnion('type', [
   msg('ping', { t: z.number().finite() }),
 ]);
 
+/** A final place per seat (rules `standings`, GDD §4.3). */
+const placeRow = z.strictObject({ player: seat, place: z.int().min(1).max(KNOBS.players.max) });
 const seatInfo = z.strictObject({ name, bot: z.boolean(), connected: z.boolean(), ready: z.boolean() });
 export const ERROR_CODES = ['badMessage', 'badVersion', 'rateLimited', 'roomNotFound', 'roomFull', 'notHost', 'illegalAction', 'resumeExpired', 'internal',
   // Room layer (M2-E2-S02).
@@ -180,6 +182,14 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
   msg('ack', { id: count }),
   msg('events', { seq: count, events: z.array(gameEventSchema).max(MAX_EVENTS_PER_BATCH).readonly() }),
   msg('snapshot', { view: playerViewSchema }),
+  /**
+   * After the `events` batch holding `RoundEnded`: the winner's round score, match totals per seat after this round,
+   * the match target, and — when the target was reached — the match winner and final standings (else null).
+   */
+  msg('roundEnd', {
+    winner: seat, score: count, totals: z.array(count).max(KNOBS.players.max).readonly(), target: count,
+    matchWinner: seat.nullable(), standings: z.array(placeRow).max(KNOBS.players.max).readonly().nullable(),
+  }),
   msg('emote', { seat, emote: z.int().min(0).max(MAX_EMOTE_ID) }),
   msg('error', { code: z.enum(ERROR_CODES), id: count.optional(), message: z.string().max(200).optional() }),
   msg('pong', { t: z.number().finite() }),
@@ -215,4 +225,5 @@ type Equal<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
 const actionsMatch: Equal<z.infer<typeof actionSchema>, Action> = true;
 type DrawnWire = { readonly type: 'CardsDrawn'; readonly player: number; readonly count: number; readonly cards?: readonly CardId[] };
 const eventsMatch: Equal<WireEvent, Exclude<GameEvent, { type: 'CardsDrawn' }> | DrawnWire> = true;
-void actionsMatch; void eventsMatch;
+const placesMatch: Equal<z.infer<typeof placeRow>, ReturnType<typeof standings>[number]> = true;
+void actionsMatch; void eventsMatch; void placesMatch;

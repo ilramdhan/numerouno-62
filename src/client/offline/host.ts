@@ -1,7 +1,7 @@
 // M1-E3-S04 offline host core (architecture §5, ADR-003): the authoritative offline "server". It runs in the
 // Web Worker (worker.ts); it has no Worker API itself, so tests drive it directly. Deterministic: the seed comes in.
 import { applyAction, legalActions, startRound, type Action, type CardId, type GameEvent, type GameState, type RoomConfig } from '@numerouno/rules';
-import { kejam, kejamMemory, kejamObserve, lihai, observe, santai, type KejamMemory, type KejamView } from '@numerouno/bots';
+import { botDecide, botOffTurn, kejamMemory, kejamObserve, observe, type KejamMemory, type KejamView } from '@numerouno/bots';
 
 /** Who sits in a seat. Exactly one seat is the human. */
 export type Seat = 'human' | 'santai' | 'lihai' | 'kejam';
@@ -74,26 +74,15 @@ export function createHost({ config, seats, seed, first }: HostOptions): Host {
     out.push(...r.events.map(redact));
   }
 
-  /** A bot's choice from its legal actions. Kejam's seed derives from the round seed, the seat and `seq`, so a replay repeats it. */
-  function decide(seat: number, legal: Action[]): Action {
-    const tier = seats[seat]!;
-    if (tier === 'kejam') return kejam(state, legal, (seed ^ Math.imul(state.seq * seats.length + seat + 1, 0x9e3779b9)) >>> 0, memo);
-    return tier === 'lihai' ? lihai(state, legal) : santai(legal);
-  }
-
   /**
-   * Off-turn moves after every step: each bot calls MERCY when it may; Lihai/Kejam catch an open window.
+   * Off-turn moves after every step (shared `botOffTurn`).
    * ponytail: no `catchWindowSec` clock offline, so a bot catches at once and before the human could; the human
    * must call before dropping to 1 card. Add the timed window with the animation queue (M1-E4).
    */
   function offTurn(): boolean {
-    for (let s = 0; s < seats.length && state.phase === 'playing'; s++) {
-      if (s === me || s === state.current) continue;
-      const legal = legalActions(state, s);
-      const a = legal.find(x => x.type === 'call') ?? (seats[s] !== 'santai' ? legal.find(x => x.type === 'catch') : undefined);
-      if (a) { apply(a); return true; }
-    }
-    return false;
+    const a = botOffTurn(state, s => s === me ? null : seats[s] as Exclude<Seat, 'human'>);
+    if (a) apply(a);
+    return a !== null;
   }
 
   // ponytail: bots act instantly; Santai's ~1.2 s pace belongs to the client's animation queue (architecture §7).
@@ -102,7 +91,7 @@ export function createHost({ config, seats, seed, first }: HostOptions): Host {
       if (n > MAX_BOT_STEPS) throw new Error('offline host: bot loop did not end');
       if (offTurn()) continue;
       if (state.current === me) return;
-      apply(decide(state.current, legalActions(state, state.current)));
+      apply(botDecide(seats[state.current] as Exclude<Seat, 'human'>, state, state.current, seed, memo));
     }
   }
 

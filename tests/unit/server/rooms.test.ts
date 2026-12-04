@@ -27,7 +27,7 @@ function conn(): FakeConn {
 }
 
 function setup(players = 4) {
-  const rooms = new RoomManager({ randomBytes: bytes() });
+  const rooms = new RoomManager({ randomBytes: bytes(), schedule: () => {} }); // bots idle: the loop is game-loop.test.ts
   const send = (c: FakeConn, m: Omit<ClientMessage, 'v'>) => rooms.handle(c, { v, ...m } as ClientMessage);
   const host = conn();
   send(host, { type: 'hello', name: 'Host' });
@@ -182,12 +182,10 @@ describe('RoomManager', () => {
     expect(host.lastError()).toMatchObject({ code: 'roomStarted' });
   });
 
-  it('intent/queue/resume ⇒ notImplemented hooks (S03 / E4-S01 / E3-S01)', () => {
+  it('queue/resume ⇒ notImplemented hooks (E4-S01 / E3-S01)', () => {
     const { host, send, join } = setup();
     join();
     send(host, { type: 'start' });
-    send(host, { type: 'intent', id: 5, action: { type: 'draw', player: 0 } });
-    expect(host.lastError()).toMatchObject({ code: 'notImplemented', id: 5 });
     send(host, { type: 'queue', mode: 'noMercy' });
     expect(host.lastError()).toMatchObject({ code: 'notImplemented' });
   });
@@ -233,7 +231,7 @@ describe('ws integration', () => {
   afterEach(async () => { for (const s of sockets.splice(0)) s.close(); await server?.close(); });
 
   async function boot() {
-    const rooms = new RoomManager({ randomBytes: bytes(7) });
+    const rooms = new RoomManager({ randomBytes: bytes(7), schedule: () => {} });
     server = await createServer({
       port: 0, host: '127.0.0.1', onMessage: rooms.handle, onClose: rooms.disconnect,
       inviteRedirect: (code) => rooms.get(code) ? `http://client.test/?room=${code}` : null,
