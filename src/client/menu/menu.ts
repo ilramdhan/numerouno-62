@@ -4,6 +4,7 @@ import { createModeSelect } from './modeSelect';
 import { createSettings } from './settings';
 import { reduce, initialState, parseSettings, serializeSettings, startRequest, type MenuEvent, type MenuState, type Mode, type Screen as Name, type Settings, type StartRequest } from './state';
 import type { Screen } from './dom';
+import { setLocale } from '../i18n';
 import './menu.css';
 
 const KEY = 'nu62.settings';
@@ -22,21 +23,32 @@ export function createMenu(parent: HTMLElement, onStart: (r: StartRequest) => vo
   if (debug === 'custom' || debug === 'customError') s = reduce(s, { type: 'select', mode: 'custom' });
   if (debug === 'customError') s = reduce(s, { type: 'setKnob', key: 'mercyLimit', raw: '99' });
   if (debug === 'settings') s = reduce(s, { type: 'settings' });
+  setLocale(s.settings.lang);
   const root = document.createElement('div'); root.className = 'menu';
-  const send = (e: MenuEvent): void => { const prev = s.settings; s = reduce(s, e); if (s.settings !== prev) saveSettings(s.settings); sync(); };
-  const start = (): void => { const r = startRequest(s); if (r) onStart(r); };
-  const screens: Record<Name, Screen> = {
-    modes: createModeSelect(() => s, (mode: Mode) => send({ type: 'select', mode }), start, () => send({ type: 'settings' })),
-    custom: createCustomEditor(() => s, send, start, () => send({ type: 'back' })),
-    settings: createSettings(() => s, send, () => send({ type: 'back' })),
-  };
+  let screens!: Record<Name, Screen>;
   let shown: Name | undefined;
+  // Static labels are read when a screen is built, so a language switch rebuilds the screens (state is kept).
+  const build = (): void => {
+    screens = {
+      modes: createModeSelect(() => s, (mode: Mode) => send({ type: 'select', mode }), start, () => send({ type: 'settings' })),
+      custom: createCustomEditor(() => s, send, start, () => send({ type: 'back' })),
+      settings: createSettings(() => s, send, () => send({ type: 'back' })),
+    };
+    root.replaceChildren(...Object.values(screens).map(sc => sc.root));
+    shown = undefined;
+  };
+  const send = (e: MenuEvent): void => {
+    const prev = s.settings; s = reduce(s, e);
+    if (s.settings !== prev) saveSettings(s.settings);
+    if (s.settings.lang !== prev.lang) { setLocale(s.settings.lang); build(); }
+    sync();
+  };
+  const start = (): void => { const r = startRequest(s); if (r) onStart(r); };
   function sync(): void {
     for (const [n, sc] of Object.entries(screens) as [Name, Screen][]) sc.root.hidden = n !== s.screen;
     screens[s.screen].update();
     if (shown !== s.screen) { shown = s.screen; screens[s.screen].root.querySelector<HTMLElement>('[aria-checked=true], button, input, select')?.focus({ preventScroll: true }); }
   }
-  for (const sc of Object.values(screens)) root.append(sc.root);
-  parent.append(root); sync();
+  build(); parent.append(root); sync();
   return { show() { root.hidden = false; }, hide() { root.hidden = true; }, get settings() { return s.settings; } };
 }

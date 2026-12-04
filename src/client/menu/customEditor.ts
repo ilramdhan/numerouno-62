@@ -6,7 +6,7 @@ import { MSTR } from './strings';
 
 type Spec = { type: 'int' | 'bool' | 'enum'; min?: number; max?: number; values?: readonly (string | number)[] };
 const defaultOf = (key: string): unknown => key === 'mode' ? 'custom' : key === 'players' ? 4 : (noMercy as Record<string, unknown>)[key];
-const showDefault = (v: unknown): string => typeof v === 'boolean' ? (v ? MSTR.yes : MSTR.no) : String(v);
+const showDefault = (key: string, v: unknown): string => typeof v === 'boolean' ? (v ? MSTR.yes : MSTR.no) : (KNOBS as Record<string, Spec>)[key]!.type === 'enum' ? MSTR.enumName(key, v) : String(v);
 
 /**
  * Custom editor. Controls are generated from the KNOBS table (int -> number input, bool -> checkbox, enum -> select),
@@ -28,14 +28,14 @@ export function createCustomEditor(get: () => MenuState, send: (e: MenuEvent) =>
       if (k.type === 'bool') { c = el('input', 'menu-check', '', { type: 'checkbox' }); c.onchange = () => send({ type: 'setKnob', key, raw: (c as HTMLInputElement).checked }); }
       else if (k.type === 'int') { c = el('input', 'menu-input', '', { type: 'number', step: '1', min: String(k.min), max: String(k.max), inputmode: 'numeric' }); c.oninput = () => send({ type: 'setKnob', key, raw: c.value }); }
       else {
-        c = el('select', 'menu-input'); for (const v of k.values!) c.append(el('option', '', String(v), { value: String(v) }));
+        c = el('select', 'menu-input'); for (const v of k.values!) c.append(el('option', '', MSTR.enumName(key, v), { value: String(v) }));
         c.onchange = () => send({ type: 'setKnob', key, raw: c.value });
       }
       c.id = id; c.setAttribute('aria-describedby', `${id}-err`); inputs.set(key, c);
       const row = el('div', 'menu-row'), l = el('label', 'menu-field', '', { for: id });
       const hint = k.type === 'int' ? `${k.min}–${k.max}` : '';
       l.append(el('span', 'menu-label', MSTR.knobs[key]!), c);
-      row.append(l, el('span', 'menu-default', [hint, MSTR.defaultIs(showDefault(defaultOf(key)))].filter(Boolean).join(' · ')), errSlot(key, id));
+      row.append(l, el('span', 'menu-default', [hint, MSTR.defaultIs(showDefault(key, defaultOf(key)))].filter(Boolean).join(' · ')), errSlot(key, id));
       fs.append(row);
     }
     form.append(fs);
@@ -50,12 +50,12 @@ export function createCustomEditor(get: () => MenuState, send: (e: MenuEvent) =>
   function buildDeck(mode: unknown): void {
     family = String(mode); deckBody.textContent = ''; typeRows.clear();
     for (const t of familyTypes(mode)) {
-      const row = el('div', 'menu-type'), on = el('input', 'menu-check', '', { type: 'checkbox', id: `type-${t}`, 'aria-label': t });
+      const row = el('div', 'menu-type'), on = el('input', 'menu-check', '', { type: 'checkbox', id: `type-${t}`, 'aria-label': MSTR.cardName(t) });
       const n = el('input', 'menu-input menu-count', '', { type: 'number', min: '0', max: '12', step: '1', inputmode: 'numeric', id: `count-${t}`, 'aria-label': `${t} ${MSTR.perColour}`, 'aria-describedby': `count-${t}-err` });
       const err = el('span', 'menu-error', '', { id: `count-${t}-err` });
       on.onchange = () => send({ type: 'toggleType', cardType: t, on: on.checked });
       n.oninput = () => send({ type: 'setCount', cardType: t, raw: n.value });
-      row.append(el('label', 'menu-type-name', t, { for: `type-${t}` }), on, n, err); deckBody.append(row); typeRows.set(t, { on, n, err });
+      row.append(el('label', 'menu-type-name', MSTR.cardName(t), { for: `type-${t}` }), on, n, err); deckBody.append(row); typeRows.set(t, { on, n, err });
     }
   }
 

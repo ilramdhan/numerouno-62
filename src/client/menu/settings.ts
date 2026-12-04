@@ -3,7 +3,7 @@ import type { MenuEvent, MenuState, Settings } from './state';
 import { MSTR } from './strings';
 import { ARENA_BUILT } from '../scene/arenaUrls';
 
-/** Settings: motion profile, mute, player count 2-10, bot mix, arena (only the arenas this build carries). Stored by the menu; the audio layer reads `muted` when it exists. */
+/** Settings: language, motion profile, mute, player count 2-10, bot mix, arena (only the arenas this build carries). Stored by the menu; the audio layer reads `muted` when it exists. */
 export function createSettings(get: () => MenuState, send: (e: MenuEvent) => void, back: () => void): Screen {
   const root = el('section', 'menu-screen menu-settings', '', { 'aria-labelledby': 'menu-set-h' });
   root.append(el('h1', 'menu-title', MSTR.settings, { id: 'menu-set-h' }));
@@ -17,15 +17,15 @@ export function createSettings(get: () => MenuState, send: (e: MenuEvent) => voi
     s.onchange = () => send({ type: 'setSetting', key, raw: s.value });
     return s;
   };
-  const motion = select('motion', MSTR.motionOpt, 'set-motion'), mix = select('botMix', MSTR.botOpt, 'set-mix');
+  const lang = select('lang', MSTR.langOpt, 'set-lang'), motion = select('motion', MSTR.motionOpt, 'set-motion'), mix = select('botMix', MSTR.botOpt, 'set-mix');
   const arena = select('arena', Object.fromEntries(Object.entries(MSTR.arenaOpt).filter(([id]) => ARENA_BUILT(id))), 'set-arena');
   const players = el('input', 'menu-input', '', { id: 'set-players', type: 'number', min: '2', max: '10', step: '1', inputmode: 'numeric' });
   players.onchange = () => send({ type: 'setSetting', key: 'players', raw: players.value });
   const muted = el('input', 'menu-check', '', { id: 'set-muted', type: 'checkbox' });
   muted.onchange = () => send({ type: 'setSetting', key: 'muted', raw: muted.checked });
-  field(MSTR.motion, motion, 'set-motion'); field(MSTR.players, players, 'set-players'); field(MSTR.botMix, mix, 'set-mix'); field(MSTR.muted, muted, 'set-muted');
+  field(MSTR.language, lang, 'set-lang'); field(MSTR.motion, motion, 'set-motion'); field(MSTR.players, players, 'set-players'); field(MSTR.botMix, mix, 'set-mix'); field(MSTR.muted, muted, 'set-muted');
   if (arena.options.length > 1) field(MSTR.arena, arena, 'set-arena'); // the single-file build carries Warung only: no choice to show
   const foot = el('div', 'menu-foot'), b = el('button', 'menu-btn menu-primary', MSTR.back, { type: 'button' }); b.onclick = back; foot.append(b);
   root.append(form, foot);
-  return { root, update() { const s = get().settings; motion.value = s.motion; mix.value = s.botMix; arena.value = ARENA_BUILT(s.arena) ? s.arena : 'warung'; if (document.activeElement !== players) players.value = String(s.players); muted.checked = s.muted; } };
+  return { root, update() { const s = get().settings; lang.value = s.lang; motion.value = s.motion; mix.value = s.botMix; arena.value = ARENA_BUILT(s.arena) ? s.arena : 'warung'; if (document.activeElement !== players) players.value = String(s.players); muted.checked = s.muted; } };
 }

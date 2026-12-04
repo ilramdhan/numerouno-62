@@ -5,6 +5,7 @@ import noMercy from '../../../data/config/modes/noMercy.json';
 import expansion from '../../../data/config/modes/expansion.json';
 import allWild from '../../../data/config/modes/allWild.json';
 import { MSTR } from './strings';
+import { LOCALES, type Locale } from '../i18n';
 import { ARENAS, type ArenaId } from '../scene/layout';
 
 /** A mode card on the select screen. */
@@ -12,7 +13,7 @@ export type Mode = 'normal' | 'noMercy' | 'expansion' | 'allWild' | 'custom';
 export const MODES: readonly Mode[] = ['normal', 'noMercy', 'expansion', 'allWild', 'custom'];
 export type Screen = 'modes' | 'custom' | 'settings';
 /** Saved player settings. `auto` motion = follow prefers-reduced-motion. */
-export type Settings = { motion: 'auto' | 'normal' | 'fast' | 'reduced'; muted: boolean; players: number; botMix: 'mix' | 'santai' | 'lihai' | 'kejam'; arena: ArenaId };
+export type Settings = { motion: 'auto' | 'normal' | 'fast' | 'reduced'; muted: boolean; players: number; botMix: 'mix' | 'santai' | 'lihai' | 'kejam'; arena: ArenaId; lang: Locale };
 /** The Custom editor's working copy: typed knob values (may be invalid mid-edit), per-type count overrides, enabled card types. */
 export type Draft = { knobs: Record<string, unknown>; counts: Record<string, number>; enabled: string[] };
 export type MenuState = { screen: Screen; selected: Mode; settings: Settings; draft: Draft };
@@ -38,7 +39,7 @@ const clamp = (n: number, a: number, b: number) => Math.min(b, Math.max(a, Math.
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 /** Settings defaults: 4 players, mixed bots, motion follows the device, Warung Kopi table. */
-export const defaultSettings = (): Settings => ({ motion: 'auto', muted: false, players: 4, botMix: 'mix', arena: 'warung' });
+export const defaultSettings = (): Settings => ({ motion: 'auto', muted: false, players: 4, botMix: 'mix', arena: 'warung', lang: 'id' });
 
 /** Defensive: keeps each valid field of untrusted input, defaults and clamps the rest. */
 function cleanSettings(raw: unknown): Settings {
@@ -49,6 +50,7 @@ function cleanSettings(raw: unknown): Settings {
     players: typeof o.players === 'number' && Number.isFinite(o.players) ? clamp(o.players, 2, 10) : d.players,
     botMix: BOTS.find(b => b === o.botMix) ?? d.botMix,
     arena: ARENAS.find(a => a === o.arena) ?? d.arena,
+    lang: LOCALES.find(l => l === o.lang) ?? d.lang,
   };
 }
 /** Parses a stored settings string (localStorage value or null); any garbage gives defaults. */
@@ -128,7 +130,7 @@ export function mapRangeError(err: unknown): { key: string; message: string } | 
 function explain(key: string, why: string): string {
   const k = (KNOBS as Record<string, { type: string; min?: number; max?: number; values?: readonly (string | number)[] }>)[key];
   if (!k) return why;
-  return k.type === 'int' ? MSTR.rangeInt(k.min!, k.max!) : k.type === 'bool' ? MSTR.notBool : MSTR.oneOf(k.values!.join(' / '));
+  return k.type === 'int' ? MSTR.rangeInt(k.min!, k.max!) : k.type === 'bool' ? MSTR.notBool : MSTR.oneOf(k.values!.map(v => MSTR.enumName(key, v)).join(' / '));
 }
 
 /** The RoomConfig input the draft stands for (typed, not yet validated). */

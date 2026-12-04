@@ -1,18 +1,13 @@
 import type { OfflineView } from '../offline/host';
 import { STR } from './strings';
+import { t } from '../i18n';
 
 export type HandCard = { id: number; color: string; glyph: string; label: string; playable: boolean };
 export type HandState = { cards: HandCard[]; draw: boolean; pass: boolean };
 
 /** Suit shape glyphs (art bible: Bara triangle, Kunyit circle, Daun diamond, Laut star); wilds get a four-point mark. */
 const GLYPH: Record<string, string> = { red: '▲', yellow: '●', green: '◆', blue: '★', wild: '✦' };
-const LABEL: Record<string, string> = {
-  skip: 'Skip', reverse: 'Rev', draw2: '+2', draw4: '+4', skipAll: 'Skip All', discardAll: 'Buang',
-  wild: 'W', wildDraw4: 'W+4', wildRevDraw4: 'WR+4', wildDraw6: 'W+6', wildDraw10: 'W+10', wildRoulette: 'Roul', wildDiscardAll: 'WBuang',
-  wildRevDraw8: 'WR+8', wildFinalAttack: 'Final', wildSuddenDeath: 'Mati',
-  awWild: 'W', awReverse: 'Rev', awSkip: 'Skip', awSkipTwo: 'Skip 2', awDraw2: '+2', awDraw4: '+4', awTargetDraw2: 'Target', awSwap: 'Tukar',
-};
-export const cardLabel = (type: string): string => /^n\d+$/.test(type) ? type.slice(1) : LABEL[type] ?? type;
+export const cardLabel = (type: string): string => /^n\d+$/.test(type) ? type.slice(1) : t(`short.${type}`);
 
 /** Pure: every hand card with a legal play is playable, unless the table is animating or the host is busy (`locked`). */
 export function handState(view: OfflineView, locked: boolean): HandState {

@@ -1,26 +1,29 @@
-/** Menu text in one table (the localisation seam, like hud/strings.ts). Indonesian first, per the brand. */
+// Menu text: a view over the i18n tables (M1-E4-S08). Getters, so every read uses the current language.
+import { t } from '../i18n';
+import { KNOBS } from './rulesConfig';
+
 export const MSTR = {
-  title: 'NumeroUno +62', pick: 'Pilih mode', start: 'Main', back: 'Kembali', settings: 'Pengaturan', reset: 'Kembalikan bawaan',
-  deckTypes: 'Jenis kartu', perColour: 'jumlah per warna / total', defaultIs: (d: string) => `bawaan: ${d}`,
-  summaryInvalid: (n: number) => `${n} isian belum benar. Perbaiki dulu sebelum main.`, summaryOk: 'Semua isian benar.',
-  rangeInt: (a: number, b: number) => `Harus bilangan bulat ${a}–${b}`, oneOf: (v: string) => `Pilih salah satu: ${v}`, notBool: 'Harus ya atau tidak',
-  count: 'Harus bilangan bulat 0–12', deckSmall: (n: number) => `Dek hanya ${n} kartu, minimal 40`, noNumber: 'Dek butuh minimal satu kartu angka',
-  motion: 'Gerak', muted: 'Bisukan suara', players: 'Jumlah pemain', botMix: 'Bot lawan',
-  motionOpt: { auto: 'Ikuti perangkat', normal: 'Normal', fast: 'Cepat', reduced: 'Dikurangi' } as Record<string, string>,
-  botOpt: { mix: 'Campur', santai: 'Santai', lihai: 'Lihai', kejam: 'Kejam' } as Record<string, string>,
-  arena: 'Arena', arenaOpt: { warung: 'Warung Kopi', pasarmalam: 'Pasar Malam' } as Record<string, string>,
-  yes: 'Ya', no: 'Tidak',
-  groups: { deck: 'Dek', mercy: 'Mercy', timing: 'Waktu', scoring: 'Skor', rules: 'Aturan' } as Record<string, string>,
-  modes: {
-    normal: ['Normal', 'Klasik, tanpa ampun-ampunan.'], noMercy: ['No Mercy', 'Tumpuk +kartu sampai ada yang tereliminasi.'],
-    expansion: ['No Mercy + Ekspansi', 'Lebih banyak kartu sakti, lebih sadis.'], allWild: ['All Wild', 'Semua kartu liar, semua kacau.'],
-    custom: ['Kustom', 'Atur sendiri semua aturan mainnya.'],
-  } as Record<string, [string, string]>,
-  knobs: {
-    mode: 'Mode', players: 'Pemain', handSize: 'Kartu awal', stackingMode: 'Cara menumpuk', mercyEnabled: 'Mercy aktif', mercyLimit: 'Batas Mercy',
-    mercyBonus: 'Bonus Mercy', mercyHandReturns: 'Kartu kembali saat Mercy', sevenZeroEnabled: 'Aturan 7 dan 0', sevenSwapMandatory: '7 wajib tukar',
-    drawRule: 'Aturan ambil kartu', mustPlayDrawn: 'Wajib main kartu hasil ambil', turnTimerSec: 'Waktu giliran (detik)', catchWindowSec: 'Jendela tangkap (detik)',
-    callPenalty: 'Denda lupa AMPUN', actionPointValue: 'Nilai kartu aksi', baseTarget: 'Target skor', coinsEnabled: 'Koin aktif',
-    startCardBehavior: 'Kartu awal aksi', revDraw4TwoPlayer: 'Balik+4 dua pemain', discardAllTop: 'Buang Semua: teratas', disconnectGraceSec: 'Toleransi putus (detik)',
-  } as Record<string, string>,
-} as const;
+  get title() { return t('menu.title'); }, get pick() { return t('menu.pick'); }, get start() { return t('menu.start'); },
+  get back() { return t('menu.back'); }, get settings() { return t('menu.settings'); }, get reset() { return t('menu.reset'); },
+  get deckTypes() { return t('menu.deckTypes'); }, get perColour() { return t('menu.perColour'); },
+  defaultIs: (d: string) => t('menu.defaultIs', { d }),
+  summaryInvalid: (n: number) => t('menu.summaryInvalid', { n }), get summaryOk() { return t('menu.summaryOk'); },
+  rangeInt: (a: number, b: number) => t('menu.rangeInt', { a, b }), oneOf: (v: string) => t('menu.oneOf', { v }),
+  get notBool() { return t('menu.notBool'); }, get count() { return t('menu.count'); },
+  deckSmall: (n: number) => t('menu.deckSmall', { n }), get noNumber() { return t('menu.noNumber'); },
+  get motion() { return t('menu.motion'); }, get muted() { return t('menu.muted'); }, get players() { return t('menu.players'); },
+  get botMix() { return t('menu.botMix'); }, get arena() { return t('menu.arena'); }, get language() { return t('menu.language'); },
+  get yes() { return t('menu.yes'); }, get no() { return t('menu.no'); },
+  get motionOpt() { return { auto: t('motion.auto'), normal: t('motion.normal'), fast: t('motion.fast'), reduced: t('motion.reduced') } as Record<string, string>; },
+  get botOpt() { return { mix: t('bot.mix'), santai: t('bot.santai'), lihai: t('bot.lihai'), kejam: t('bot.kejam') } as Record<string, string>; },
+  get arenaOpt() { return { warung: t('arena.warung'), pasarmalam: t('arena.pasarmalam') } as Record<string, string>; },
+  get langOpt() { return { id: t('lang.id'), en: t('lang.en') } as Record<string, string>; },
+  get groups() { return { deck: t('group.deck'), mercy: t('group.mercy'), timing: t('group.timing'), scoring: t('group.scoring'), rules: t('group.rules') } as Record<string, string>; },
+  get modes() {
+    const m = (k: string): [string, string] => [t(`mode.${k}.name`), t(`mode.${k}.tag`)];
+    return { normal: m('normal'), noMercy: m('noMercy'), expansion: m('expansion'), allWild: m('allWild'), custom: m('custom') } as Record<string, [string, string]>;
+  },
+  get knobs() { return Object.fromEntries(Object.keys(KNOBS).map(k => [k, t(`knob.${k}`)])) as Record<string, string>; },
+  enumName: (key: string, v: unknown) => t(`knob.${key}.${v}`),
+  cardName: (id: string) => t(`card.${id}`),
+};
