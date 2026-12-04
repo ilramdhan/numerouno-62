@@ -1,0 +1,120 @@
+// M1-E4-S01 pure layout math: seat anchors (table-arenas.md §2) and camera presets (§3).
+// No three.js here, so tests/unit/client/layout.test.ts runs it in Node as-is.
+
+/** Every tunable of the Warung Kopi scene in one place (table-arenas.md §3 tuning table + lighting note). */
+export const WARUNG_TUNING = {
+  camera: {
+    /** One FOV for portrait and landscape (§3). */
+    fov: 40,
+    /** Radius of the sphere the camera fits: table oval + seated avatars. */
+    fitRadius: 2.9,
+    /** Height of the look target — the table surface. */
+    targetY: 0.75,
+    landscape: { elevationDeg: 32, targetZ: 0 },
+    /** Portrait pushes the target toward the player so the table sits in the upper ~55% (§3 mobile row). */
+    portrait: { elevationDeg: 35, targetZ: 1.25 },
+    near: 0.1,
+    far: 60,
+    /** Renderer pixel ratio cap (§3). */
+    maxPixelRatio: 1.5,
+  },
+  seat: {
+    /** Seat ring half-extents: anchors sit on this oval, outside the table top. */
+    ovalX: 2.9,
+    ovalZ: 2.2,
+    /** Anchor distance on the ring, 1 = on the rim. */
+    radius: 1,
+    /** Avatar scale at 9–10 players so nameplates never overlap (§2). */
+    crowdedScale: 0.85,
+  },
+  table: { ovalX: 2.2, ovalZ: 1.5, height: 0.75 },
+  light: {
+    /** Low warm sun through the awning (lighting note: near #FFF5E6, no hard key). */
+    sun: { color: '#FFF5E6', intensity: 2.4, position: [-5, 3.5, 2.5] as const },
+    /** Hemisphere fill: pale cream sky over warm ground (art-bible §5). */
+    hemi: { sky: '#FAF3E7', ground: '#F0D48A', intensity: 1.4 },
+    /** Soft pale sky tint for the background (lighting note, palette art-bible §3). */
+    sky: '#FAF3E7',
+  },
+} as const;
+
+/** One seat anchor on the table rim. Angles are world-space: +z faces the camera (6 o'clock). */
+export interface SeatAnchor {
+  x: number;
+  z: number;
+  /** Facing the table centre, radians around +y. */
+  yaw: number;
+  /** Avatar scale (0.85 at 9–10 players, else 1). */
+  scale: number;
+}
+
+// Named clock-hour layouts for small counts (§2: 2p at 12; 3–4p 10/12/2; 5–7p add 9 and 3).
+const HOURS: Record<number, readonly number[]> = {
+  2: [12],
+  3: [10, 2],
+  4: [10, 12, 2],
+  5: [9, 10, 2, 3],
+  6: [9, 10, 12, 2, 3],
+};
+
+const anchorAt = (phiDeg: number, scale: number): SeatAnchor => {
+  const phi = (phiDeg * Math.PI) / 180;
+  const { ovalX, ovalZ, radius } = WARUNG_TUNING.seat;
+  const x = Math.sin(phi) * ovalX * radius;
+  const z = Math.cos(phi) * ovalZ * radius;
+  return { x, z, yaw: Math.atan2(-x, -z), scale };
+};
+
+/**
+ * Seat anchors for 2–10 players (table-arenas.md §2). Index 0 is always you, at 6 o'clock;
+ * opponents spread across the far arc. Throws outside 2–10.
+ */
+export function seatAnchors(players: number): SeatAnchor[] {
+  if (!Number.isInteger(players) || players < 2 || players > 10) {
+    throw new RangeError(`players must be 2-10, got ${players}`);
+  }
+  const scale = players >= 9 ? WARUNG_TUNING.seat.crowdedScale : 1;
+  // phi measured from +z (6 o'clock), clockwise on screen; hour h sits at phi = (6 - h) * 30.
+  const toPhi = (hour: number): number => (6 - hour) * 30;
+  const named = HOURS[players];
+  const opponents = named
+    ? named.map(h => anchorAt(toPhi(h), scale))
+    : // 7–10 players: full arc at ~26° spacing centred on 12 o'clock (§2).
+      Array.from({ length: players - 1 }, (_, i) => {
+        const c = players - 1;
+        return anchorAt(180 - (i - (c - 1) / 2) * 26, scale);
+      });
+  return [anchorAt(0, 1), ...opponents];
+}
+
+/** A camera placement for one aspect ratio. Plain numbers, no three.js types. */
+export interface CameraPreset {
+  orientation: 'portrait' | 'landscape';
+  fov: number;
+  elevationDeg: number;
+  /** Distance from target: fit-sphere refit, R / (tan(fov/2) * min(1, aspect)) (§3). */
+  distance: number;
+  position: { x: number; y: number; z: number };
+  target: { x: number; y: number; z: number };
+}
+
+/**
+ * Camera preset for an aspect ratio (table-arenas.md §3): FOV 40 in both orientations,
+ * 32° elevation landscape / 35° portrait, portrait framed wider via the aspect term.
+ */
+export function cameraPreset(aspect: number): CameraPreset {
+  const c = WARUNG_TUNING.camera;
+  const portrait = aspect < 1;
+  const o = portrait ? c.portrait : c.landscape;
+  const distance = c.fitRadius / (Math.tan((c.fov * Math.PI) / 360) * Math.min(1, aspect));
+  const el = (o.elevationDeg * Math.PI) / 180;
+  const target = { x: 0, y: c.targetY, z: o.targetZ };
+  return {
+    orientation: portrait ? 'portrait' : 'landscape',
+    fov: c.fov,
+    elevationDeg: o.elevationDeg,
+    distance,
+    position: { x: 0, y: target.y + distance * Math.sin(el), z: target.z + distance * Math.cos(el) },
+    target,
+  };
+}

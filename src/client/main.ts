@@ -7,6 +7,8 @@ import config from '../../data/config.json';
 import { FIELD, STEP, makeRng, newState, update, type State, type Tuning } from './game/rules';
 import { audioContext, clock, install, manual, params, seedFrom } from './hook';
 import { createOfflineClient, type OfflineClient } from './offline/client';
+import { WARUNG_TUNING } from './scene/layout';
+import { createWarungScene } from './scene/warung';
 
 // ---- Values: data/config.json holds every tuning value ----------------------------------
 const tuning: Tuning = { speed: config.speed.value };
@@ -18,7 +20,14 @@ const CONTROLS = ['Arrows: move', 'P: pause', 'M: mute'];
 // ---- Screen: a 3D view of the field, and an HTML layer for the words ---------------------
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(devicePixelRatio || 1);
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, WARUNG_TUNING.camera.maxPixelRatio)); // DPR cap 1.5 (table-arenas §3)
+
+// ---- The table: Warung Kopi arena (M1-E4-S01), shown on the title scene ------------------
+// ?orient=portrait|landscape forces a camera preset (screenshots); otherwise the window decides.
+const orientParam = params.get('orient');
+const orient = orientParam === 'portrait' || orientParam === 'landscape' ? orientParam : undefined;
+const warung = createWarungScene();
+
 const view = new THREE.Scene();
 view.background = new THREE.Color('#000');
 const camera = new THREE.PerspectiveCamera(40, W / H, 1, 2000);
@@ -44,9 +53,11 @@ let shown = '';
 function say(html: string): void { if (html !== shown) { words.innerHTML = html; shown = html; } } // only on change
 
 function fit(): void { // fills the window at any size and pixel ratio
-  const k = Math.min(innerWidth / W, innerHeight / H);
-  renderer.setSize(Math.round(W * k), Math.round(H * k));
-  canvas.style.marginTop = `${Math.max(0, Math.floor((innerHeight - H * k) / 2))}px`;
+  renderer.setSize(innerWidth, innerHeight);
+  canvas.style.marginTop = '0';
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  warung.resize(innerWidth, innerHeight, orient); // picks the §3 portrait/landscape preset
   if (scene) scenes[scene].draw(); // a page that draws only on change must draw again here
 }
 
@@ -88,9 +99,18 @@ function reset(): void {
   rng = makeRng(seedFrom(config.seed)); // every gameplay random call reads rng(), never Math.random
   state = newState();
 }
+let budgetLogged = false;
 function render(): void { // the field's x and y are three.js's x and z
+  if (scene === 'title') { // the Warung Kopi table is the title backdrop (M1-E4-S01)
+    renderer.render(warung.scene, warung.camera);
+    if (!budgetLogged) { // perf budget check (≤100 calls / ≤150k tris total; arena ≤20 / ≤25k)
+      budgetLogged = true;
+      console.log(`warung render: ${renderer.info.render.calls} calls, ${renderer.info.render.triangles} tris`);
+    }
+    return;
+  }
   player.position.set(state.x + S / 2, S / 2, state.y + S / 2);
-  player.visible = scene !== 'title';
+  player.visible = true;
   renderer.render(view, camera);
 }
 const scenes: Record<string, Scene> = {
