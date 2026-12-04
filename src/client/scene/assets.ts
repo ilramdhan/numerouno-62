@@ -20,6 +20,7 @@ import tableUrl from '../../../assets/m1/env/table_base.glb?url';
 import stoolUrl from '../../../assets/m1/env/stool.glb?url';
 import bodyUrl from '../../../assets/m1/avatars/base_body.glb?url';
 import animsUrl from '../../../assets/m1/avatars/anims.glb?url';
+import flairUrl from '../../../assets/m1/avatars/flair.glb?url';
 
 // Textures the GLBs reference by relative URI ("warung_atlas.ktx2", "palette_strip.png"):
 // basename → emitted URL. eager + ?url keeps this a plain table, no async import step.
@@ -32,10 +33,10 @@ for (const [path, url] of Object.entries({
   uriTable[path.split('/').pop()!] = url;
 }
 
-// Avatar wardrobe GLBs, keyed the way bot_presets.json names them ("avatars/hair_peci.glb").
+// Avatar wardrobe GLBs (hair, tops, accessories), keyed the way bot_presets.json names them ("avatars/hair_peci.glb").
 const wardrobeUrls: Record<string, string> = {};
 for (const [path, url] of Object.entries(
-  import.meta.glob('../../../assets/m1/avatars/{hair,top}_*.glb', { query: '?url', import: 'default', eager: true }) as Record<string, string>,
+  import.meta.glob('../../../assets/m1/avatars/{hair,top,acc}_*.glb', { query: '?url', import: 'default', eager: true }) as Record<string, string>,
 )) {
   wardrobeUrls[`avatars/${path.split('/').pop()!}`] = url;
 }
@@ -54,8 +55,10 @@ export interface M1Assets {
   blobShadow: THREE.CompressedTexture;
   body: GLTF;
   anims: GLTF;
-  /** Hair/top GLBs by preset path ("avatars/hair_peci.glb"). */
+  /** Hair/top/accessory GLBs by preset path ("avatars/hair_peci.glb", "avatars/acc_glasses.glb"). */
   wardrobe: Map<string, GLTF>;
+  /** flair.glb: the table props, four unskinned named meshes on one `avatar_flair` material (palette strip). */
+  flair: GLTF;
 }
 
 /** The lightmap userData binding the pack writes on every unlit arena material (README "Arena"). */
@@ -100,7 +103,7 @@ export async function loadM1Assets(renderer: THREE.WebGLRenderer): Promise<M1Ass
   };
 
   const atlasUrl = import.meta.env.MODE === 'single' || renderer.capabilities.maxTextureSize < 4096 ? atlas2kUrl : atlas4kUrl;
-  const [cardAtlas, cardMesh, warung, table, stool, lightmap, blobShadow, body, anims, ...wardrobeList] = await Promise.all([
+  const [cardAtlas, cardMesh, warung, table, stool, lightmap, blobShadow, body, anims, flair, ...wardrobeList] = await Promise.all([
     srgb(atlasUrl),
     gltf.loadAsync(cardMeshUrl),
     gltf.loadAsync(warungUrl),
@@ -110,6 +113,7 @@ export async function loadM1Assets(renderer: THREE.WebGLRenderer): Promise<M1Ass
     srgb(uriTable['blob_shadow.ktx2']!),
     gltf.loadAsync(bodyUrl),
     gltf.loadAsync(animsUrl),
+    gltf.loadAsync(flairUrl),
     ...Object.values(wardrobeUrls).map(u => gltf.loadAsync(u)),
   ]);
 
@@ -118,5 +122,5 @@ export async function loadM1Assets(renderer: THREE.WebGLRenderer): Promise<M1Ass
     throw new Error(`card_mesh_std.glb: _face attribute missing (has: ${Object.keys(cardGeometry.attributes).join(',')})`);
   }
   const wardrobe = new Map(Object.keys(wardrobeUrls).map((k, i) => [k, wardrobeList[i]!]));
-  return { cardAtlas, cardGeometry, warung, table, stool, lightmap, blobShadow, body, anims, wardrobe };
+  return { cardAtlas, cardGeometry, warung, table, stool, lightmap, blobShadow, body, anims, wardrobe, flair };
 }

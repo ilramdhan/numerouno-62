@@ -6,6 +6,7 @@
 // seatAnchors, cameraPreset (layout.ts).
 import * as THREE from 'three';
 import { bindLightmap, type M1Assets } from './assets';
+import { avatarRoot } from './avatarConfig';
 import { cameraPreset, seatAnchors, WARUNG_TUNING as T } from './layout';
 
 /** The built arena: scene + camera + the hooks main.ts drives. */
@@ -14,8 +15,11 @@ export interface WarungScene {
   camera: THREE.PerspectiveCamera;
   /** Re-aims the camera for a window size; `orient` forces a preset (?orient= for screenshots). */
   resize(width: number, height: number, orient?: 'portrait' | 'landscape'): void;
-  /** Places `players` stools (suit-tinted, instanced) with blob shadows on the seat anchors. */
-  setSeats(players: number): void;
+  /**
+   * Places `players` stools (suit-tinted, instanced) with blob shadows on the seat anchors. `localBack` moves the
+   * local seat's stool that far back from the table, with its avatar (data/config/avatars.json `seat0.back`; default 0).
+   */
+  setSeats(players: number, localBack?: number): void;
   /** Greys seat `seat`'s stool (seat index, 0 = you) toward mist by `amount` 0..1 (elimination beat). */
   setSeatDesaturation(seat: number, amount: number): void;
 }
@@ -77,12 +81,12 @@ export function createWarungScene(assets: M1Assets): WarungScene {
     stools.setColorAt(seat, tint.copy(tints[seat % tints.length]!).lerp(mist, amount));
     if (stools.instanceColor) stools.instanceColor.needsUpdate = true;
   };
-  const setSeats = (players: number): void => {
+  const setSeats = (players: number, localBack = 0): void => {
     desat.length = 0;
     const anchors = seatAnchors(players);
     stools.count = blobs.count = anchors.length;
     anchors.forEach((a, i) => {
-      const x = a.x, z = a.z; // avatar origin = floor under the stool centre (README "Avatars")
+      const at = avatarRoot(a, i === 0 ? localBack : 0), x = at.x, z = at.z; // avatar origin = floor under the stool centre (README "Avatars")
       stools.setMatrixAt(i, m.compose(p.set(x, 0, z), q.setFromEuler(e.set(0, a.yaw, 0)), s1));
       stools.setColorAt(i, tints[i % tints.length]!);
       blobs.setMatrixAt(i, m.compose(p.set(x, 0.002, z), q.identity(), s1));

@@ -8,6 +8,7 @@ import { FIELD, STEP, makeRng, newState, update, type State, type Tuning } from 
 import { audioContext, clock, install, manual, params, seedFrom } from './hook';
 import noMercy from '../../data/config/modes/noMercy.json';
 import motionJson from '../../data/config/motion.json';
+import avatarsJson from '../../data/config/avatars.json';
 import { createOfflineClient, type OfflineClient } from './offline/client';
 import type { Action } from '@numerouno/rules';
 import type { FromWorker, OfflineView } from './offline/host';
@@ -15,6 +16,7 @@ import { avatarEventFor, createAnimator, seatDesaturation } from './scene/animat
 import { createCameraDirector, type CameraView } from './scene/cameraMath';
 import { loadMotion, profile, selectProfile } from './scene/motionConfig';
 import { loadM1Assets } from './scene/assets';
+import { loadAvatarConfig } from './scene/avatarConfig';
 import { createAvatarLayer } from './scene/avatars';
 import { createCardLayer, layoutDemo } from './scene/cards';
 import { cameraPreset, seatAnchors, WARUNG_TUNING } from './scene/layout';
@@ -72,7 +74,6 @@ const table = playMode ? createCardLayer(200, renderer.capabilities.getMaxAnisot
 // ?players=2..10 for the match (default 4); bot personalities cycle santai/lihai/kejam.
 const playersParam = Number(params.get('players') ?? 4);
 const players = Number.isInteger(playersParam) && playersParam >= 2 && playersParam <= 10 ? playersParam : 4;
-const avatars = playMode ? createAvatarLayer(assets) : undefined;
 // ---- Motion (M4-E2-S01, vfx-audio-cues.md §Motion Language): every duration comes from data/config/motion.json,
 // clamped into its safe range. ?motion=normal|fast|reduced picks the profile until the Settings screen (M1-E4-S05)
 // exists; with no param, `prefers-reduced-motion: reduce` picks `reduced`.
@@ -80,6 +81,14 @@ const loadedMotion = loadMotion(motionJson);
 if (loadedMotion.clamped.length || loadedMotion.defaulted.length) console.warn('motion.json: values clamped or defaulted', loadedMotion.clamped, loadedMotion.defaulted);
 const motionName = selectProfile(location.search, matchMedia('(prefers-reduced-motion: reduce)').matches);
 const motion = profile(loadedMotion.motion, motionName);
+// ?seed=<n> repeats a match for evidence captures (debug; without it the worker draws a fresh CSPRNG seed).
+const debugSeed = params.has('seed') && Number.isFinite(Number(params.get('seed'))) ? Number(params.get('seed')) >>> 0 : undefined;
+// ---- Avatars (M1-E4-S09, M4-E1-S04): reactions from assets/m1/avatars/reactions.json, the layer's own numbers from
+// data/config/avatars.json (clamped like motion.json). The cosmetic RNG follows ?seed=; the reduced profile turns the
+// ambient motion (alternate idles, idle phase) off. Reaction props (speech burst, confetti) are HUD/VFX work: not drawn yet.
+const loadedAvatars = loadAvatarConfig(avatarsJson);
+if (loadedAvatars.clamped.length || loadedAvatars.defaulted.length) console.warn('avatars.json: values clamped or defaulted', loadedAvatars.clamped, loadedAvatars.defaulted);
+const avatars = playMode ? createAvatarLayer(assets, { config: loadedAvatars.config, seed: debugSeed ?? (Math.random() * 2 ** 32) >>> 0, ambient: motionName !== 'reduced' }) : undefined;
 /** The rest view: layout.ts's preset for the window (or the forced ?orient=), as warung.resize aims it. */
 function restView(): { view: CameraView; fov: number } {
   const pz = cameraPreset(orient ? (orient === 'portrait' ? 9 / 16 : 16 / 9) : innerWidth / innerHeight);
@@ -121,14 +130,12 @@ function humanAct(): void { // only once the latest snapshot is on screen and it
 }
 if (table) {
   warung.scene.add(table.mesh);
-  warung.setSeats(players);
+  warung.setSeats(players, loadedAvatars.config.seat0.show ? loadedAvatars.config.seat0.back : 0); // the stool follows a shown local avatar
   avatars!.setSeats(players);
   warung.scene.add(avatars!.group);
   match = createOfflineClient();
   busy = true;
   const bots = ['santai', 'lihai', 'kejam'] as const;
-  // ?seed=<n> repeats a match for evidence captures (debug; without it the worker draws a fresh CSPRNG seed).
-  const debugSeed = params.has('seed') && Number.isFinite(Number(params.get('seed'))) ? Number(params.get('seed')) >>> 0 : undefined;
   void match.start({ ...noMercy, players }, ['human', ...Array.from({ length: players - 1 }, (_, i) => bots[i % 3]!)], 1, debugSeed).then(take);
 }
 const pm = new THREE.Matrix4(), pq = new THREE.Quaternion(), pr = new THREE.Quaternion(), pe = new THREE.Euler(), pp = new THREE.Vector3(), ps = new THREE.Vector3();
@@ -244,7 +251,13 @@ let budgetLogged = false;
 const renderInfo = { calls: 0, triangles: 0 }, renderInfoMax = { calls: 0, triangles: 0 };
 /** The beat on screen (animator step kind, '' at rest) and whether the table is idle: read by evidence captures as window.motionBeat. */
 const motionBeat = { step: '', idle: true, phase: '' };
-Object.assign(window, { renderInfo, renderInfoMax, motionBeat }); // + the peak since boot
+/**
+ * Debug / QA door, like motionBeat (players never see it): window.avatarReact(seat, key) starts reaction `key` of
+ * reactions.json ('emote_laugh', 'mercy_eliminated', 'timer_low', …) on the avatar at table seat `seat` (0 = you).
+ * Returns false when the key is unknown, the seat has no avatar or the avatar is eliminated.
+ */
+const avatarReact = (seat: number, key: string): boolean => avatars?.playReaction(seat, 0, key) ?? false;
+Object.assign(window, { renderInfo, renderInfoMax, motionBeat, avatarReact }); // + the peak since boot
 let lastDraw = clock.now();
 function render(): void { // the field's x and y are three.js's x and z
   if (scene === 'title') { // the Warung Kopi table is the title backdrop (M1-E4-S01)
