@@ -26,7 +26,18 @@ def row_variants():
         "batik_trim": [b[1] for b in BATIK],
         "jacket_main": [j[1] for j in JACKET], "jacket_trim": [j[2] for j in JACKET],
         "jacket_inner": [j[3] for j in JACKET], "ink": [INK] * 8,
+        # M4-E1-S04
+        "helm": pad(HELM, 8), "helm_trim": pad(HELM_TRIM, 8), "hair_tie": pad(HAIR_TIE, 8),
+        "cap": pad(CAP, 8), "cap_brim": pad(CAP_BRIM, 8),
+        "jersey_main": [j[1] for j in JERSEY], "jersey_stripe": [j[2] for j in JERSEY], "jersey_trim": [j[3] for j in JERSEY],
+        "koko_main": [k[1] for k in KOKO], "koko_trim": [k[2] for k in KOKO],
+        "hoodie_main": [h[1] for h in HOODIE], "hoodie_trim": [h[2] for h in HOODIE],
+        "glasses": [g[1] for g in GLASSES], "phones_band": [x[1] for x in PHONES], "phones_cup": [x[2] for x in PHONES],
+        "towel": [t[1] for t in TOWEL], "towel_stripe": [t[2] for t in TOWEL], "lolli": [l[1] for l in LOLLI],
+        "paper": [PAPER] * 8,
+        "flair_a": [h for _, h in FLAIR_COLOURS[:8]], "flair_b": [h for _, h in FLAIR_COLOURS[8:]],
     }
+    assert set(r) == set(ROWS), set(r) ^ set(ROWS)
     return r
 
 
@@ -50,7 +61,8 @@ def batik_tile_svg(base, motif, accent):
 
 
 def build_strip():
-    im = np.zeros((STRIP, STRIP, 3), np.uint8)
+    im = np.zeros((STRIP_H, STRIP, 3), np.uint8)
+    im[:] = np.round(hex_to_rgb(INK) * 255)          # the 4 spare px under the last row
     rows = row_variants()
     for ri, slot in enumerate(ROWS):
         v = rows[slot]; w = STRIP // len(v)
@@ -59,37 +71,72 @@ def build_strip():
             for y in range(ROW_H):
                 t = min(1.0, max(0.0, (y - 2.5) / (ROW_H - 5)))
                 c = np.array(hi) * (1 - t) + np.array(lo) * t
-                im[ri * ROW_H + y, vi * w:(vi + 1) * w] = np.clip(np.round(c * (255 if max(hi) <= 1.0 else 1)), 0, 255)
+                im[row_y(slot) + y, vi * w:(vi + 1) * w] = np.clip(np.round(c * (255 if max(hi) <= 1.0 else 1)), 0, 255)
     for i, (_, base, motif, accent) in enumerate(BATIK):
         s = AV_SRC / f"batik_tile_{i}.svg"; s.write_text(batik_tile_svg(base, motif, accent))
         p = AV_SRC / f"batik_tile_{i}.png"; render_svg(s, p, 256, 256)
         t = Image.open(p).convert("RGB").resize((64, 64), Image.LANCZOS)
-        im[BATIK_Y0:, i * 64:(i + 1) * 64] = np.asarray(t)
+        im[BATIK_Y0:BATIK_Y0 + 64, i * 64:(i + 1) * 64] = np.asarray(t)
     Image.fromarray(im, "RGB").save(AV / "palette_strip.png", optimize=True)
 
     def offs(n, step):
         return [round(i * step, 6) for i in range(n)]
     pj = {
-        "meta": {"generated_by": "scripts/avatar_textures.py", "texture": "avatars/palette_strip.png", "size": STRIP,
+        "meta": {"generated_by": "scripts/avatar_textures.py", "texture": "avatars/palette_strip.png", "size": STRIP, "width": STRIP, "height": STRIP_H,
                  "colour_space": "sRGB", "filter": "LinearFilter, generateMipmaps = false, ClampToEdge (cells are 12 px tall: mips would bleed)",
                  "mechanism": "Meshes carry TEXCOORD_0 in variant 0 of every slot row. Pick a variant by adding uOffset to U "
                               "(three.js: a cloned material whose map is a clone of the texture with offset.x = uOffset, or one "
-                              "shader uniform / instanced attribute). One offset per mesh: body = skin, hair mesh = hair/headwear, top mesh = colourway.",
-                 "row_height_px": ROW_H, "rows": ROWS, "batik_tiles_px": {"y": BATIK_Y0, "size": 64, "count": 4}},
+                              "shader uniform / instanced attribute). One offset per mesh: body = skin, hair mesh = hair/headwear, top mesh = colourway, "
+                              "accessory mesh = accessory variant (step 1/4, like tops). Table flair (material avatar_flair) is never offset.",
+                 "layout": "256 wide x 512 tall. Rows 0-15 (the M1 slots) at y = row * 12; batik tiles at y 192-256; rows 16+ at y = 256 + (row - 16) * 12. "
+                           "The width is unchanged from M1, so every M1 uOffset is unchanged; V is baked into the glbs.",
+                 "row_height_px": ROW_H, "rows": ROWS, "row_y_px": {r: row_y(r) for r in ROWS},
+                 "batik_tiles_px": {"y": BATIK_Y0, "size": 64, "count": 4}},
         "skin": [{"id": n, "hex": h, "uOffset": o} for (n, h), o in zip(SKINS, offs(6, BODY_STEP))],
         "hair": {
-            "note": "slick and hijab are one primitive (material avatar_palette). hair_peci and hair_bucket have two primitives: the headwear "
+            "note": "slick, hijab, curly and ponytail are one primitive (material avatar_palette). hair_peci, hair_bucket, hair_helm_ojek and hair_cap have two primitives: the headwear "
                     "(material avatar_palette, offsets below) and the hair under it (material avatar_hair, offsets = hair.underHair), so the two are chosen independently.",
             "underHair": [{"id": n, "hair": h, "uOffset": o, "material": "avatar_hair"} for (n, h), o in zip(HAIRS, offs(6, BODY_STEP))],
             "slick": [{"id": n, "hair": h, "uOffset": o} for (n, h), o in zip(HAIRS, offs(6, BODY_STEP))],
             "peci": [{"id": f"peci_{i}", "peci": PECI[i], "uOffset": o} for i, o in enumerate(offs(6, BODY_STEP))],
             "hijab": [{"id": f"hijab_{i}", "hijab": HIJAB[i], "inner": HIJAB_INNER[i], "uOffset": o} for i, o in enumerate(offs(6, BODY_STEP))],
             "bucket": [{"id": f"bucket_{i}", "hat": BUCKET[i], "band": BUCKET_BAND[i], "uOffset": o} for i, o in enumerate(offs(6, BODY_STEP))],
+            "helm_ojek": [{"id": f"helm_{i}", "shell": HELM[i], "stripe": HELM_TRIM[i], "visor": INK, "uOffset": o} for i, o in enumerate(offs(6, BODY_STEP))],
+            "curly": [{"id": n, "hair": h, "uOffset": o} for (n, h), o in zip(HAIRS, offs(6, BODY_STEP))],
+            "ponytail": [{"id": n, "hair": h, "tie": HAIR_TIE[i], "uOffset": o} for i, ((n, h), o) in enumerate(zip(HAIRS, offs(6, BODY_STEP)))],
+            "cap": [{"id": f"cap_{i}", "cap": CAP[i], "brim": CAP_BRIM[i], "uOffset": o} for i, o in enumerate(offs(6, BODY_STEP))],
+            "withUnderHair": UNDER_HAIR,
         },
         "tops": {
             "tee": [{"id": n, "main": m, "trim": t, "uOffset": o} for (n, m, t), o in zip(TEE, offs(4, TOP_STEP))],
             "batik": [{"id": n, "base": b, "motif": m, "accent": a, "uOffset": o} for (n, b, m, a), o in zip(BATIK, offs(4, TOP_STEP))],
             "jacket": [{"id": n, "main": m, "trim": t, "inner": i, "uOffset": o} for (n, m, t, i), o in zip(JACKET, offs(4, TOP_STEP))],
+            "jersey": [{"id": n, "main": m, "stripe": s_, "trim": t, "uOffset": o} for (n, m, s_, t), o in zip(JERSEY, offs(4, TOP_STEP))],
+            "koko": [{"id": n, "main": m, "trim": t, "uOffset": o} for (n, m, t), o in zip(KOKO, offs(4, TOP_STEP))],
+            "hoodie": [{"id": n, "main": m, "trim": t, "uOffset": o} for (n, m, t), o in zip(HOODIE, offs(4, TOP_STEP))],
+        },
+        "accessories": {
+            "note": "One primitive each, material avatar_palette (the same strip, so the game's attach + no-mips path works unchanged), skinned to the "
+                    "shared 18 joints. Variant = uOffset, step 1/4. 'none' has no mesh. incompatibleHair lists hair kinds that clip.",
+            "kinds": ["none"] + ACC_KINDS,
+            "none": {"mesh": None},
+            "glasses": {"mesh": "avatars/acc_glasses.glb", "bone": "head", "incompatibleHair": ACC_INCOMPAT.get("glasses", []),
+                        "variants": [{"id": n, "frame": h, "uOffset": o} for (n, h), o in zip(GLASSES, offs(4, TOP_STEP))]},
+            "headphones": {"mesh": "avatars/acc_headphones.glb", "bone": "head", "incompatibleHair": ACC_INCOMPAT.get("headphones", []),
+                           "variants": [{"id": n, "band": b, "pads": c, "uOffset": o} for (n, b, c), o in zip(PHONES, offs(4, TOP_STEP))]},
+            "towel_shoulder": {"mesh": "avatars/acc_towel_shoulder.glb", "bone": "spine2", "incompatibleHair": ACC_INCOMPAT.get("towel_shoulder", []),
+                               "variants": [{"id": n, "cloth": c, "stripe": s_, "uOffset": o} for (n, c, s_), o in zip(TOWEL, offs(4, TOP_STEP))]},
+            "lollipop": {"mesh": "avatars/acc_lollipop.glb", "bone": "head", "incompatibleHair": ACC_INCOMPAT.get("lollipop", []),
+                         "variants": [{"id": n, "candy": h, "stick": PAPER, "uOffset": o} for (n, h), o in zip(LOLLI, offs(4, TOP_STEP))]},
+        },
+        "incompatible": [{"accessory": a, "hair": h} for a, hs in ACC_INCOMPAT.items() for h in hs],
+        "flair": {
+            "note": "Static table props: 4 unskinned meshes in ONE file sharing ONE material (avatar_flair, the same strip texture, never offset) "
+                    "so the game can merge or instance them: no draw call per seat. Mesh origin = contact point on the table top, front = +Z.",
+            "mesh": "avatars/flair.glb", "material": "avatar_flair", "kinds": FLAIR_KINDS,
+            "nodes": {k: f"flair_{k}" for k in FLAIR_KINDS},
+            "placement": "table top y = 0.75 m; suggested anchor in the seat's local frame: 0.30 m to the avatar's right, 0.16 m inside the table edge",
+            "colours": {n: h for n, h in FLAIR_COLOURS},
         },
         "fixed": {"pants": PANTS, "shoe": SHOE, "ink": INK},
     }
@@ -320,18 +367,30 @@ def build_faces():
 
 # ------------------------------------------------------------------ bots
 def build_bots():
-    B = [  # name, skin, hair kind, hair / headwear variant, top kind, colourway, hair colour under peci / bucket
-        ("Mas Bejo", 2, "peci", 0, "batik", 0, 0), ("Mbak Sari", 1, "hijab", 0, "tee", 2, None), ("Bang Ucok", 4, "slick", 0, "jacket", 2, None),
-        ("Kak Dewi", 0, "hijab", 4, "jacket", 3, None), ("Pak Jaya", 3, "peci", 3, "batik", 2, 3), ("Dek Tole", 2, "bucket", 0, "tee", 0, 1),
-        ("Teh Rina", 1, "slick", 4, "batik", 1, None), ("Cak Budi", 5, "bucket", 1, "jacket", 1, 0), ("Bu Tini", 3, "hijab", 2, "batik", 3, None),
-        ("Bli Wayan", 4, "slick", 1, "tee", 3, None)]
+    B = [  # name, skin, hair kind, hair / headwear variant, top kind, colourway, hair colour under headwear, accessory, its variant, flair
+        ("Mas Bejo", 2, "curly", 0, "batik", 0, None, "towel_shoulder", 0, "kopi"),
+        ("Mbak Sari", 1, "hijab", 0, "tee", 2, None, "glasses", 0, "teh"),
+        ("Bang Ucok", 4, "helm_ojek", 0, "jacket", 2, 0, "none", 0, "kopi"),
+        ("Kak Dewi", 0, "ponytail", 2, "hoodie", 1, None, "headphones", 1, "es_jeruk"),
+        ("Pak Jaya", 3, "peci", 3, "koko", 0, 3, "glasses", 1, "teh"),
+        ("Dek Tole", 2, "cap", 0, "jersey", 1, 1, "lollipop", 0, "es_jeruk"),
+        ("Teh Rina", 1, "slick", 4, "jacket", 3, None, "none", 0, "es_jeruk"),
+        ("Cak Budi", 5, "bucket", 1, "tee", 3, 0, "none", 0, "gorengan"),
+        ("Bu Tini", 3, "hijab", 2, "batik", 3, None, "none", 0, "gorengan"),
+        ("Bli Wayan", 4, "slick", 1, "jersey", 0, None, "headphones", 2, "kopi")]
+    TOPS = {"tee": TEE, "batik": BATIK, "jacket": JACKET, "jersey": JERSEY, "koko": KOKO, "hoodie": HOODIE}
     out = []
-    for name, skin, hair, hv, top, cw, hc in B:
-        cwname = {"tee": TEE, "batik": BATIK, "jacket": JACKET}[top][cw][0]
+    for name, skin, hair, hv, top, cw, hc, acc, av, flair in B:
+        assert hair in HAIR_KINDS and top in TOP_KINDS and flair in FLAIR_KINDS and (acc == "none" or acc in ACC_KINDS)
+        assert (hc is not None) == (hair in UNDER_HAIR), name
+        assert hair not in ACC_INCOMPAT.get(acc, []), name
+        cwname = TOPS[top][cw][0]
         out.append({"name": name, "skin": SKINS[skin][0], "skinIndex": skin, "skinUOffset": skin * BODY_STEP,
                     "hair": hair, "hairMesh": f"avatars/hair_{hair}.glb", "hairVariant": hv, "hairUOffset": hv * BODY_STEP,
                     "underHairVariant": hc, "underHairUOffset": None if hc is None else hc * BODY_STEP,
-                    "top": top, "topMesh": f"avatars/top_{top}.glb", "colourway": cwname, "colourwayIndex": cw, "topUOffset": cw * TOP_STEP})
+                    "top": top, "topMesh": f"avatars/top_{top}.glb", "colourway": cwname, "colourwayIndex": cw, "topUOffset": cw * TOP_STEP,
+                    "acc": acc, "accMesh": None if acc == "none" else f"avatars/acc_{acc}.glb", "accVariant": av, "accUOffset": av * TOP_STEP,
+                    "flair": flair, "flairMesh": "avatars/flair.glb", "flairNode": f"flair_{flair}"})
     (AV / "bot_presets.json").write_text(json.dumps({"note": "Friendly everyday Indonesian forms of address + common given names; no real people.", "bots": out}, indent=2, ensure_ascii=False) + "\n")
 
 

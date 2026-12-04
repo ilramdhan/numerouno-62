@@ -66,3 +66,12 @@ Face decal + 1 body anim + optional prop, triggered by game events:
 | char_bot_presets | 10 pre-built bot looks (combos only) | JSON | — | M1 | make |
 
 M1 needs: base body, 4 hairs, 3 tops, core 8 anims (idle, play, draw, recoil, collapse, shout, win, clap) — enough for offline bots. Customization UI is M3 with accounts.
+
+## 7. Amendments (M4-E1-S04, 2026-12-04)
+
+The spec above is unchanged. What shipped in story M4-E1-S04 "Avatar set + emotes" deviates from it in four places (reasons: `assets/m1/DECISIONS.md`, "Avatars"):
+
+- **Palette strip is 256 × 512**, not 256² (§1, §6 `char_palette_strip`): the 21 new colour rows sit below the M1 rows. Still one shared texture, shipped as a PNG without mips; the width, and so every M1 U offset, is unchanged.
+- **The mouth accessory is a lollipop** (§2 Accessory "…"): a toothpick is under 1 px at the 10-seat camera distance. Accessories: glasses, headphones, towel-on-shoulder, lollipop, none.
+- **Body, gear and flair are original, script-generated work**, not restyled Quaternius / Kenney CC0 packs (§5, §6 Source column). No third-party mesh or texture is used; ledger: `docs/licenses/assets.md`.
+- **21 clips**, against "~20" (§4): the 8 M1 clips (with `collapse` re-authored for the real table distance) plus `idle_b`, `fidget`, `draw_card_pile`, `smug`, `slump_idle`, `fist_pump`, `sulk`, and the six emotes. Loops (`idle`, `idle_b`, `slump_idle`) are 4 s; every other clip is at most 2 s.

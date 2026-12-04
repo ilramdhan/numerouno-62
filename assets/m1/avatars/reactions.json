@@ -1,0 +1,324 @@
+{
+ "meta": {
+  "version": 1,
+  "story": "M4-E1-S04",
+  "generatedBy": "assets/m1/scripts/avatar_reactions.py",
+  "clips": "avatars/anims.glb",
+  "faces": "avatars/faces_atlas.json",
+  "fps": 24,
+  "fields": {
+   "clip": "clip name in anims.glb",
+   "face": "face id in faces_atlas.json, shown from the start of the clip; back to neutral when the avatar returns to idle",
+   "settleFace / settleAt": "optional: switch to this face at settleAt seconds (the recovery part of the clip)",
+   "prop": "optional key into `props` (speech burst, VFX)",
+   "hold": "optional, true: clamp on the last frame (the clip does not end on the idle pose)",
+   "loop": "optional, true: loop until replaced",
+   "then": "optional reaction key to start when this clip ends (collapse -> slump shares its end pose: cross-fade 0 is fine)",
+   "queue": "optional, true: start when the one-shot now playing on this avatar ends, instead of cutting it",
+   "choice": "instead of clip/face: a list of {clip, face, weight}; pick one at random per avatar"
+  },
+  "notes": [
+   "Draw rows: count >= thresholds.bigDraw -> big_draw_received; count >= thresholds.drawPile -> draw_card_pile; else draw_card.",
+   "big_draw_played: the played card adds thresholds.bigDraw or more to the stack. play_card still plays first.",
+   "An eliminated avatar ignores every later reaction (stays in slump) until the next round.",
+   "idles: play `idle` by default and cross-fade to another entry now and then; all idles start and end on the same pose.",
+   "Every clip but collapse and slump_idle starts and ends on the idle base pose (frame 0 of idle).",
+   "Clips with rootMotion move the root bone (seat slide / half-stand); they return to the seat unless endsOn is collapsed."
+  ]
+ },
+ "thresholds": {
+  "drawPile": 3,
+  "bigDraw": 6
+ },
+ "reactions": {
+  "play_card": {
+   "clip": "play_card",
+   "face": "grin"
+  },
+  "big_draw_played": {
+   "clip": "smug",
+   "face": "smug",
+   "queue": true
+  },
+  "draw_card": {
+   "clip": "draw_card",
+   "face": "neutral"
+  },
+  "draw_card_pile": {
+   "clip": "draw_card_pile",
+   "face": "shock",
+   "settleFace": "sweat",
+   "settleAt": 0.65
+  },
+  "big_draw_received": {
+   "clip": "recoil",
+   "face": "shock",
+   "settleFace": "sweat",
+   "settleAt": 0.5
+  },
+  "mercy_eliminated": {
+   "clip": "collapse",
+   "face": "dizzy",
+   "prop": "speech_ampun",
+   "hold": true,
+   "then": "slump"
+  },
+  "slump": {
+   "clip": "slump_idle",
+   "face": "dizzy",
+   "loop": true
+  },
+  "eliminator": {
+   "clip": "fist_pump",
+   "face": "laugh"
+  },
+  "mercy_call": {
+   "clip": "shout",
+   "face": "shout"
+  },
+  "win": {
+   "clip": "win",
+   "face": "laugh",
+   "prop": "confetti"
+  },
+  "lose": {
+   "choice": [
+    {
+     "clip": "clap",
+     "face": "grin",
+     "weight": 1
+    },
+    {
+     "clip": "sulk",
+     "face": "sulk",
+     "weight": 1
+    }
+   ]
+  },
+  "timer_low": {
+   "clip": "fidget",
+   "face": "sweat"
+  },
+  "emote_laugh": {
+   "clip": "laugh",
+   "face": "laugh"
+  },
+  "emote_cry": {
+   "clip": "cry",
+   "face": "cry"
+  },
+  "emote_shock": {
+   "clip": "shock",
+   "face": "shock"
+  },
+  "emote_angry": {
+   "clip": "angry",
+   "face": "angry"
+  },
+  "emote_taunt_wave": {
+   "clip": "taunt_wave",
+   "face": "wink"
+  },
+  "emote_thumbs_up": {
+   "clip": "thumbs_up",
+   "face": "grin"
+  }
+ },
+ "props": {
+  "speech_ampun": {
+   "kind": "speech_burst",
+   "text": "AMPUN!",
+   "at": 0.79,
+   "anchor": "head",
+   "note": "white burst; 0.79 s is the frame the chin lands on the table (collapse frame 19)"
+  },
+  "confetti": {
+   "kind": "vfx",
+   "at": 0.42,
+   "anchor": "above_head",
+   "note": "optional; 0.42 s is the top of the first hop (win frame 10)"
+  }
+ },
+ "emotes": [
+  "laugh",
+  "cry",
+  "shock",
+  "angry",
+  "taunt_wave",
+  "thumbs_up"
+ ],
+ "idles": [
+  "idle",
+  "idle_b"
+ ],
+ "clips": {
+  "idle": {
+   "seconds": 4.0,
+   "frames": 96,
+   "loop": true,
+   "rootMotion": false,
+   "startsOn": "idle",
+   "endsOn": "idle"
+  },
+  "play_card": {
+   "seconds": 1.25,
+   "frames": 30,
+   "loop": false,
+   "rootMotion": false,
+   "startsOn": "idle",
+   "endsOn": "idle"
+  },
+  "draw_card": {
+   "seconds": 1.25,
+   "frames": 30,
+   "loop": false,
+   "rootMotion": false,
+   "startsOn": "idle",
+   "endsOn": "idle"
+  },
+  "recoil": {
+   "seconds": 1.0,
+   "frames": 24,
+   "loop": false,
+   "rootMotion": false,
+   "startsOn": "idle",
+   "endsOn": "idle"
+  },
+  "collapse": {
+   "seconds": 1.833,
+   "frames": 44,
+   "loop": false,
+   "rootMotion": true,
+   "startsOn": "idle",
+   "endsOn": "collapsed"
+  },
+  "shout": {
+   "seconds": 1.667,
+   "frames": 40,
+   "loop": false,
+   "rootMotion": true,
+   "startsOn": "idle",
+   "endsOn": "idle"
+  },
+  "win": {
+   "seconds": 2.0,
+   "frames": 48,
+   "loop": false,
+   "rootMotion": true,
+   "startsOn": "idle",
+   "endsOn": "idle"
+  },
+  "clap": {
+   "seconds": 1.5,
+   "frames": 36,
+   "loop": false,
+   "rootMotion": false,
+   "startsOn": "idle",
+   "endsOn": "idle"
+  },
+  "idle_b": {
+   "seconds": 4.0,
+   "frames": 96,
+   "loop": true,
+   "rootMotion": false,
+   "startsOn": "idle",
+   "endsOn": "idle"
+  },
+  "fidget": {
+   "seconds": 1.833,
+   "frames": 44,
+   "loop": false,
+   "rootMotion": false,
+   "startsOn": "idle",
+   "endsOn": "idle"
+  },
+  "draw_card_pile": {
+   "seconds": 2.0,
+   "frames": 48,
+   "loop": false,
+   "rootMotion": true,
+   "startsOn": "idle",
+   "endsOn": "idle"
+  },
+  "smug": {
+   "seconds": 1.667,
+   "frames": 40,
+   "loop": false,
+   "rootMotion": false,
+   "startsOn": "idle",
+   "endsOn": "idle"
+  },
+  "slump_idle": {
+   "seconds": 4.0,
+   "frames": 96,
+   "loop": true,
+   "rootMotion": true,
+   "startsOn": "collapsed",
+   "endsOn": "collapsed"
+  },
+  "fist_pump": {
+   "seconds": 1.667,
+   "frames": 40,
+   "loop": false,
+   "rootMotion": true,
+   "startsOn": "idle",
+   "endsOn": "idle"
+  },
+  "sulk": {
+   "seconds": 2.0,
+   "frames": 48,
+   "loop": false,
+   "rootMotion": false,
+   "startsOn": "idle",
+   "endsOn": "idle"
+  },
+  "laugh": {
+   "seconds": 1.833,
+   "frames": 44,
+   "loop": false,
+   "rootMotion": false,
+   "startsOn": "idle",
+   "endsOn": "idle"
+  },
+  "cry": {
+   "seconds": 2.0,
+   "frames": 48,
+   "loop": false,
+   "rootMotion": false,
+   "startsOn": "idle",
+   "endsOn": "idle"
+  },
+  "shock": {
+   "seconds": 1.5,
+   "frames": 36,
+   "loop": false,
+   "rootMotion": true,
+   "startsOn": "idle",
+   "endsOn": "idle"
+  },
+  "angry": {
+   "seconds": 1.833,
+   "frames": 44,
+   "loop": false,
+   "rootMotion": false,
+   "startsOn": "idle",
+   "endsOn": "idle"
+  },
+  "taunt_wave": {
+   "seconds": 1.833,
+   "frames": 44,
+   "loop": false,
+   "rootMotion": false,
+   "startsOn": "idle",
+   "endsOn": "idle"
+  },
+  "thumbs_up": {
+   "seconds": 1.667,
+   "frames": 40,
+   "loop": false,
+   "rootMotion": false,
+   "startsOn": "idle",
+   "endsOn": "idle"
+  }
+ }
+}

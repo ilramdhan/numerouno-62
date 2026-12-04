@@ -10,18 +10,30 @@ from avatar_common import *
 INK_SOFT = "#5A4E44"
 
 
-def labels():
-    spec = AV_SRC / "lineup_labels.json"
+def burn(spec_name, image_name, size=31):
+    """Burn the labels a render wrote (avatars/src/<spec>.json) into the preview; the spec is removed afterwards."""
+    spec = AV_SRC / spec_name
     if not spec.exists():
-        return
-    im = Image.open(PREVIEW / "avatars_lineup.png").convert("RGB"); d = ImageDraw.Draw(im)
-    k = im.width / 2400
-    f1 = ImageFont.truetype(str(FONTS["baloo800"]), int(31 * k)); f2 = ImageFont.truetype(str(FONTS["jakarta600"]), int(23 * k))
-    for L in json.loads(spec.read_text()):
-        d.text((L["x"] * k, L["y"] * k), L["text"], font=f1, fill=INK, anchor="mt")
-        d.text((L["x"] * k, L["y"] * k + 38 * k), L["sub"], font=f2, fill=INK_SOFT, anchor="mt")
-    im.save(PREVIEW / "avatars_lineup.png")
+        return False
+    j = json.loads(spec.read_text())
+    im = Image.open(PREVIEW / image_name).convert("RGB"); d = ImageDraw.Draw(im)
+    k = im.width / j["width"]
+    f1 = ImageFont.truetype(str(FONTS["baloo800"]), int(size * k)); f2 = ImageFont.truetype(str(FONTS["jakarta600"]), int(size * 0.74 * k))
+    for L in j["labels"]:
+        d.text((L["x"] * k, L["y"] * k), L["text"], font=f1, fill="#B23A3A" if L.get("bad") else INK, anchor="mt")
+        d.text((L["x"] * k, L["y"] * k + size * 1.23 * k), L["sub"], font=f2, fill="#B23A3A" if L.get("bad") else INK_SOFT, anchor="mt")
+    im.save(PREVIEW / image_name)
     spec.unlink()        # labels are burnt in; a fresh render writes the spec again
+    return True
+
+
+def labels():
+    if burn("lineup_labels.json", "avatars_lineup.png", 29):
+        # the same sheet at the 10-player camera distance: head about 48 px tall (a head is 0.43 m; the sheet is 400 px per 0.95 m)
+        im = Image.open(PREVIEW / "avatars_lineup.png"); k = 48 / (0.43 * 400 / 0.95) * (3200 / im.width)
+        im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS).save(PREVIEW / "avatars_lineup_48px.png")
+    burn("acc_labels.json", "avatars_accessories.png", 26)
+    burn("flair_labels.json", "avatars_flair.png", 34)
 
 
 def gifs():

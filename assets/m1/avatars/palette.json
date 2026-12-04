@@ -3,9 +3,12 @@
     "generated_by": "scripts/avatar_textures.py",
     "texture": "avatars/palette_strip.png",
     "size": 256,
+    "width": 256,
+    "height": 512,
     "colour_space": "sRGB",
     "filter": "LinearFilter, generateMipmaps = false, ClampToEdge (cells are 12 px tall: mips would bleed)",
-    "mechanism": "Meshes carry TEXCOORD_0 in variant 0 of every slot row. Pick a variant by adding uOffset to U (three.js: a cloned material whose map is a clone of the texture with offset.x = uOffset, or one shader uniform / instanced attribute). One offset per mesh: body = skin, hair mesh = hair/headwear, top mesh = colourway.",
+    "mechanism": "Meshes carry TEXCOORD_0 in variant 0 of every slot row. Pick a variant by adding uOffset to U (three.js: a cloned material whose map is a clone of the texture with offset.x = uOffset, or one shader uniform / instanced attribute). One offset per mesh: body = skin, hair mesh = hair/headwear, top mesh = colourway, accessory mesh = accessory variant (step 1/4, like tops). Table flair (material avatar_flair) is never offset.",
+    "layout": "256 wide x 512 tall. Rows 0-15 (the M1 slots) at y = row * 12; batik tiles at y 192-256; rows 16+ at y = 256 + (row - 16) * 12. The width is unchanged from M1, so every M1 uOffset is unchanged; V is baked into the glbs.",
     "row_height_px": 12,
     "rows": [
       "skin",
@@ -23,8 +26,68 @@
       "jacket_main",
       "jacket_trim",
       "jacket_inner",
-      "ink"
+      "ink",
+      "helm",
+      "helm_trim",
+      "hair_tie",
+      "cap",
+      "cap_brim",
+      "jersey_main",
+      "jersey_stripe",
+      "jersey_trim",
+      "koko_main",
+      "koko_trim",
+      "hoodie_main",
+      "hoodie_trim",
+      "glasses",
+      "phones_band",
+      "phones_cup",
+      "towel",
+      "towel_stripe",
+      "lolli",
+      "paper",
+      "flair_a",
+      "flair_b"
     ],
+    "row_y_px": {
+      "skin": 0,
+      "pants": 12,
+      "shoe": 24,
+      "hair": 36,
+      "peci": 48,
+      "hijab": 60,
+      "hijab_inner": 72,
+      "bucket": 84,
+      "bucket_band": 96,
+      "tee_main": 108,
+      "tee_trim": 120,
+      "batik_trim": 132,
+      "jacket_main": 144,
+      "jacket_trim": 156,
+      "jacket_inner": 168,
+      "ink": 180,
+      "helm": 256,
+      "helm_trim": 268,
+      "hair_tie": 280,
+      "cap": 292,
+      "cap_brim": 304,
+      "jersey_main": 316,
+      "jersey_stripe": 328,
+      "jersey_trim": 340,
+      "koko_main": 352,
+      "koko_trim": 364,
+      "hoodie_main": 376,
+      "hoodie_trim": 388,
+      "glasses": 400,
+      "phones_band": 412,
+      "phones_cup": 424,
+      "towel": 436,
+      "towel_stripe": 448,
+      "lolli": 460,
+      "paper": 472,
+      "flair_a": 484,
+      "flair_b": 496
+    },
     "batik_tiles_px": {
       "y": 192,
       "size": 64,
@@ -64,7 +127,7 @@
     }
   ],
   "hair": {
-    "note": "slick and hijab are one primitive (material avatar_palette). hair_peci and hair_bucket have two primitives: the headwear (material avatar_palette, offsets below) and the hair under it (material avatar_hair, offsets = hair.underHair), so the two are chosen independently.",
+    "note": "slick, hijab, curly and ponytail are one primitive (material avatar_palette). hair_peci, hair_bucket, hair_helm_ojek and hair_cap have two primitives: the headwear (material avatar_palette, offsets below) and the hair under it (material avatar_hair, offsets = hair.underHair), so the two are chosen independently.",
     "underHair": [
       {
         "id": "hitam",
@@ -242,6 +305,164 @@
         "band": "#3B332C",
         "uOffset": 0.625
       }
+    ],
+    "helm_ojek": [
+      {
+        "id": "helm_0",
+        "shell": "#E9B93A",
+        "stripe": "#3B332C",
+        "visor": "#3B332C",
+        "uOffset": 0.0
+      },
+      {
+        "id": "helm_1",
+        "shell": "#D9584A",
+        "stripe": "#FAF3E7",
+        "visor": "#3B332C",
+        "uOffset": 0.125
+      },
+      {
+        "id": "helm_2",
+        "shell": "#3F86C9",
+        "stripe": "#F2C230",
+        "visor": "#3B332C",
+        "uOffset": 0.25
+      },
+      {
+        "id": "helm_3",
+        "shell": "#E8DCC4",
+        "stripe": "#D9584A",
+        "visor": "#3B332C",
+        "uOffset": 0.375
+      },
+      {
+        "id": "helm_4",
+        "shell": "#2F8C83",
+        "stripe": "#E9B93A",
+        "visor": "#3B332C",
+        "uOffset": 0.5
+      },
+      {
+        "id": "helm_5",
+        "shell": "#55B383",
+        "stripe": "#FAF3E7",
+        "visor": "#3B332C",
+        "uOffset": 0.625
+      }
+    ],
+    "curly": [
+      {
+        "id": "hitam",
+        "hair": "#3F3631",
+        "uOffset": 0.0
+      },
+      {
+        "id": "kopi_tua",
+        "hair": "#4A382E",
+        "uOffset": 0.125
+      },
+      {
+        "id": "cokelat",
+        "hair": "#6B4A36",
+        "uOffset": 0.25
+      },
+      {
+        "id": "abu",
+        "hair": "#9A9189",
+        "uOffset": 0.375
+      },
+      {
+        "id": "tembaga",
+        "hair": "#8A5236",
+        "uOffset": 0.5
+      },
+      {
+        "id": "hitam_biru",
+        "hair": "#34343F",
+        "uOffset": 0.625
+      }
+    ],
+    "ponytail": [
+      {
+        "id": "hitam",
+        "hair": "#3F3631",
+        "tie": "#D9584A",
+        "uOffset": 0.0
+      },
+      {
+        "id": "kopi_tua",
+        "hair": "#4A382E",
+        "tie": "#F2C230",
+        "uOffset": 0.125
+      },
+      {
+        "id": "cokelat",
+        "hair": "#6B4A36",
+        "tie": "#55B383",
+        "uOffset": 0.25
+      },
+      {
+        "id": "abu",
+        "hair": "#9A9189",
+        "tie": "#3F86C9",
+        "uOffset": 0.375
+      },
+      {
+        "id": "tembaga",
+        "hair": "#8A5236",
+        "tie": "#FAF3E7",
+        "uOffset": 0.5
+      },
+      {
+        "id": "hitam_biru",
+        "hair": "#34343F",
+        "tie": "#E0735C",
+        "uOffset": 0.625
+      }
+    ],
+    "cap": [
+      {
+        "id": "cap_0",
+        "cap": "#D9584A",
+        "brim": "#FAF3E7",
+        "uOffset": 0.0
+      },
+      {
+        "id": "cap_1",
+        "cap": "#3F86C9",
+        "brim": "#F2C230",
+        "uOffset": 0.125
+      },
+      {
+        "id": "cap_2",
+        "cap": "#4D4640",
+        "brim": "#D9584A",
+        "uOffset": 0.25
+      },
+      {
+        "id": "cap_3",
+        "cap": "#55B383",
+        "brim": "#3B332C",
+        "uOffset": 0.375
+      },
+      {
+        "id": "cap_4",
+        "cap": "#E8DCC4",
+        "brim": "#3F86C9",
+        "uOffset": 0.5
+      },
+      {
+        "id": "cap_5",
+        "cap": "#E9B93A",
+        "brim": "#3B332C",
+        "uOffset": 0.625
+      }
+    ],
+    "withUnderHair": [
+      "peci",
+      "bucket",
+      "helm_ojek",
+      "cap"
     ]
   },
   "tops": {
@@ -330,7 +551,271 @@
         "inner": "#3F86C9",
         "uOffset": 0.75
       }
+    ],
+    "jersey": [
+      {
+        "id": "tim_bara",
+        "main": "#D9584A",
+        "stripe": "#F4EAD6",
+        "trim": "#3B332C",
+        "uOffset": 0.0
+      },
+      {
+        "id": "tim_laut",
+        "main": "#3F86C9",
+        "stripe": "#F2C230",
+        "trim": "#FAF3E7",
+        "uOffset": 0.25
+      },
+      {
+        "id": "tim_daun",
+        "main": "#55B383",
+        "stripe": "#FAF3E7",
+        "trim": "#2E4A3C",
+        "uOffset": 0.5
+      },
+      {
+        "id": "tim_malam",
+        "main": "#3D3A5C",
+        "stripe": "#E0735C",
+        "trim": "#EDBE3C",
+        "uOffset": 0.75
+      }
+    ],
+    "koko": [
+      {
+        "id": "putih",
+        "main": "#F4EEDF",
+        "trim": "#C9973F",
+        "uOffset": 0.0
+      },
+      {
+        "id": "langit",
+        "main": "#BFD8E6",
+        "trim": "#F4EEDF",
+        "uOffset": 0.25
+      },
+      {
+        "id": "pandan",
+        "main": "#B9D2B0",
+        "trim": "#F4EEDF",
+        "uOffset": 0.5
+      },
+      {
+        "id": "abu_ungu",
+        "main": "#8F8A9C",
+        "trim": "#E8DCC4",
+        "uOffset": 0.75
+      }
+    ],
+    "hoodie": [
+      {
+        "id": "abu",
+        "main": "#A39B93",
+        "trim": "#FAF3E7",
+        "uOffset": 0.0
+      },
+      {
+        "id": "terong",
+        "main": "#6C5A8E",
+        "trim": "#F2C230",
+        "uOffset": 0.25
+      },
+      {
+        "id": "lumut",
+        "main": "#5E8C6A",
+        "trim": "#F1E5CB",
+        "uOffset": 0.5
+      },
+      {
+        "id": "bata",
+        "main": "#C8553D",
+        "trim": "#3B332C",
+        "uOffset": 0.75
+      }
     ]
+  },
+  "accessories": {
+    "note": "One primitive each, material avatar_palette (the same strip, so the game's attach + no-mips path works unchanged), skinned to the shared 18 joints. Variant = uOffset, step 1/4. 'none' has no mesh. incompatibleHair lists hair kinds that clip.",
+    "kinds": [
+      "none",
+      "glasses",
+      "headphones",
+      "towel_shoulder",
+      "lollipop"
+    ],
+    "none": {
+      "mesh": null
+    },
+    "glasses": {
+      "mesh": "avatars/acc_glasses.glb",
+      "bone": "head",
+      "incompatibleHair": [],
+      "variants": [
+        {
+          "id": "hitam",
+          "frame": "#3B332C",
+          "uOffset": 0.0
+        },
+        {
+          "id": "penyu",
+          "frame": "#8A5236",
+          "uOffset": 0.25
+        },
+        {
+          "id": "merah",
+          "frame": "#D84436",
+          "uOffset": 0.5
+        },
+        {
+          "id": "gading",
+          "frame": "#F1E5CB",
+          "uOffset": 0.75
+        }
+      ]
+    },
+    "headphones": {
+      "mesh": "avatars/acc_headphones.glb",
+      "bone": "head",
+      "incompatibleHair": [
+        "helm_ojek",
+        "bucket"
+      ],
+      "variants": [
+        {
+          "id": "arang",
+          "band": "#3B332C",
+          "pads": "#D9584A",
+          "uOffset": 0.0
+        },
+        {
+          "id": "gading",
+          "band": "#F1E5CB",
+          "pads": "#3F86C9",
+          "uOffset": 0.25
+        },
+        {
+          "id": "kunyit",
+          "band": "#EDBE3C",
+          "pads": "#3B332C",
+          "uOffset": 0.5
+        },
+        {
+          "id": "laut",
+          "band": "#3F86C9",
+          "pads": "#F1E5CB",
+          "uOffset": 0.75
+        }
+      ]
+    },
+    "towel_shoulder": {
+      "mesh": "avatars/acc_towel_shoulder.glb",
+      "bone": "spine2",
+      "incompatibleHair": [],
+      "variants": [
+        {
+          "id": "putih_bara",
+          "cloth": "#F4EEDF",
+          "stripe": "#D9584A",
+          "uOffset": 0.0
+        },
+        {
+          "id": "putih_laut",
+          "cloth": "#F4EEDF",
+          "stripe": "#3F86C9",
+          "uOffset": 0.25
+        },
+        {
+          "id": "kunyit",
+          "cloth": "#F2D87A",
+          "stripe": "#FAF3E7",
+          "uOffset": 0.5
+        },
+        {
+          "id": "daun",
+          "cloth": "#9CCFB0",
+          "stripe": "#FAF3E7",
+          "uOffset": 0.75
+        }
+      ]
+    },
+    "lollipop": {
+      "mesh": "avatars/acc_lollipop.glb",
+      "bone": "head",
+      "incompatibleHair": [],
+      "variants": [
+        {
+          "id": "stroberi",
+          "candy": "#E0483E",
+          "stick": "#FAF3E7",
+          "uOffset": 0.0
+        },
+        {
+          "id": "jeruk",
+          "candy": "#F39A2C",
+          "stick": "#FAF3E7",
+          "uOffset": 0.25
+        },
+        {
+          "id": "melon",
+          "candy": "#4EC283",
+          "stick": "#FAF3E7",
+          "uOffset": 0.5
+        },
+        {
+          "id": "anggur",
+          "candy": "#8E6BBF",
+          "stick": "#FAF3E7",
+          "uOffset": 0.75
+        }
+      ]
+    }
+  },
+  "incompatible": [
+    {
+      "accessory": "headphones",
+      "hair": "helm_ojek"
+    },
+    {
+      "accessory": "headphones",
+      "hair": "bucket"
+    }
+  ],
+  "flair": {
+    "note": "Static table props: 4 unskinned meshes in ONE file sharing ONE material (avatar_flair, the same strip texture, never offset) so the game can merge or instance them: no draw call per seat. Mesh origin = contact point on the table top, front = +Z.",
+    "mesh": "avatars/flair.glb",
+    "material": "avatar_flair",
+    "kinds": [
+      "kopi",
+      "teh",
+      "es_jeruk",
+      "gorengan"
+    ],
+    "nodes": {
+      "kopi": "flair_kopi",
+      "teh": "flair_teh",
+      "es_jeruk": "flair_es_jeruk",
+      "gorengan": "flair_gorengan"
+    },
+    "placement": "table top y = 0.75 m; suggested anchor in the seat's local frame: 0.30 m to the avatar's right, 0.16 m inside the table edge",
+    "colours": {
+      "glass": "#DCEBE8",
+      "kopi": "#3A2A22",
+      "teh": "#C4682E",
+      "jeruk": "#F5A12E",
+      "ice": "#F6FAF8",
+      "straw": "#D84436",
+      "saucer": "#F1E5CB",
+      "metal": "#B9B4AC",
+      "plate": "#F4EEDF",
+      "plate_rim": "#3F86C9",
+      "fried": "#E0A23C",
+      "fried_dark": "#B9762B",
+      "chili": "#4EC283",
+      "peel": "#F2C230",
+      "paper_liner": "#C9A46A",
+      "teh_light": "#E08A3C"
+    }
   },
   "fixed": {
     "pants": "#5C5148",
