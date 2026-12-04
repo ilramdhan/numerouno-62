@@ -169,7 +169,8 @@ export const clientMessageSchema = z.discriminatedUnion('type', [
 
 /** A final place per seat (rules `standings`, GDD §4.3). */
 const placeRow = z.strictObject({ player: seat, place: z.int().min(1).max(KNOBS.players.max) });
-const seatInfo = z.strictObject({ name, bot: z.boolean(), connected: z.boolean(), ready: z.boolean() });
+/** `reconnecting`: socket lost, seat held for the room's `disconnectGraceSec` (badge). */
+const seatInfo = z.strictObject({ name, bot: z.boolean(), connected: z.boolean(), reconnecting: z.boolean(), ready: z.boolean() });
 export const ERROR_CODES = ['badMessage', 'badVersion', 'rateLimited', 'roomNotFound', 'roomFull', 'notHost', 'illegalAction', 'resumeExpired', 'internal',
   // Room layer (M2-E2-S02).
   'notInRoom', 'roomStarted', 'kicked', 'invalidRequest', 'notImplemented'] as const;

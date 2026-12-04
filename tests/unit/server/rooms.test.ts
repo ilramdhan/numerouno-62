@@ -149,11 +149,11 @@ describe('RoomManager', () => {
     expect(rooms.get(code)).toBeUndefined();
   });
 
-  it('socket close is a leave (grace is M2-E3-S01)', () => {
+  it('socket close holds the seat (reconnecting) and keeps the host role; grace is reconnect.test.ts', () => {
     const { host, join, rooms } = setup();
     const g = join();
     rooms.disconnect(host);
-    expect(g.last('roomUpdate').host).toBe(1);
+    expect(g.last('roomUpdate')).toMatchObject({ host: 0, seats: [{ name: 'Host', connected: false, reconnecting: true }, expect.anything(), null, null] });
   });
 
   it('start: needs ≥2 seats; compacts holes; each human gets only its own hand', () => {
@@ -230,8 +230,9 @@ describe('ws integration', () => {
   const sockets: WebSocket[] = [];
   afterEach(async () => { for (const s of sockets.splice(0)) s.close(); await server?.close(); });
 
+  const graceTimers: (() => void)[] = [];
   async function boot() {
-    const rooms = new RoomManager({ randomBytes: bytes(7), schedule: () => {} });
+    const rooms = new RoomManager({ randomBytes: bytes(7), schedule: (fn) => { graceTimers.push(fn); } });
     server = await createServer({
       port: 0, host: '127.0.0.1', onMessage: rooms.handle, onClose: rooms.disconnect,
       inviteRedirect: (code) => rooms.get(code) ? `http://client.test/?room=${code}` : null,
@@ -292,13 +293,15 @@ describe('ws integration', () => {
     expect((await fetch(`${base}/r/ZZZZZZ`, { redirect: 'manual' })).status).toBe(404);
   });
 
-  it('closing the socket leaves the room (destroyed when empty)', async () => {
+  it('closing the socket holds the seat for the grace, then leaves (room destroyed when empty)', async () => {
     const rooms = await boot();
     const h = await client();
     h.send({ type: 'create', config: config(2), private: false });
     const { code } = await h.next('joined');
     h.ws.close();
-    for (let i = 0; i < 50 && rooms.get(code); i++) await new Promise(r => setTimeout(r, 10));
+    for (let i = 0; i < 50 && rooms.get(code)!.seats[0]!.conn; i++) await new Promise(r => setTimeout(r, 10));
+    expect(rooms.get(code)!.seats[0]!.grace).not.toBeNull();
+    graceTimers.splice(0).forEach(fn => fn());
     expect(rooms.get(code)).toBeUndefined();
   });
 });

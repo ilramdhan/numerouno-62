@@ -33,7 +33,7 @@ const clientSamples: ClientMessage[] = [
 const serverSamples: ServerMessage[] = [
   { v, type: 'welcome', rulesVersion: 0 },
   { v, type: 'joined', code: 'ZZZ999', seat: 0, resumeToken: token },
-  { v, type: 'roomUpdate', code: 'ABC234', host: 0, private: true, started: false, config: config as never, seats: [{ name: 'Budi', bot: false, connected: true, ready: false }, null] },
+  { v, type: 'roomUpdate', code: 'ABC234', host: 0, private: true, started: false, config: config as never, seats: [{ name: 'Budi', bot: false, connected: true, reconnecting: false, ready: false }, null] },
   { v, type: 'ack', id: 7 },
   { v, type: 'events', seq: 3, events: [{ type: 'CardsDrawn', player: 1, count: 2, cards: [1, 2] }, { type: 'CardsDrawn', player: 2, count: 3 }, { type: 'HandsRotated', direction: -1 }, { type: 'RoundEnded', winner: 2 }] },
   { v, type: 'snapshot', view: viewFor(startRound(validateConfig(config), 7, 0).state, 1) },

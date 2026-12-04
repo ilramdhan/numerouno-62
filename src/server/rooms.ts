@@ -10,7 +10,13 @@
 // - Leave: before start (and between rounds) the seat is freed; during a round the seat stays, marked disconnected
 //   (bot takeover is M2-E4-S03, grace is M2-E3-S01). Host leaving ⇒ host passes to the next connected human after
 //   them; no connected human left ⇒ room destroyed.
-// - Kick: host only, not during a round, never self. The kicked connection cannot rejoin that room.
+// - Kick: host only, not during a round, never self. The kicked seat's resume token and connection are banned from the
+//   room. ponytail: a fresh socket + `join` still gets back in; real bans need identity (M3 accounts).
+// - Reconnect (M2-E3-S01, arch §4, ADR-003): socket close ⇒ seat held `reconnecting` for `config.disconnectGraceSec`
+//   (host role kept); in a round its turns are auto-played (Santai stopgap). `resume {token, lastSeq}` rebinds a new
+//   socket to the seat, rotates the token, and sends `joined`, the redacted `events` after `lastSeq` from a bounded
+//   per-room backlog, then a fresh `snapshot` (the snapshot is always the truth; a gap in the backlog ⇒ snapshot only).
+//   Grace expiry ⇒ the old leave semantics: lobby/postRound seat freed, in-round seat stays bot-covered; token dead.
 // - Rematch: after `roundOver`, seats + config stay; `ready` from a strict majority of connected humans starts the
 //   next round. The host may also `start` it directly.
 // - Game loop (M2-E2-S03, arch §3): intent → seat check → match against `legalActions` → apply → ack the sender →
@@ -20,7 +26,7 @@
 import { PROTOCOL_VERSION, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH, redactEvents, viewFor, type ClientMessage, type ServerMessage } from '@numerouno/protocol';
 import {
   KNOBS, RULES_VERSION, applyAction, legalActions, matchWinner, roundScore, standings, startRound, targetPoints, validateConfig,
-  type Action, type GameState, type RoomConfig, type RoundRecord,
+  type Action, type GameEvent, type GameState, type RoomConfig, type RoundRecord,
 } from '@numerouno/rules';
 import { botDecide, botOffTurn, kejamMemory, kejamObserve, type BotTier, type KejamMemory } from '@numerouno/bots';
 
@@ -35,8 +41,10 @@ export interface Seat {
   bot: BotLevel | null;
   conn: Conn | null;
   ready: boolean;
-  /** Opaque 128-bit resume token (humans only); M2-E3-S01 consumes it. */
+  /** Opaque 128-bit resume token (humans only); rotated on every resume, null once the seat can no longer resume. */
   token: string | null;
+  /** Set while the socket is gone and the grace timer runs; the timer only acts if this is still its own mark. */
+  grace: object | null;
   /** Match standing so far (GDD §4); a seat that joins between rounds starts at zero. */
   points: number;
   roundWins: number;
@@ -54,8 +62,10 @@ export interface Room {
   seats: (Seat | null)[];
   phase: 'lobby' | 'playing' | 'postRound';
   game: GameState | null;
-  /** Connection ids the host kicked; they may not rejoin. */
-  readonly banned: Set<number>;
+  /** Kicked connection ids and resume tokens; they may not rejoin/resume. */
+  readonly banned: Set<number | string>;
+  /** Raw events of the live round's last `backlogSize` actions, for resume (redacted per seat on send). */
+  log: { seq: number; events: readonly GameEvent[] }[];
   /** Rounds of the current match, oldest first; the last is live while `phase === 'playing'` (ADR-003, M3 persistence). */
   rounds: LiveRound[];
   /** Seats at the current match's first deal; sizes the match target. 0 = no match running. */
@@ -75,11 +85,15 @@ export interface RoomDeps {
   schedule?: (fn: () => void, ms: number) => void;
   /** Illegal intents in a row before the connection is closed (legit races are not strikes, floods are). */
   maxIllegalIntents?: number;
+  /** Actions of event backlog kept per room for `resume`; an older `lastSeq` gets a snapshot only. */
+  backlogSize?: number;
 }
 
 /** Default bot pacing: under Santai's ~1.2 s (arch §5) since the client animation adds its own beat. */
 export const DEFAULT_BOT_DELAY_MS = 900;
 export const DEFAULT_MAX_ILLEGAL_INTENTS = 20;
+/** ~2 minutes of a 4-player table; a client away longer rebuilds from the snapshot. */
+export const DEFAULT_BACKLOG_SIZE = 128;
 
 const v = PROTOCOL_VERSION;
 const DEFAULT_NAME = 'Player';
@@ -105,12 +119,16 @@ export class RoomManager {
   private readonly maxIllegal: number;
   private readonly illegalRun = new Map<Conn, number>();
   private readonly pumpPending = new WeakSet<Room>();
+  private readonly backlogSize: number;
+  /** Live resume tokens (and kicked ones, until the room dies) → their room. */
+  private readonly tokens = new Map<string, Room>();
 
   constructor(private readonly deps: RoomDeps) {
     this.maxCodeTries = deps.maxCodeTries ?? 20;
     this.botDelayMs = deps.botDelayMs ?? DEFAULT_BOT_DELAY_MS;
-    this.schedule = deps.schedule ?? ((fn, ms) => { setTimeout(fn, ms); });
+    this.schedule = deps.schedule ?? ((fn, ms) => { setTimeout(fn, ms).unref(); });
     this.maxIllegal = deps.maxIllegalIntents ?? DEFAULT_MAX_ILLEGAL_INTENTS;
+    this.backlogSize = deps.backlogSize ?? DEFAULT_BACKLOG_SIZE;
   }
 
   /** Dispatch hook for `createServer({ onMessage })`. Errors go back to the sender only. */
@@ -123,11 +141,28 @@ export class RoomManager {
     }
   };
 
-  /** Socket closed. ponytail: immediate leave; M2-E3-S01 replaces this with a `disconnectGraceSec` hold. */
+  /** Socket closed: the seat is held `reconnecting` for `disconnectGraceSec`, then left (see header). */
   readonly disconnect = (conn: Conn): void => {
-    if (this.roomOf.has(conn)) this.leave(conn);
+    const room = this.roomOf.get(conn);
     this.names.delete(conn);
     this.illegalRun.delete(conn);
+    if (!room) return;
+    this.roomOf.delete(conn);
+    const seat = room.seats[this.seatOf(room, conn)]!;
+    const mark = {};
+    seat.conn = null;
+    seat.grace = mark;
+    this.schedule(() => {
+      if (seat.grace !== mark || this.rooms.get(room.code) !== room) return; // resumed, or room gone
+      seat.grace = null;
+      this.dropToken(seat);
+      const i = room.seats.indexOf(seat);
+      if (i < 0) return; // kicked meanwhile
+      if (room.phase !== 'playing') room.seats[i] = null;
+      this.afterDeparture(room, i);
+    }, room.config.disconnectGraceSec * 1000);
+    this.broadcast(room);
+    if (room.phase === 'playing') this.pump(room); // the held seat may be the one to move
   };
 
   get(code: string): Room | undefined { return this.rooms.get(code); }
@@ -138,8 +173,13 @@ export class RoomManager {
   /** Called by the game loop (M2-E2-S03) when a round ends: opens the rematch vote. */
   roundOver(room: Room): void {
     room.phase = 'postRound';
-    // Humans who left mid-round give their seat back; bots and present humans keep theirs.
-    room.seats = room.seats.map(s => s && (s.bot || s.conn) ? { ...s, ready: s.bot !== null } : null);
+    // Humans who left mid-round give their seat back; bots, present and reconnecting humans keep theirs (same object:
+    // a grace timer finds its seat by identity).
+    room.seats = room.seats.map(s => {
+      if (!s || !(s.bot || s.conn || s.grace)) { if (s) this.dropToken(s); return null; }
+      s.ready = s.bot !== null;
+      return s;
+    });
     this.broadcast(room);
   }
 
@@ -162,7 +202,7 @@ export class RoomManager {
       }
       case 'ready': return this.ready(conn);
       case 'intent': return this.onIntent(this.memberRoom(conn), conn, msg);
-      case 'resume': throw new RoomError('notImplemented', 'resume lands in M2-E3-S01');
+      case 'resume': return this.resume(conn, msg.token, msg.lastSeq);
       case 'queue': throw new RoomError('notImplemented', 'quick match lands in M2-E4-S01');
       case 'emote': throw new RoomError('notImplemented', 'emotes land in M2-E4-S02');
       case 'ping': return; // answered by the transport
@@ -197,6 +237,8 @@ export class RoomManager {
     if (room.memo) room.memo = kejamObserve(room.memo, before, action, r.events);
     room.game = r.state;
     room.rounds.at(-1)!.actions.push(action);
+    room.log.push({ seq: r.state.seq, events: r.events });
+    if (room.log.length > this.backlogSize) room.log.shift();
     // Events animate; the snapshot after them carries the seat's fresh `legal` (parity with the offline host's update).
     // ponytail: a full view per action (~1–2 KB/seat, turn-paced). Switch to events + legal-only if bandwidth matters.
     room.seats.forEach((s, i) => {
@@ -246,7 +288,7 @@ export class RoomManager {
     const target = targetPoints(room.config.baseTarget, room.matchPlayers);
     const champ = matchWinner(totals, target);
     const places = champ === null ? null
-      : standings(seated.map((s, i) => ({ player: i, points: s.points, roundWins: s.roundWins, bestRound: s.bestRound, left: !s.bot && !s.conn })));
+      : standings(seated.map((s, i) => ({ player: i, points: s.points, roundWins: s.roundWins, bestRound: s.bestRound, left: !s.bot && !s.conn && !s.grace })));
     for (const s of seated) s.conn?.send({ v, type: 'roundEnd', winner, score, totals, target, matchWinner: champ, standings: places });
     if (champ !== null) room.matchPlayers = 0;
     this.roundOver(room);
@@ -255,7 +297,7 @@ export class RoomManager {
   private create(conn: Conn, config: RoomConfig, isPrivate: boolean): void {
     this.notInRoom(conn);
     const room: Room = {
-      code: this.freshCode(), config, private: isPrivate, host: 0, phase: 'lobby', game: null, banned: new Set(), rounds: [], matchPlayers: 0, memo: null,
+      code: this.freshCode(), config, private: isPrivate, host: 0, phase: 'lobby', game: null, banned: new Set(), log: [], rounds: [], matchPlayers: 0, memo: null,
       seats: Array.from({ length: Math.min(config.players, KNOBS.players.max) }, () => null),
     };
     this.rooms.set(room.code, room);
@@ -275,7 +317,8 @@ export class RoomManager {
 
   private seatHuman(room: Room, conn: Conn, i: number): void {
     const token = this.token();
-    room.seats[i] = { name: this.names.get(conn) ?? DEFAULT_NAME, bot: null, conn, ready: false, token, ...freshStanding };
+    room.seats[i] = { name: this.names.get(conn) ?? DEFAULT_NAME, bot: null, conn, ready: false, token, grace: null, ...freshStanding };
+    this.tokens.set(token, room);
     this.roomOf.set(conn, room);
     conn.send({ v, type: 'joined', code: room.code, seat: i, resumeToken: token });
     this.broadcast(room);
@@ -285,6 +328,7 @@ export class RoomManager {
     const room = this.memberRoom(conn);
     const i = this.seatOf(room, conn);
     this.roomOf.delete(conn);
+    this.dropToken(room.seats[i]!); // an explicit leave is not resumable
     if (room.phase === 'playing') {
       // ponytail: seat stays empty-handed in the round; M2-E4-S03 hands it to a bot.
       room.seats[i]!.conn = null;
@@ -301,6 +345,8 @@ export class RoomManager {
     const seat = room.seats[target];
     if (!seat || target === room.host) throw new RoomError('invalidRequest', 'no such seat to kick');
     room.seats[target] = null;
+    seat.grace = null;
+    if (seat.token) room.banned.add(seat.token); // stays in `tokens` so a resume gets `kicked`, not `resumeExpired`
     if (seat.conn) {
       room.banned.add(seat.conn.id);
       this.roomOf.delete(seat.conn);
@@ -322,7 +368,7 @@ export class RoomManager {
     if (room.phase === 'playing') throw new RoomError('roomStarted');
     const free = room.seats.indexOf(null);
     if (free < 0) throw new RoomError('roomFull');
-    room.seats[free] = { name: BOT_NAMES[level], bot: level, conn: null, ready: true, token: null, ...freshStanding };
+    room.seats[free] = { name: BOT_NAMES[level], bot: level, conn: null, ready: true, token: null, grace: null, ...freshStanding };
     this.broadcast(room);
   }
 
@@ -363,6 +409,7 @@ export class RoomManager {
     const { state } = startRound(config, seed, firstPlayer);
     room.rounds.push({ rulesVersion: RULES_VERSION, config, seed, firstPlayer, actions: [] });
     room.memo = seated.some(s => s.bot === 'kejam') ? kejamMemory(n) : null;
+    room.log = [];
     room.game = state;
     room.phase = 'playing';
     for (const s of seated) s.ready = s.bot !== null;
@@ -373,13 +420,18 @@ export class RoomManager {
 
   private afterDeparture(room: Room, seat: number): void {
     const connected = (i: number) => { const s = room.seats[i]; return !!s && !s.bot && !!s.conn; };
-    if (!room.seats.some((_, i) => connected(i))) {
+    const held = (i: number) => connected(i) || !!room.seats[i]?.grace;
+    if (!room.seats.some((_, i) => held(i))) {
       this.rooms.delete(room.code);
+      for (const [t, r] of this.tokens) if (r === room) this.tokens.delete(t);
       return;
     }
     if (seat === room.host) {
+      // Next connected human after the host; else a reconnecting one (it gets the role back on resume).
       const len = room.seats.length;
-      for (let k = 1; k <= len; k++) if (connected((seat + k) % len)) { room.host = (seat + k) % len; break; }
+      const next = (ok: (i: number) => boolean) => { for (let k = 1; k <= len; k++) if (ok((seat + k) % len)) return (seat + k) % len; return -1; };
+      const h = next(connected);
+      room.host = h >= 0 ? h : next(held);
     }
     if (room.phase === 'postRound' && this.majorityReady(room) && room.seats.filter(Boolean).length >= KNOBS.players.min) return this.start(room);
     this.broadcast(room);
@@ -389,9 +441,46 @@ export class RoomManager {
   private broadcast(room: Room): void {
     const m: ServerMessage = {
       v, type: 'roomUpdate', code: room.code, host: room.host, private: room.private, started: room.phase === 'playing', config: room.config,
-      seats: room.seats.map(s => s && { name: s.name, bot: s.bot !== null, connected: s.bot !== null || s.conn !== null, ready: s.ready }),
+      seats: room.seats.map(s => s && { name: s.name, bot: s.bot !== null, connected: s.bot !== null || s.conn !== null, reconnecting: s.grace !== null, ready: s.ready }),
     };
     for (const s of room.seats) s?.conn?.send(m);
+  }
+
+  /**
+   * Rebinds `conn` to the token's seat (closing a still-open old socket), rotates the token, then sends `joined`,
+   * `roomUpdate`, the events after `lastSeq` when the backlog still holds all of them, and a fresh snapshot.
+   */
+  private resume(conn: Conn, token: string, lastSeq: number): void {
+    this.notInRoom(conn);
+    const room = this.tokens.get(token);
+    if (room?.banned.has(token)) throw new RoomError('kicked', 'you were removed from this room');
+    const i = room ? room.seats.findIndex(s => s?.token === token) : -1;
+    if (!room || i < 0) throw new RoomError('resumeExpired');
+    const seat = room.seats[i]!;
+    if (seat.conn) { // half-open old socket: the new one wins
+      this.roomOf.delete(seat.conn);
+      seat.conn.close(4000, 'resumed elsewhere');
+    }
+    this.dropToken(seat);
+    seat.token = this.token();
+    this.tokens.set(seat.token, room);
+    seat.conn = conn;
+    seat.grace = null;
+    this.roomOf.set(conn, room);
+    conn.send({ v, type: 'joined', code: room.code, seat: i, resumeToken: seat.token });
+    this.broadcast(room);
+    const g = room.game;
+    if (!g) return;
+    const first = room.log[0]?.seq ?? g.seq + 1;
+    if (lastSeq < g.seq && lastSeq + 1 >= first) {
+      for (const e of room.log) if (e.seq > lastSeq) conn.send({ v, type: 'events', seq: e.seq, events: redactEvents(e.events, i) });
+    }
+    conn.send({ v, type: 'snapshot', view: viewFor(g, i) });
+  }
+
+  private dropToken(seat: Seat): void {
+    if (seat.token) this.tokens.delete(seat.token);
+    seat.token = null;
   }
 
   private notInRoom(conn: Conn): void {
