@@ -21,6 +21,7 @@ import { createAvatarLayer } from './scene/avatars';
 import { createCardLayer, layoutDemo } from './scene/cards';
 import { arenaTuning, cameraPreset, seatAnchors, WARUNG_TUNING, type ArenaTuning } from './scene/layout';
 import { ARENA_BUILT } from './scene/arenaUrls';
+import { registerServiceWorker } from './pwa/register';
 import { loadSettings } from './menu/menu';
 import { createWarungScene } from './scene/warung';
 import { createHud, parseHudDebug } from './hud/hud';
@@ -431,3 +432,5 @@ scene = asked && asked in scenes ? asked : 'title';
 addEventListener('resize', fit); fit();
 if (manual) scenes[scene].draw(); // ?manual=1: no loop; only window.game.step() moves the game
 else { timer.update(clock.now() * 1000); renderer.setAnimationLoop(tick); setInterval(fallback, 50); }
+
+registerServiceWorker();
