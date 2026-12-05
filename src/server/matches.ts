@@ -212,10 +212,10 @@ export function memoryMatches(now: () => Date = () => new Date()): Matches & { r
 const LEADERBOARD_MODES: readonly string[] = KNOBS.mode.values.filter(m => m !== 'custom');
 
 /**
- * `GET /api/leaderboard?mode=<queue mode>&season=current|all` (default `current`) → `{ rows: LeaderboardRow[] }`.
+ * `GET /api/leaderboard?mode=<queue mode>&season=current|all` (default `current`) → `{ rows: LeaderboardRow[] (top 50), me: LeaderboardRow | null }` (`me` = the session user's row, if listed).
  * Returns true when it handled the request. `matches` null = persistence off → 503.
  */
-export function leaderboardHttp(matches: Matches | null) {
+export function leaderboardHttp(matches: Matches | null, userIdOf?: (req: IncomingMessage) => string | null) {
   return (req: IncomingMessage, res: ServerResponse): boolean => {
     const u = new URL(req.url ?? '/', 'http://x');
     if (u.pathname !== '/api/leaderboard') return false;
@@ -227,7 +227,10 @@ export function leaderboardHttp(matches: Matches | null) {
     if (req.method !== 'GET') send(405, { error: 'GET only' });
     else if (!matches) send(503, { error: 'leaderboard unavailable' });
     else if (!LEADERBOARD_MODES.includes(mode) || (season !== 'current' && season !== 'all')) send(400, { error: 'bad mode or season' });
-    else matches.leaderboard(mode, season).then(rows => send(200, { rows }), (e: unknown) => {
+    else matches.leaderboard(mode, season, 1000).then(all => {
+      const uid = userIdOf?.(req); // own row pinned even beyond the top 50
+      send(200, { rows: all.slice(0, 50), me: (uid && all.find(r => r.userId === uid)) || null });
+    }, (e: unknown) => {
       console.error('leaderboard error', (e as Error).message);
       if (!res.headersSent) send(500, { error: 'internal' });
     });

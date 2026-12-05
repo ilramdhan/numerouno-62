@@ -5,6 +5,7 @@ import { MAX_NAME_LENGTH } from '@numerouno/protocol';
 import type { User, Users } from './users';
 import type { Mailer } from './mailer';
 import type { History } from './history';
+import type { Matches } from './matches';
 import type { Friends, Presence } from './friends';
 import { pkceChallenge, type OAuthProvider } from './oauth';
 
@@ -134,6 +135,8 @@ export interface AuthDeps {
   onMerge?: (guestId: string, targetId: string) => void;
   /** Match history (M3-E2-S03); absent = GET /api/history answers 503. */
   history?: History;
+  /** All-time stats (M3-E5-S01); absent = GET /api/stats/me answers 503. */
+  matches?: Pick<Matches, 'stats'>;
   /** Friends (M3-E3-S01); absent = /api/friends* answers 503. */
   friends?: Friends;
   /** Delivers a room invite from `from` to friend `to` (M3-E3-S02). */
@@ -179,7 +182,7 @@ export function createAuthApi(d: AuthDeps): AuthApi {
     if ((path === '/api/guest' || path === '/api/logout') && !post) throw new HttpError(405, 'POST only');
     if (path.startsWith('/api/auth/magic/') && !post) throw new HttpError(405, 'POST only');
     if ((path.startsWith('/api/auth/google/') || path === '/api/auth/providers') && req.method !== 'GET') throw new HttpError(405, 'GET only');
-    if ((path === '/api/me' || path === '/api/history') && req.method !== 'GET') throw new HttpError(405, 'GET only');
+    if ((path === '/api/me' || path === '/api/history' || path === '/api/stats/me') && req.method !== 'GET') throw new HttpError(405, 'GET only');
     if (path === '/api/friends' && req.method !== 'GET') throw new HttpError(405, 'GET only');
     if (FRIEND_POSTS.has(path) && !post) throw new HttpError(405, 'POST only');
     // CSRF (ADR-009): POSTs must be JSON, which a cross-site form cannot send without a CORS preflight.
@@ -210,6 +213,11 @@ export function createAuthApi(d: AuthDeps): AuthApi {
         const raw = Number(new URL(req.url!, 'http://x').searchParams.get('limit') ?? 50);
         const limit = Math.min(50, Math.max(1, Number.isFinite(raw) ? Math.floor(raw) : 50));
         return reply(res, 200, { matches: await d.history.recent(claims.sub, limit) });
+      }
+      case '/api/stats/me': {
+        if (!d.matches) throw new HttpError(503, 'stats unavailable');
+        if (!claims || !await users.getUser(claims.sub)) throw new HttpError(401, 'not signed in');
+        return reply(res, 200, { stats: await d.matches.stats(claims.sub) });
       }
       case '/api/friends': case '/api/friends/request': case '/api/friends/accept': case '/api/friends/remove': case '/api/friends/block': case '/api/friends/invite': {
         const f = d.friends;

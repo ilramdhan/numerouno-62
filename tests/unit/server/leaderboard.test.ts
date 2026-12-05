@@ -71,7 +71,7 @@ describe('GET /api/leaderboard', () => {
     expect((await call(memoryMatches(), '/api/leaderboard?mode=custom')).status).toBe(400);
     expect((await call(memoryMatches(), '/api/leaderboard?mode=noMercy&season=2026')).status).toBe(400);
     expect((await call(memoryMatches(), '/api/leaderboard?mode=noMercy', 'POST')).status).toBe(405);
-    expect(await call(memoryMatches(), '/api/leaderboard?mode=allWild&season=all')).toEqual({ handled: true, status: 200, body: { rows: [] } });
+    expect(await call(memoryMatches(), '/api/leaderboard?mode=allWild&season=all')).toEqual({ handled: true, status: 200, body: { rows: [], me: null } });
     expect((await call(memoryMatches(), '/api/me')).handled).toBe(false);
   });
 });

@@ -54,7 +54,7 @@ const runAbuseScan = () => void (db && scanAbuse(db, abuseCfg)
 const abuseTimer = db ? setInterval(runAbuseScan, scanSec * 1000).unref() : null;
 runAbuseScan();
 const ipHashOf = db && jwtSecret ? ipHasher(process.env.ABUSE_SALT || jwtSecret) : undefined;
-const leaderboardApi = leaderboardHttp(matches);
+const leaderboardApi = leaderboardHttp(matches, (req) => auth.userIdOf(req));
 const rooms = new RoomManager({
   ...(matches ? { matches } : {}),
   emotes: { count: chips.length, ...emotes },
@@ -64,7 +64,7 @@ const rooms = new RoomManager({
 });
 const presence = createPresence(rooms.inGame.bind(rooms));
 const mailer = mailerFromEnv(process.env); // throws (server refuses to start) for any transport but unset/log
-const auth = createAuthApi({ users: db ? pgUsers(db) : null, secret: jwtSecret, mailer, clientUrl, google: oauthFromEnv(process.env), onMerge: rooms.rebindUser, ...(db ? { history: pgHistory(db), friends: pgFriends(db), presence: presence.get, invite: (from, to) => {
+const auth = createAuthApi({ users: db ? pgUsers(db) : null, secret: jwtSecret, mailer, clientUrl, google: oauthFromEnv(process.env), onMerge: rooms.rebindUser, ...(db ? { history: pgHistory(db), ...(matches ? { matches } : {}), friends: pgFriends(db), presence: presence.get, invite: (from, to) => {
   const code = rooms.lobbyCodeOf(from.id);
   return !code ? 'noRoom' : presence.push(to, { v: PROTOCOL_VERSION, type: 'invite', code, from: from.displayName }) ? 'ok' : 'offline';
 } } : {}) });

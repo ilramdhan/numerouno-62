@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createAuthApi, SESSION_COOKIE } from '../../../src/server/auth';
 import { memoryHistory, type HistoryEntry } from '../../../src/server/history';
+import { memoryMatches } from '../../../src/server/matches';
 import { memoryUsers } from '../../../src/server/users';
 import { createServer, type RunningServer } from '../../../src/server/index';
 
@@ -12,15 +13,15 @@ const entry = (i: number): HistoryEntry => ({ matchId: `m${i}`, mode: 'noMercy',
 let server: RunningServer | undefined;
 afterEach(async () => { await server?.close(); server = undefined; });
 
-async function start(withHistory = true) {
+async function start(withHistory = true, withStats = false) {
   const users = memoryUsers(), u = await users.findOrCreateGuest(createHash('sha256').update('k'.repeat(22)).digest('hex'), 'Ana');
   const seed = { [u.id]: Array.from({ length: 60 }, (_, i) => entry(i)) };
-  const auth = createAuthApi({ users, secret: SECRET, ...(withHistory ? { history: memoryHistory(seed) } : {}) });
+  const auth = createAuthApi({ users, secret: SECRET, ...(withHistory ? { history: memoryHistory(seed) } : {}), ...(withStats ? { matches: memoryMatches() } : {}) });
   server = await createServer({ port: 0, host: '127.0.0.1', api: auth.http, userIdOf: auth.userIdOf });
   const base = `http://127.0.0.1:${server.address.port}`;
   const g = await fetch(`${base}/api/guest`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ deviceKey: 'k'.repeat(22) }) });
   const cookie = `${SESSION_COOKIE}=${/nu_session=([^;]*)/.exec(g.headers.get('set-cookie')!)![1]}`;
-  return { get: (q = '') => fetch(`${base}/api/history${q}`, { headers: { cookie } }), anon: () => fetch(`${base}/api/history`), base };
+  return { get: (q = '') => fetch(`${base}/api/history${q}`, { headers: { cookie } }), anon: () => fetch(`${base}/api/history`), stats: (c: string | null = cookie) => fetch(`${base}/api/stats/me`, c ? { headers: { cookie: c } } : {}), base };
 }
 
 describe('GET /api/history', () => {
@@ -41,4 +42,18 @@ describe('GET /api/history', () => {
     expect((await (await s.get('?limit=abc')).json()).matches).toHaveLength(50);
   });
   it('memory repo: unknown user is empty', async () => { expect(await memoryHistory().recent('nobody', 5)).toEqual([]); });
+});
+
+describe('GET /api/stats/me', () => {
+  it('401 without a session, 503 without matches', async () => {
+    const s = await start(true, true);
+    expect((await s.stats(null)).status).toBe(401);
+    await server!.close();
+    expect((await (await start(true, false)).stats()).status).toBe(503);
+  });
+  it('200 with { stats: [] } for a user with no games', async () => {
+    const s = await start(true, true), r = await s.stats();
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual({ stats: [] });
+  });
 });

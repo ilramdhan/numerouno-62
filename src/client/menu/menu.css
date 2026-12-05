@@ -68,8 +68,24 @@
 .history-row { display: grid; gap: 2px 8px; padding: 8px 12px; background: var(--paper); border: 1px solid var(--mist); border-radius: 12px; }
 .history-meta, .history-opps { font-size: 14px; }
 .history-place { font-weight: 600; }
-#lb-history-h:focus { outline: none; }
+#lb-history-h:focus, #lb-profile-h:focus, #lb-board-h:focus { outline: none; }
 .friends { display: grid; gap: 8px; justify-items: center; width: 100%; }
 .friends-lists { display: grid; gap: 8px; width: 100%; }
 .friends-lists .history-row .menu-btn { min-height: 48px; justify-self: start; }
 #lb-friends-h:focus { outline: none; }
+
+/* M3-E5-S01 presence dot: shape (filled vs hollow ring) AND colour; #1E7B34 on --paper is 4.9:1 */
+.presence-dot { display: inline-block; width: 12px; height: 12px; margin-right: 8px; border-radius: 50%; border: 2px solid var(--ink); background: transparent; vertical-align: -1px; }
+.presence-dot.on { border-color: #1E7B34; background: #1E7B34; }
+/* stats + leaderboard tables */
+.stats-wrap { overflow-x: auto; }
+.stats-table { width: 100%; border-collapse: collapse; background: var(--paper); border: 1px solid var(--mist); font-size: 14px; }
+.stats-table caption { text-align: left; padding: 4px 0; }
+.stats-table th, .stats-table td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--mist); }
+.stats-table thead th { background: var(--gold); }
+.stats-table .lb-me { background: var(--gold); }
+.menu-btn[aria-pressed='true'] { background: var(--gold); border-color: var(--gold-dark); }
+.menu-btn:focus-visible, .menu-input:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.history { min-width: 0; }
+.stats-wrap { max-width: 100%; overflow-x: auto; }
+@media (max-width: 480px) { .stats-table { font-size: 13px; } .stats-table th, .stats-table td { padding: 6px 5px; } }

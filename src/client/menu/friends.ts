@@ -27,7 +27,9 @@ export function createFriendsView(onOff?: () => void, roomCode?: () => string) {
     for (const p of rows) {
       const li = el('li', 'history-row');
       const state = dot ? (p.inGame ? t('friends.inGame') : p.online ? t('friends.online') : t('friends.offline')) : '';
-      li.append(el('strong', '', `${dot ? (p.online ? '● ' : '○ ') : ''}${p.displayName}`), el('span', 'history-meta', `@${p.handle}${state ? ` · ${state}` : ''}`), ...buttons(p));
+      const name = el('strong', '', p.displayName);
+      if (dot) name.prepend(el('span', `presence-dot${p.online ? ' on' : ''}`, '', { 'aria-hidden': 'true' })); // filled+green online, hollow offline; state text follows
+      li.append(name, el('span', 'history-meta', `@${p.handle}${state ? ` · ${state}` : ''}`), ...buttons(p));
       ul.append(li);
     }
     return [el('h2', 'menu-legend', t(key)), ul];
