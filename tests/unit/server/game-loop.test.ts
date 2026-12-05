@@ -160,7 +160,7 @@ describe('game loop', () => {
     expect(replay(rec).state).toEqual(t.room().game);
   });
 
-  it('a human who leaves mid-round is played as Santai (stopgap) so the round still ends', () => {
+  it('a human who leaves mid-round is played by a takeover bot so the round still ends', () => {
     const t = table(2, ['santai']);
     t.send(t.cs[0]!, { type: 'start' });
     t.send(t.cs[1]!, { type: 'leave' });

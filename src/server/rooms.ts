@@ -7,16 +7,22 @@
 //   the round's `players` is the seated count.
 // - Privacy: every room is joinable by code (the invite link is how private rooms are reached). `private` only keeps
 //   it out of `publicRooms()` — the list quick-match backfill (M2-E4-S01) and spectating (M2-E4-S02) will read.
-// - Leave: before start (and between rounds) the seat is freed; during a round the seat stays, marked disconnected
-//   (bot takeover is M2-E4-S03, grace is M2-E3-S01). Host leaving ⇒ host passes to the next connected human after
+// - Leave: before start (and between rounds) the seat is freed; during a round a bot takes the seat over (below).
+//   Host leaving ⇒ host passes to the next connected human after
 //   them; no connected human left ⇒ room destroyed.
 // - Kick: host only, not during a round, never self. The kicked seat's resume token and connection are banned from the
 //   room. ponytail: a fresh socket + `join` still gets back in; real bans need identity (M3 accounts).
 // - Reconnect (M2-E3-S01, arch §4, ADR-003): socket close ⇒ seat held `reconnecting` for `config.disconnectGraceSec`
-//   (host role kept); in a round its turns are auto-played (Santai stopgap). `resume {token, lastSeq}` rebinds a new
+//   (host role kept); in a round its turns run on the turn timer. `resume {token, lastSeq}` rebinds a new
 //   socket to the seat, rotates the token, and sends `joined`, the redacted `events` after `lastSeq` from a bounded
 //   per-room backlog, then a fresh `snapshot` (the snapshot is always the truth; a gap in the backlog ⇒ snapshot only).
-//   Grace expiry ⇒ the old leave semantics: lobby/postRound seat freed, in-round seat stays bot-covered; token dead.
+//   Grace expiry ⇒ the leave semantics: lobby/postRound seat freed, in-round seat taken over by a bot; token dead.
+// - Bot takeover (M2-E4-S03): a mid-round leaver (explicit `leave` OR grace expiry) hands its seat, hand and standing to a
+//   `backfillBot` at once; it plays via the bot driver at `botDelayMs`, named "<name> (bot)" in `roomUpdate`, and the
+//   seat is marked `leftEarly` (M3 persistence; standings rank it last). Never reclaimed: the token is dead, and a
+//   returning leaver may only spectate (unranked rooms; ranked ones are closed to join). The bot keeps the seat for the
+//   rest of the match (it counts toward the rematch like any bot); the seat is freed when the match ends. The 3-timeout forfeit stays a forfeit (eliminated, no mercyBonus), not a takeover.
+//   Takeover seats are bots, so they never keep a room alive: no connected/held human left ⇒ room closed.
 // - Rematch: after `roundOver`, seats + config stay; `ready` from a strict majority of connected humans starts the
 //   next round. The host may also `start` it directly.
 // - Game loop (M2-E2-S03, arch §3): intent → seat check → match against `legalActions` → apply → ack the sender →
@@ -35,7 +41,7 @@
 //   `backfillBot` bots fill the rest. `leave` or a socket close drops a queued player. Quick-match rooms are `ranked`
 //   when a match starts with 2+ humans (a lone human vs bots is a bot game, PRD §3: never ranked); created rooms never
 //   are. Ranked rooms are private, closed to join-by-code and have no host controls (no kick/bot farming).
-import { PROTOCOL_VERSION, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH, redactEvents, viewFor, type Viewer, type ClientMessage, type ServerMessage } from '@numerouno/protocol';
+import { MAX_NAME_LENGTH, PROTOCOL_VERSION, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH, redactEvents, viewFor, type Viewer, type ClientMessage, type ServerMessage } from '@numerouno/protocol';
 import {
   KNOBS, RULES_VERSION, applyAction, forcedAction, legalActions, matchWinner, roundScore, standings, startRound, targetPoints, validateConfig,
   type Action, type GameEvent, type GameState, type RoomConfig, type RoundRecord,
@@ -57,6 +63,8 @@ export interface Seat {
   token: string | null;
   /** Set while the socket is gone and the grace timer runs; the timer only acts if this is still its own mark. */
   grace: object | null;
+  /** A human who left mid-round and whose seat a bot took over (M2-E4-S03); M3 persistence reads it. */
+  leftEarly: boolean;
   /** Turn timeouts in a row (reset by any accepted intent and by a new match); `TIMEOUTS_TO_FORFEIT` ⇒ forfeit. */
   timeouts: number;
   /** Match standing so far (GDD §4); a seat that joins between rounds starts at zero. */
@@ -155,7 +163,7 @@ const BOT_NAMES: Record<BotLevel, string> = { santai: 'Bot Santai', lihai: 'Bot 
 /** Thrown inside handlers; `handle` turns it into an `error` message to the sender. */
 /** Order-independent action identity (an intent's key order is the sender's, not the engine's). */
 const actionKey = (a: Action) => JSON.stringify(a, Object.keys(a).sort());
-const freshStanding = { points: 0, roundWins: 0, bestRound: 0, timeouts: 0 };
+const freshStanding = { points: 0, roundWins: 0, bestRound: 0, timeouts: 0, leftEarly: false };
 
 class RoomError extends Error {
   constructor(readonly code: ErrorCode, message?: string) { super(message ?? code); }
@@ -225,9 +233,9 @@ export class RoomManager {
       this.dropToken(seat);
       const i = room.seats.indexOf(seat);
       if (i < 0) return; // kicked meanwhile
-      if (room.phase !== 'playing') room.seats[i] = null;
+      if (room.phase === 'playing') this.takeover(seat); else room.seats[i] = null;
       this.afterDeparture(room, i);
-      if (this.live(room)) { this.arm(room); this.pump(room); } // now a left seat: Santai-covered
+      if (this.live(room)) { this.arm(room); this.pump(room); } // the bot may be the one to move
     }, room.config.disconnectGraceSec * 1000);
     this.broadcast(room);
     // The held seat keeps its turn timer: no instant auto-play while it may come back.
@@ -241,10 +249,10 @@ export class RoomManager {
   /** Called by the game loop (M2-E2-S03) when a round ends: opens the rematch vote. */
   roundOver(room: Room): void {
     room.phase = 'postRound';
-    // Humans who left mid-round give their seat back; bots, present and reconnecting humans keep theirs (same object:
+    // Taken-over seats are freed once the match is over; bots, present and reconnecting humans keep theirs (same object:
     // a grace timer finds its seat by identity).
     room.seats = room.seats.map(s => {
-      if (!s || !(s.bot || s.conn || s.grace)) { if (s) this.dropToken(s); return null; }
+      if (!s || (s.leftEarly && room.matchPlayers === 0) || !(s.bot || s.conn || s.grace)) { if (s) this.dropToken(s); return null; }
       s.ready = s.bot !== null;
       return s;
     });
@@ -323,11 +331,13 @@ export class RoomManager {
     else this.pump(room);
   }
 
-  /** Bot tier for a seat: its own, Santai for a human who left mid-round, null for a connected or reconnecting human. */
-  private tierOf(room: Room, i: number): BotTier | null {
-    const s = room.seats[i];
-    // ponytail: a human who LEFT plays as Santai; M2-E4-S03 (bot takeover) replaces this. Reconnecting seats run on the turn timer.
-    return s?.bot ?? (s && !s.conn && !s.grace ? 'santai' : null);
+  /** Bot tier for a seat (a taken-over leaver's included); null for a connected or reconnecting human. */
+  private tierOf(room: Room, i: number): BotTier | null { return room.seats[i]?.bot ?? null; }
+
+  /** Mid-round leaver ⇒ bot at the same seat, hand and standing kept (see header). */
+  private takeover(seat: Seat): void {
+    const tag = ' (bot)';
+    Object.assign(seat, { name: seat.name.slice(0, MAX_NAME_LENGTH - tag.length) + tag, bot: this.qm.backfillBot, conn: null, grace: null, ready: true, timeouts: 0, leftEarly: true });
   }
 
   private snapshot(room: Room, i: Viewer): ServerMessage {
@@ -393,7 +403,7 @@ export class RoomManager {
     const target = targetPoints(room.config.baseTarget, room.matchPlayers);
     const champ = matchWinner(totals, target);
     const places = champ === null ? null
-      : standings(seated.map((s, i) => ({ player: i, points: s.points, roundWins: s.roundWins, bestRound: s.bestRound, left: !s.bot && !s.conn && !s.grace })));
+      : standings(seated.map((s, i) => ({ player: i, points: s.points, roundWins: s.roundWins, bestRound: s.bestRound, left: s.leftEarly })));
     const re: ServerMessage = { v, type: 'roundEnd', winner, score, totals, target, matchWinner: champ, standings: places };
     for (const s of seated) s.conn?.send(re);
     for (const c of room.spectators.keys()) c.send(re);
@@ -521,12 +531,7 @@ export class RoomManager {
     this.roomOf.delete(conn);
     if (i < 0) { room.spectators.delete(conn); return; }
     this.dropToken(room.seats[i]!); // an explicit leave is not resumable
-    if (room.phase === 'playing') {
-      // ponytail: seat stays empty-handed in the round; M2-E4-S03 hands it to a bot.
-      room.seats[i]!.conn = null;
-    } else {
-      room.seats[i] = null;
-    }
+    if (room.phase === 'playing') this.takeover(room.seats[i]!); else room.seats[i] = null;
     this.afterDeparture(room, i);
     if (room.phase === 'playing') { this.arm(room); this.pump(room); } // the left seat may be the one to move
   }

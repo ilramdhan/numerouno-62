@@ -111,7 +111,7 @@ describe('reconnect', () => {
     expect(c.of('snapshot')).toHaveLength(1);
   });
 
-  it('resume after grace ⇒ resumeExpired; in-round seat stays bot-covered', () => {
+  it('resume after grace ⇒ resumeExpired; in-round seat taken over by a bot', () => {
     const t = setup();
     t.send(t.host, { type: 'start' });
     t.rooms.disconnect(t.g);
@@ -119,8 +119,8 @@ describe('reconnect', () => {
     const c = conn();
     t.send(c, { type: 'resume', token: t.token(t.g), lastSeq: 0 });
     expect(c.of('error').at(-1)).toMatchObject({ code: 'resumeExpired' });
-    expect(t.room().seats[1]).toMatchObject({ conn: null, grace: null });
-    expect(t.host.of('roomUpdate').at(-1)!.seats[1]).toMatchObject({ connected: false, reconnecting: false });
+    expect(t.room().seats[1]).toMatchObject({ conn: null, grace: null, leftEarly: true });
+    expect(t.host.of('roomUpdate').at(-1)!.seats[1]).toMatchObject({ bot: true, reconnecting: false });
   });
 
   it('token rotates: the old token is rejected after a resume; unknown token ⇒ resumeExpired', () => {
