@@ -19,7 +19,7 @@ describe.skipIf(!url)('pgMatches (postgres)', () => {
 
   const player = (seat: number, userId: string | null, placement: number) => ({
     seat, userId, displayName: userId ? 'Human' : 'Bot Lihai', botLevel: userId ? null : 'lihai', placement, score: 100 - seat,
-    eliminationsDealt: 0, eliminatedByMercy: seat === 1, leftEarly: seat === 1,
+    eliminationsDealt: 0, eliminatedByMercy: seat === 1, leftEarly: seat === 1, largestStackSurvived: 0,
   });
 
   it('writes the match and every seat, with a real user FK and a null bot user', async () => {

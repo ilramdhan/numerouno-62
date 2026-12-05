@@ -43,10 +43,10 @@
 //   are. Ranked rooms are private, closed to join-by-code and have no host controls (no kick/bot farming).
 import { MAX_NAME_LENGTH, PROTOCOL_VERSION, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH, redactEvents, viewFor, type Viewer, type ClientMessage, type ServerMessage } from '@numerouno/protocol';
 import {
-  KNOBS, RULES_VERSION, applyAction, forcedAction, legalActions, matchWinner, replay, roundScore, standings, startRound, targetPoints, validateConfig,
+  KNOBS, RULES_VERSION, applyAction, forcedAction, legalActions, matchWinner, roundScore, standings, startRound, targetPoints, validateConfig,
   type Action, type GameEvent, type GameState, type RoomConfig, type RoundRecord,
 } from '@numerouno/rules';
-import type { FinishedMatch, Matches } from './matches';
+import { roundMercyStats, type FinishedMatch, type Matches } from './matches';
 import { botDecide, botOffTurn, kejamMemory, kejamObserve, type BotTier, type KejamMemory } from '@numerouno/bots';
 
 import { newBucket, takeToken, type Bucket, type Conn } from './index';
@@ -443,19 +443,18 @@ export class RoomManager {
     if (!store) return;
     try {
       const rounds = structuredClone(room.rounds.map(r => ({ ...r }))) as RoundRecord[];
-      // Mercy knockouts per player, from a replay of each round (forfeits are not mercy). ponytail: eliminations_dealt stays 0
-      // (attribution of a knockout to a dealer needs stack tracking); add when the stats story needs it.
-      const mercy = seated.map(() => false);
+      // Mercy knockouts, dealt attribution and stack survival per seat: see roundMercyStats for the rule.
+      const mercy = seated.map(() => false), dealt = seated.map(() => 0), stack = seated.map(() => 0);
       for (const rec of rounds) {
-        const { state, events } = replay(rec);
-        for (const e of events) if (e.type === 'PlayerEliminated' && !state.players[e.player]!.forfeited) mercy[e.player] = true;
+        const r = roundMercyStats(rec, seated.length);
+        seated.forEach((_, i) => { mercy[i] ||= r.mercy[i]!; dealt[i]! += r.dealt[i]!; stack[i] = Math.max(stack[i]!, r.stack[i]!); });
       }
       const m: FinishedMatch = {
         ruleMode: room.config.mode, config: room.config, ranked: room.ranked, startedAt: new Date(room.matchStartedAt), endedAt: new Date(this.now()),
         seed: String(rounds[0]!.seed), rounds,
         players: seated.map((s, i) => ({
           seat: i, userId: s.userId, displayName: s.name, botLevel: s.bot, placement: places.find(p => p.player === i)!.place,
-          score: s.points, eliminationsDealt: 0, eliminatedByMercy: mercy[i]!, leftEarly: s.leftEarly,
+          score: s.points, eliminationsDealt: dealt[i]!, eliminatedByMercy: mercy[i]!, leftEarly: s.leftEarly, largestStackSurvived: stack[i]!,
         })),
       };
       store.record(m).catch(e => console.error('match persist failed:', (e as Error).message));
