@@ -1,8 +1,9 @@
 // Guest sessions (M3-E1-S01, ADR-009): HS256 JWT in an httpOnly cookie, node:crypto only, and the /api/* routes.
-import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { MAX_NAME_LENGTH } from '@numerouno/protocol';
 import type { User, Users } from './users';
+import type { Mailer } from './mailer';
 
 export const SESSION_COOKIE = 'nu_session';
 /** Session lifetime; a session past half of it is re-issued on use. */
@@ -75,12 +76,41 @@ export function loadJwtSecret(env: Record<string, string | undefined>): string |
   return s;
 }
 
+/** Magic-link token lifetime. */
+export const MAGIC_TTL_MS = 15 * 60_000;
+/** Rate limits: requests per email per 15 min, per IP per hour. */
+export const MAGIC_EMAIL_LIMIT = 3, MAGIC_IP_LIMIT = 10;
+const MAGIC_TOKEN_RE = /^[A-Za-z0-9_-]{43}$/; // 32 bytes, base64url
+
+/** Lowercased, trimmed address when it is plausible (<= 254 chars, exactly one @, non-empty parts, no whitespace); else null. */
+export function normalizeEmail(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const e = raw.trim().toLowerCase();
+  return e.length <= 254 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e) ? e : null;
+}
+
+/** Sliding-window counter in memory. ponytail: per process and lost on restart; move to Postgres/Redis when running 2+ servers. */
+function limiter(limit: number, windowMs: number) {
+  const hits = new Map<string, number[]>();
+  return (key: string, now: number): boolean => {
+    if (hits.size > 5000) for (const [k, v] of hits) if (v[v.length - 1]! <= now - windowMs) hits.delete(k);
+    const v = (hits.get(key) ?? []).filter(t => t > now - windowMs);
+    if (v.length >= limit) { hits.set(key, v); return false; }
+    v.push(now); hits.set(key, v);
+    return true;
+  };
+}
+
 export interface AuthDeps {
   /** Null (with secret null) = persistence off: /api/* answers 503 and every socket is anonymous. */
   users: Users | null;
   secret: string | null;
   /** Milliseconds clock; defaults to Date.now. */
   now?: () => number;
+  /** Sends magic links; absent = the /api/auth/magic/* routes answer 503. */
+  mailer?: Mailer;
+  /** The client app URL magic links point at (`?magic=<token>`). Required with `mailer`. */
+  clientUrl?: string;
 }
 
 export interface AuthApi {
@@ -103,6 +133,10 @@ export function createAuthApi(d: AuthDeps): AuthApi {
     res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store', ...(cookie ? { 'set-cookie': cookie } : {}) });
     res.end(JSON.stringify(body));
   };
+  const emailLimit = limiter(MAGIC_EMAIL_LIMIT, 15 * 60_000), ipLimit = limiter(MAGIC_IP_LIMIT, 3600_000);
+  // Behind Caddy the socket peer is Caddy; Caddy overwrites X-Forwarded-For with the real client. ponytail: if the
+  // server is ever exposed directly the header is spoofable; then trust it only from known proxy addresses.
+  const ipOf = (req: IncomingMessage) => String(req.headers['x-forwarded-for'] ?? '').split(',').pop()!.trim() || req.socket.remoteAddress || '?';
   const issue = (u: User) => sessionCookie(signJwt({ sub: u.id, guest: u.isGuest }, d.secret!, nowSec()), SESSION_TTL_SEC);
 
   async function route(req: IncomingMessage, res: ServerResponse, path: string): Promise<void> {
@@ -110,6 +144,7 @@ export function createAuthApi(d: AuthDeps): AuthApi {
     if (!users || !secret) throw new HttpError(503, 'accounts unavailable');
     const post = req.method === 'POST';
     if ((path === '/api/guest' || path === '/api/logout') && !post) throw new HttpError(405, 'POST only');
+    if (path.startsWith('/api/auth/magic/') && !post) throw new HttpError(405, 'POST only');
     if (path === '/api/me' && req.method !== 'GET') throw new HttpError(405, 'GET only');
     // CSRF (ADR-009): POSTs must be JSON, which a cross-site form cannot send without a CORS preflight.
     if (post && !/^application\/json\s*(?:;|$)/i.test(req.headers['content-type'] ?? '')) throw new HttpError(415, 'application/json required');
@@ -132,6 +167,28 @@ export function createAuthApi(d: AuthDeps): AuthApi {
         if (!user) return reply(res, 401, { error: 'not signed in' });
         const stale = nowSec() - claims!.iat > SESSION_TTL_SEC / 2;
         return reply(res, 200, { user }, stale ? issue(user) : undefined);
+      }
+      case '/api/auth/magic/request': {
+        if (!d.mailer || !d.clientUrl) throw new HttpError(503, 'email sign-in unavailable');
+        const email = normalizeEmail((await readJson(req) as { email?: unknown })?.email);
+        if (!email) throw new HttpError(400, 'bad email');
+        const t = (d.now ?? Date.now)();
+        if (!ipLimit(ipOf(req), t)) throw new HttpError(429, 'too many requests');
+        // Over the per-email limit: same 200 as success, nothing sent (no enumeration, no mail bombing).
+        if (!emailLimit(email, t)) return reply(res, 200, { ok: true });
+        const token = randomBytes(32).toString('base64url');
+        const requester = claims && await users.getUser(claims.sub);
+        await users.createMagicLink(createHash('sha256').update(token).digest('hex'), email, requester?.id ?? null, t + MAGIC_TTL_MS);
+        const url = new URL(d.clientUrl); url.searchParams.set('magic', token);
+        try { await d.mailer.sendMagicLink(email, url.href); } catch (e) { console.error('magic mail failed', (e as Error).message); }
+        return reply(res, 200, { ok: true });
+      }
+      case '/api/auth/magic/verify': {
+        const token = (await readJson(req) as { token?: unknown })?.token;
+        const user = typeof token === 'string' && MAGIC_TOKEN_RE.test(token)
+          ? await users.redeemMagicLink(createHash('sha256').update(token).digest('hex'), (d.now ?? Date.now)()) : null;
+        if (!user) throw new HttpError(400, 'invalid or expired link');
+        return reply(res, 200, { user }, issue(user));
       }
       case '/api/logout': return reply(res, 200, { ok: true }, sessionCookie('', 0));
       default: throw new HttpError(404, 'not found');

@@ -67,6 +67,7 @@ Games in progress are cut when containers are recreated. The game container has 
   `services: {postgres: {networks: [db, default], ports: ["127.0.0.1:55432:5432"]}}`, `up -d --wait` with both `-f docker-compose.yml -f <override>`, then
   `DATABASE_URL=postgres://numerouno:numerouno@127.0.0.1:55432/numerouno pnpm exec vitest run db.migrate`. It works in a throwaway `mig_test` schema.
 - `JWT_SECRET` (32+ chars, `openssl rand -base64 48`) is required: compose refuses to start without it, and the server refuses to start with `DATABASE_URL` but no valid secret. Rotating it logs everyone out.
+- `MAIL_TRANSPORT=log` (the only option until an email provider is chosen) prints magic links in the game log: `docker compose ... logs game | grep 'magic link'`. Any other value stops the server at start.
 - Database backups (nightly `pg_dump`, 14-day offsite) arrive with M4-E4-S01.
 
 ## Backup

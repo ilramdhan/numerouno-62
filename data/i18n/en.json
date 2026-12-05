@@ -267,5 +267,13 @@
   "emote.ampun": "Mercy!",
   "emote.mantap": "Awesome",
   "emote.yah": "Aww",
-  "emote.salam": "Hi all"
+  "emote.salam": "Hi all",
+  "magic.title": "Sign in with email",
+  "magic.email": "Email address",
+  "magic.send": "Send link",
+  "magic.hint": "We email a one-time link. Your guest progress stays on the account.",
+  "magic.sent": "Check your email. The link works for 15 minutes.",
+  "magic.err": "Could not send. Check the address and try again.",
+  "magic.ok": "Signed in.",
+  "magic.fail": "That sign-in link is invalid or expired."
 }

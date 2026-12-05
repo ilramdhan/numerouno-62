@@ -9,6 +9,7 @@ import { t } from '../i18n';
 import { cleanNick, inviteUrl, isValidCode, normalizeCode, resolveWsUrl } from '../net/helpers';
 import { createNet, type Net } from '../net/net';
 import { ensureGuest } from '../net/guest';
+import { requestMagicLink } from '../net/magic';
 
 type RoomUpdate = Extract<ServerMessage, { type: 'roomUpdate' }>;
 type Snapshot = Extract<ServerMessage, { type: 'snapshot' }>;
@@ -36,6 +37,15 @@ export function createLobby(parent: HTMLElement, opts: { onBack(): void; onMatch
   try { nick.value = localStorage.getItem(NICK_KEY) ?? ''; } catch { /* storage blocked */ }
   const entry = sec('entry', t('lobby.title'));
   entry.append(field(t('lobby.nick'), nick), el('p', 'menu-default', t('lobby.nickHint')));
+  const mail = el('input', 'menu-input lobby-input', '', { type: 'email', maxlength: '254', autocomplete: 'email', 'aria-label': t('magic.email'), placeholder: t('magic.email') });
+  const mailMsg = el('p', 'menu-default', '', { role: 'status' });
+  const mailGo = btn(t('magic.send'), () => {
+    if (!mail.value.trim()) return;
+    mailGo.disabled = true;
+    void requestMagicLink(mail.value).then(ok => { mailMsg.textContent = t(ok ? 'magic.sent' : 'magic.err'); mailGo.disabled = false; });
+  });
+  const mailBox = el('fieldset', 'menu-group'); mailBox.append(el('legend', 'menu-legend', t('magic.title')), mail, mailGo, el('p', 'menu-default', t('magic.hint')), mailMsg);
+  entry.append(mailBox);
   const entryFoot = el('div', 'menu-foot');
   entryFoot.append(btn(t('lobby.quick'), () => nickOk() && show('quick'), 'menu-primary'), btn(t('lobby.create'), () => nickOk() && show('create'), 'menu-primary'), btn(t('lobby.join'), () => nickOk() && show('join')), btn(MSTR.back, () => opts.onBack()));
   entry.append(entryFoot);

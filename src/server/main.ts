@@ -5,6 +5,7 @@ import { createServer } from './index';
 import { connect, migrate } from './db';
 import { createAuthApi, loadJwtSecret } from './auth';
 import { pgUsers } from './users';
+import { mailerFromEnv } from './mailer';
 import { pgMatches } from './matches';
 import { readFileSync } from 'node:fs';
 import { validateConfig } from '@numerouno/rules';
@@ -37,7 +38,8 @@ const rooms = new RoomManager({
   ...(process.env.BOT_DELAY_MS ? { botDelayMs: Number(process.env.BOT_DELAY_MS) } : {}), // BOT_DELAY_MS: fast bots for e2e
   quickMatch: { presets, ...(waitMs !== undefined ? { waitMs } : {}) },
 });
-const auth = createAuthApi({ users: db ? pgUsers(db) : null, secret: jwtSecret });
+const mailer = mailerFromEnv(process.env); // throws (server refuses to start) for any transport but unset/log
+const auth = createAuthApi({ users: db ? pgUsers(db) : null, secret: jwtSecret, mailer, clientUrl });
 const codeRe = new RegExp(`^[${ROOM_CODE_ALPHABET}]{${ROOM_CODE_LENGTH}}$`);
 const server = await createServer({
   port, host: process.env.HOST,

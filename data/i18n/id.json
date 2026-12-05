@@ -267,5 +267,13 @@
   "emote.ampun": "Ampun!",
   "emote.mantap": "Mantap",
   "emote.yah": "Yah...",
-  "emote.salam": "Halo semua"
+  "emote.salam": "Halo semua",
+  "magic.title": "Masuk dengan email",
+  "magic.email": "Alamat email",
+  "magic.send": "Kirim link",
+  "magic.hint": "Kami kirim link sekali pakai. Progres tamu tetap ikut ke akunmu.",
+  "magic.sent": "Cek email kamu. Link berlaku 15 menit.",
+  "magic.err": "Gagal mengirim. Periksa alamat lalu coba lagi.",
+  "magic.ok": "Berhasil masuk.",
+  "magic.fail": "Link masuk tidak valid atau sudah kedaluwarsa."
 }
