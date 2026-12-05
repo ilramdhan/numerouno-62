@@ -77,7 +77,7 @@ describe('magic link', () => {
     const g = await s.post('/api/guest', { deviceKey: KEY });
     await s.post('/api/auth/magic/request', { email: 'a@b.co' }, { cookie: `${SESSION_COOKIE}=${cookieOf(g)}` });
     const second = (await (await s.post('/api/auth/magic/verify', { token: s.tokenOf() })).json()).user;
-    expect(second.id).toBe(first.id); // merge of the guest is M3-E1-S04
+    expect(second.id).toBe(first.id); // the guest is merged into it (merge.test.ts)
   });
   it('rate limits: 4th request per email sends nothing but still 200; IP cap gives 429', async () => {
     const s = await start();

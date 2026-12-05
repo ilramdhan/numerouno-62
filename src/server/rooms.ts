@@ -199,6 +199,8 @@ export class RoomManager {
   private readonly qm: Required<QuickMatchOptions>;
   private readonly emotes: EmoteOptions;
   private readonly emoteBuckets = new WeakMap<Conn, Bucket>();
+  /** Merged guest id -> account id (M3-E1-S04). Sockets keep the id bound at connect; this resolves it. ponytail: grows by one entry per merge for the process lifetime. */
+  private readonly mergedInto = new Map<string, string>();
 
   constructor(private readonly deps: RoomDeps) {
     this.maxCodeTries = deps.maxCodeTries ?? 20;
@@ -247,6 +249,21 @@ export class RoomManager {
     this.broadcast(room);
     // The held seat keeps its turn timer: no instant auto-play while it may come back.
   };
+
+  /**
+   * After guest `oldId` was merged into `newId` (M3-E1-S04): its seats now belong to `newId` (persistence writes the
+   * surviving user), and sockets still bound to `oldId` (Conn.userId is fixed at connect) act as `newId`.
+   */
+  readonly rebindUser = (oldId: string, newId: string): void => {
+    this.mergedInto.set(oldId, newId);
+    for (const room of this.rooms.values()) for (const s of room.seats) if (s?.userId === oldId) s.userId = newId;
+  };
+
+  /** The session user of a socket, following merges. */
+  private userOf(conn: Conn): string | null {
+    const id = conn.userId ?? null;
+    return id && (this.mergedInto.get(id) ?? id);
+  }
 
   get(code: string): Room | undefined { return this.rooms.get(code); }
   roomFor(conn: Conn): Room | undefined { return this.roomOf.get(conn); }
@@ -553,7 +570,7 @@ export class RoomManager {
 
   private seatHuman(room: Room, conn: Conn, i: number): void {
     const token = this.token();
-    room.seats[i] = { name: this.names.get(conn) ?? DEFAULT_NAME, bot: null, conn, userId: conn.userId ?? null, ready: false, token, grace: null, ...freshStanding };
+    room.seats[i] = { name: this.names.get(conn) ?? DEFAULT_NAME, bot: null, conn, userId: this.userOf(conn), ready: false, token, grace: null, ...freshStanding };
     this.tokens.set(token, room);
     this.roomOf.set(conn, room);
     conn.send({ v, type: 'joined', code: room.code, seat: i, resumeToken: token });
@@ -699,7 +716,7 @@ export class RoomManager {
     if (!room || i < 0) throw new RoomError('resumeExpired');
     const seat = room.seats[i]!;
     // ADR-009: a signed-in seat resumes only on a socket of the same user; the token alone is not enough.
-    if (seat.userId && seat.userId !== (conn.userId ?? null)) throw new RoomError('resumeExpired');
+    if (seat.userId && seat.userId !== this.userOf(conn)) throw new RoomError('resumeExpired');
     if (seat.conn) { // half-open old socket: the new one wins
       this.roomOf.delete(seat.conn);
       seat.conn.close(4000, 'resumed elsewhere');

@@ -19,8 +19,17 @@ export interface Users {
    * token is unknown, used or expired. Existing `magic_link` identity for the email: that user. Otherwise the requesting
    * guest is upgraded (same id, is_guest=false) or, with no requester, a new non-guest user is created.
    */
-  redeemMagicLink(tokenHash: string, nowMs: number): Promise<User | null>;
+  redeemMagicLink(tokenHash: string, nowMs: number): Promise<Redeemed | null>;
+  /**
+   * Merges guest `guestId` into `targetId` in one transaction (M3-E1-S04, ADR-009): match seats, summed mode stats,
+   * friendships, magic-link tokens and identities move to the target, then the guest row is deleted. No-op (false) when
+   * the ids are equal, either user is missing, or the source is not a guest. Used by magic-link and Google sign-in.
+   */
+  mergeGuestInto(guestId: string, targetId: string): Promise<boolean>;
 }
+
+/** The user a magic link signs in; `mergedFrom` = the requesting guest that was merged into it (its id is gone). */
+export type Redeemed = User & { mergedFrom?: string };
 
 const BASE32 = 'abcdefghijklmnopqrstuvwxyz234567';
 
@@ -38,6 +47,40 @@ export function guestHandle(bytes: Uint8Array = randomBytes(5)): string {
 const DEFAULT_NAME = 'Player';
 type Row = { id: string; display_name: string; is_guest: boolean };
 const toUser = (r: Row): User => ({ id: r.id, displayName: r.display_name, isGuest: r.is_guest });
+
+/** The merge body; runs inside the caller's transaction so redeem + merge commit together. */
+async function mergeTx(tx: Sql, g: string, t: string): Promise<boolean> {
+  if (g === t) return false;
+  // Lock both rows in id order: two merges touching the same pair cannot deadlock.
+  const rows = await tx<{ id: string; is_guest: boolean }[]>`SELECT id, is_guest FROM users WHERE id IN (${g}, ${t}) ORDER BY id FOR UPDATE`;
+  if (rows.length !== 2 || !rows.find(r => r.id === g)!.is_guest) return false;
+  await tx`UPDATE match_players SET user_id = ${t} WHERE user_id = ${g}`;
+  await tx`
+    INSERT INTO mode_stats (user_id, rule_mode, season_id, games, wins, mercy_dealt, mercy_suffered, largest_stack_survived, placement_sum)
+    SELECT ${t}::uuid, rule_mode, season_id, games, wins, mercy_dealt, mercy_suffered, largest_stack_survived, placement_sum
+    FROM mode_stats WHERE user_id = ${g}
+    ON CONFLICT (user_id, rule_mode, season_id) DO UPDATE SET
+      games = mode_stats.games + EXCLUDED.games, wins = mode_stats.wins + EXCLUDED.wins,
+      mercy_dealt = mode_stats.mercy_dealt + EXCLUDED.mercy_dealt, mercy_suffered = mode_stats.mercy_suffered + EXCLUDED.mercy_suffered,
+      largest_stack_survived = GREATEST(mode_stats.largest_stack_survived, EXCLUDED.largest_stack_survived),
+      placement_sum = mode_stats.placement_sum + EXCLUDED.placement_sum`;
+  await tx`DELETE FROM mode_stats WHERE user_id = ${g}`;
+  // Re-key to (least, greatest); guest<->target is dropped; on a clash the stronger status (blocked > accepted > pending) wins with its requester.
+  await tx`
+    INSERT INTO friendships (user_a, user_b, status, requested_by, created_at)
+    SELECT LEAST(${t}::uuid, o), GREATEST(${t}::uuid, o), status, CASE WHEN requested_by = ${g} THEN ${t}::uuid ELSE requested_by END, created_at
+    FROM (SELECT CASE WHEN user_a = ${g} THEN user_b ELSE user_a END AS o, status, requested_by, created_at
+          FROM friendships WHERE user_a = ${g} OR user_b = ${g}) f
+    WHERE o <> ${t}::uuid
+    ON CONFLICT (user_a, user_b) DO UPDATE SET status = EXCLUDED.status, requested_by = EXCLUDED.requested_by
+    WHERE array_position(ARRAY['pending','accepted','blocked'], EXCLUDED.status) > array_position(ARRAY['pending','accepted','blocked'], friendships.status)`;
+  await tx`DELETE FROM friendships WHERE user_a = ${g} OR user_b = ${g}`;
+  await tx`UPDATE magic_link_tokens SET user_id = ${t} WHERE user_id = ${g}`;
+  await tx`UPDATE auth_identities SET user_id = ${t} WHERE user_id = ${g}`;
+  // Everything referencing the guest has moved, so the CASCADE / SET NULL FKs have nothing left to drop. The device key goes with the row.
+  await tx`DELETE FROM users WHERE id = ${g}`;
+  return true;
+}
 
 /** Postgres-backed users. */
 export function pgUsers(sql: Sql): Users {
@@ -66,11 +109,11 @@ export function pgUsers(sql: Sql): Users {
           WHERE token_hash = ${hash} AND consumed_at IS NULL AND expires_at > ${now}
           RETURNING email, user_id`;
         if (!t) return null;
-        // Existing account for this email: sign into it. ponytail: a different requesting guest is merged by M3-E1-S04; until then it is left as is.
+        // Existing account for this email: sign into it, merging the requesting guest (if it is one) into it.
         const [ex] = await tx<Row[]>`
           SELECT u.id, u.display_name, u.is_guest FROM auth_identities i JOIN users u ON u.id = i.user_id
           WHERE i.provider = 'magic_link' AND i.provider_subject = ${t.email}`;
-        if (ex) return toUser(ex);
+        if (ex) return t.user_id && await mergeTx(tx as unknown as Sql, t.user_id, ex.id) ? { ...toUser(ex), mergedFrom: t.user_id } : toUser(ex);
         let [u] = t.user_id ? await tx<Row[]>`UPDATE users SET is_guest = false WHERE id = ${t.user_id} RETURNING id, display_name, is_guest` : [];
         u ??= (await tx<Row[]>`
           INSERT INTO users (handle, display_name, is_guest) VALUES (${guestHandle()}, ${DEFAULT_NAME}, false)
@@ -79,16 +122,54 @@ export function pgUsers(sql: Sql): Users {
         return toUser(u);
       });
     },
+    mergeGuestInto: (g, t) => sql.begin(tx => mergeTx(tx as unknown as Sql, g, t)),
   };
 }
 
 type Tok = { email: string; userId: string | null; expiresAt: number; consumed: boolean };
 
-/** In-memory users, for tests. */
-export function memoryUsers(): Users {
+/** Rows of the tables a merge touches that the memory repo otherwise has no use for; tests seed and inspect them. */
+export interface MemoryTables {
+  matchPlayers: { matchId: string; seat: number; userId: string | null }[];
+  modeStats: { userId: string; ruleMode: string; seasonId: string | null; games: number; wins: number; mercyDealt: number; mercySuffered: number; largestStackSurvived: number; placementSum: number }[];
+  /** userA < userB, as in Postgres. */
+  friendships: { userA: string; userB: string; status: 'pending' | 'accepted' | 'blocked'; requestedBy: string }[];
+}
+const RANK = { pending: 0, accepted: 1, blocked: 2 } as const;
+
+/** In-memory users, for tests. `tables` holds the merge-only tables; `identities` maps email -> user id. */
+export function memoryUsers(): Users & { tables: MemoryTables; identities: Map<string, string> } {
   const byId = new Map<string, User>(), byKey = new Map<string, string>();
   const toks = new Map<string, Tok>(), idents = new Map<string, string>(); // email -> user id
+  const tables: MemoryTables = { matchPlayers: [], modeStats: [], friendships: [] };
+  const merge = (g: string, t: string): boolean => {
+    if (g === t || !byId.get(g)?.isGuest || !byId.has(t)) return false;
+    for (const p of tables.matchPlayers) if (p.userId === g) p.userId = t;
+    for (const s of tables.modeStats.filter(s => s.userId === g)) {
+      const into = tables.modeStats.find(x => x.userId === t && x.ruleMode === s.ruleMode && x.seasonId === s.seasonId);
+      if (!into) { s.userId = t; continue; }
+      into.games += s.games; into.wins += s.wins; into.mercyDealt += s.mercyDealt; into.mercySuffered += s.mercySuffered;
+      into.largestStackSurvived = Math.max(into.largestStackSurvived, s.largestStackSurvived); into.placementSum += s.placementSum;
+      tables.modeStats.splice(tables.modeStats.indexOf(s), 1);
+    }
+    for (const f of tables.friendships.filter(f => f.userA === g || f.userB === g)) {
+      tables.friendships.splice(tables.friendships.indexOf(f), 1);
+      const o = f.userA === g ? f.userB : f.userA;
+      if (o === t) continue;
+      const moved = { userA: t < o ? t : o, userB: t < o ? o : t, status: f.status, requestedBy: f.requestedBy === g ? t : f.requestedBy };
+      const ex = tables.friendships.find(x => x.userA === moved.userA && x.userB === moved.userB);
+      if (!ex) tables.friendships.push(moved);
+      else if (RANK[moved.status] > RANK[ex.status]) Object.assign(ex, moved);
+    }
+    for (const k of toks.values()) if (k.userId === g) k.userId = t;
+    for (const [e, id] of idents) if (id === g) idents.set(e, t);
+    for (const [k, id] of byKey) if (id === g) byKey.delete(k);
+    byId.delete(g);
+    return true;
+  };
   return {
+    tables, identities: idents,
+    async mergeGuestInto(g, t) { return merge(g, t); },
     async findOrCreateGuest(key, displayName) {
       let id = byKey.get(key);
       if (!id) { id = randomUUID(); byKey.set(key, id); byId.set(id, { id, displayName, isGuest: true }); }
@@ -101,7 +182,8 @@ export function memoryUsers(): Users {
       if (!t || t.consumed || t.expiresAt <= now) return null;
       t.consumed = true;
       const exId = idents.get(t.email);
-      if (exId) return { ...byId.get(exId)! };
+      const req = t.userId; // read before merge re-points this token too
+      if (exId) return req && merge(req, exId) ? { ...byId.get(exId)!, mergedFrom: req } : { ...byId.get(exId)! };
       let u = t.userId ? byId.get(t.userId) : undefined;
       if (u) u.isGuest = false;
       else { u = { id: randomUUID(), displayName: DEFAULT_NAME, isGuest: false }; byId.set(u.id, u); }

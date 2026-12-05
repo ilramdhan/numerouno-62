@@ -39,7 +39,7 @@ const rooms = new RoomManager({
   quickMatch: { presets, ...(waitMs !== undefined ? { waitMs } : {}) },
 });
 const mailer = mailerFromEnv(process.env); // throws (server refuses to start) for any transport but unset/log
-const auth = createAuthApi({ users: db ? pgUsers(db) : null, secret: jwtSecret, mailer, clientUrl });
+const auth = createAuthApi({ users: db ? pgUsers(db) : null, secret: jwtSecret, mailer, clientUrl, onMerge: rooms.rebindUser });
 const codeRe = new RegExp(`^[${ROOM_CODE_ALPHABET}]{${ROOM_CODE_LENGTH}}$`);
 const server = await createServer({
   port, host: process.env.HOST,

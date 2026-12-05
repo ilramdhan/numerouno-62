@@ -111,6 +111,8 @@ export interface AuthDeps {
   mailer?: Mailer;
   /** The client app URL magic links point at (`?magic=<token>`). Required with `mailer`. */
   clientUrl?: string;
+  /** Called after a guest was merged into an account (M3-E1-S04) so live rooms rebind the guest's seats. */
+  onMerge?: (guestId: string, targetId: string) => void;
 }
 
 export interface AuthApi {
@@ -185,9 +187,11 @@ export function createAuthApi(d: AuthDeps): AuthApi {
       }
       case '/api/auth/magic/verify': {
         const token = (await readJson(req) as { token?: unknown })?.token;
-        const user = typeof token === 'string' && MAGIC_TOKEN_RE.test(token)
+        const r = typeof token === 'string' && MAGIC_TOKEN_RE.test(token)
           ? await users.redeemMagicLink(createHash('sha256').update(token).digest('hex'), (d.now ?? Date.now)()) : null;
-        if (!user) throw new HttpError(400, 'invalid or expired link');
+        if (!r) throw new HttpError(400, 'invalid or expired link');
+        const { mergedFrom, ...user } = r;
+        if (mergedFrom) d.onMerge?.(mergedFrom, user.id);
         return reply(res, 200, { user }, issue(user));
       }
       case '/api/logout': return reply(res, 200, { ok: true }, sessionCookie('', 0));
