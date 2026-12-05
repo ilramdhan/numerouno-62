@@ -28,5 +28,21 @@
       {"node": "kite_0", "axis": "z", "amplitudeDeg": 6, "periodSec": 4, "bobM": 0.06},
       {"node": "kite_1", "axis": "z", "amplitudeDeg": 6, "periodSec": 4, "bobM": 0.06, "phaseDeg": 140}
     ]
+  },
+  "posronda": {
+    "light": {
+      "sun": {"color": "#FFE2B0", "intensity": 2.0, "position": [-6.2, 2.6, -2.0]},
+      "hemi": {"sky": "#FBEBC6", "ground": "#C9C38A", "intensity": 1.45},
+      "sky": "#F7E2B2",
+      "fog": {"start": 9, "depth": 26},
+      "lightMapIntensity": 3.141592653589793,
+      "toneMapping": "none",
+      "exposure": 1.0
+    },
+    "animated": ["kentongan.glb", "coil_smoke.glb"],
+    "sway": [
+      {"node": "kentongan", "axis": "z", "amplitudeDeg": 14, "periodSec": 1.9},
+      {"node": "coil_smoke", "axis": "z", "amplitudeDeg": 6, "periodSec": 4}
+    ]
   }
 }
