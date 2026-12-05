@@ -1,0 +1,356 @@
+{
+  "buses": {
+    "sfx": {
+      "value": 0.8,
+      "min": 0,
+      "max": 1
+    },
+    "voice": {
+      "value": 1,
+      "min": 0,
+      "max": 1
+    }
+  },
+  "ladder": {
+    "semitones": {
+      "value": 2,
+      "min": 0.5,
+      "max": 4
+    },
+    "perTotal": {
+      "value": 2,
+      "min": 1,
+      "max": 4
+    },
+    "maxSteps": {
+      "value": 5,
+      "min": 1,
+      "max": 8
+    }
+  },
+  "caption": {
+    "hold": {
+      "value": 1.5,
+      "min": 0.8,
+      "max": 3
+    }
+  },
+  "cues": {
+    "cardPlayed": {
+      "sounds": [
+        {
+          "sprite": "sfx",
+          "sound": "card_snap"
+        },
+        {
+          "sprite": "sfx",
+          "sound": "card_thock",
+          "gain": 0.8
+        }
+      ]
+    },
+    "stackGrew": {
+      "ladder": true,
+      "sounds": [
+        {
+          "sprite": "sfx",
+          "sound": "sting"
+        }
+      ]
+    },
+    "bigDraw": {
+      "caption": "cap.waduh",
+      "sounds": [
+        {
+          "sprite": "sfx",
+          "sound": "riffle"
+        },
+        {
+          "sprite": "sfx",
+          "sound": "slide_whistle_down",
+          "at": 0.35
+        },
+        {
+          "sprite": "voice",
+          "sound": "crowd_waduh",
+          "at": 0.55
+        }
+      ]
+    },
+    "colorHover": {
+      "sounds": [
+        {
+          "sprite": "sfx",
+          "sound": [
+            "pluck_1",
+            "pluck_2",
+            "pluck_3",
+            "pluck_4"
+          ]
+        }
+      ]
+    },
+    "colorConfirm": {
+      "sounds": [
+        {
+          "sprite": "sfx",
+          "sound": "chime"
+        }
+      ]
+    },
+    "roulette": {
+      "sounds": [
+        {
+          "sprite": "sfx",
+          "sound": "ratchet"
+        },
+        {
+          "sprite": "sfx",
+          "sound": "sigh",
+          "at": 1.4
+        }
+      ]
+    },
+    "swap": {
+      "sounds": [
+        {
+          "sprite": "sfx",
+          "sound": "whoosh"
+        },
+        {
+          "sprite": "sfx",
+          "sound": "shuffle",
+          "at": 0.3
+        }
+      ]
+    },
+    "coin": {
+      "sounds": [
+        {
+          "sprite": "sfx",
+          "sound": "coin_ring"
+        },
+        {
+          "sprite": "sfx",
+          "sound": "whoosh",
+          "at": 0.1,
+          "gain": 0.7
+        }
+      ]
+    },
+    "mercyDanger": {
+      "sounds": [
+        {
+          "sprite": "sfx",
+          "sound": "heartbeat",
+          "gain": 0.5
+        }
+      ]
+    },
+    "eliminate": {
+      "caption": "cap.crowdAmpun",
+      "sounds": [
+        {
+          "sprite": "sfx",
+          "sound": "knock"
+        },
+        {
+          "sprite": "voice",
+          "sound": "crowd_ampun",
+          "at": 0.15
+        }
+      ]
+    },
+    "mercyCall": {
+      "caption": "cap.ampun",
+      "sounds": [
+        {
+          "sprite": "voice",
+          "sound": [
+            "vo_ampun_m",
+            "vo_ampun_f"
+          ]
+        }
+      ]
+    },
+    "catch": {
+      "caption": "cap.tangkap",
+      "sounds": [
+        {
+          "sprite": "sfx",
+          "sound": "slap"
+        },
+        {
+          "sprite": "voice",
+          "sound": "vo_tangkap",
+          "at": 0.1
+        },
+        {
+          "sprite": "voice",
+          "sound": "crowd_laugh",
+          "at": 0.7
+        }
+      ]
+    },
+    "suddenDeath": {
+      "sounds": [
+        {
+          "sprite": "sfx",
+          "sound": "gong"
+        }
+      ]
+    },
+    "win": {
+      "caption": "cap.cheer",
+      "sounds": [
+        {
+          "sprite": "sfx",
+          "sound": "fanfare"
+        },
+        {
+          "sprite": "voice",
+          "sound": "crowd_cheer",
+          "at": 0.3
+        }
+      ]
+    },
+    "timerLow": {
+      "sounds": [
+        {
+          "sprite": "sfx",
+          "sound": "clock_tick"
+        }
+      ]
+    }
+  },
+  "sprites": {
+    "sfx": {
+      "files": {
+        "ogg": "sfx.ogg",
+        "m4a": "sfx.m4a"
+      },
+      "map": {
+        "card_snap": {
+          "start": 0.1,
+          "dur": 0.12
+        },
+        "card_thock": {
+          "start": 0.32,
+          "dur": 0.2
+        },
+        "sting": {
+          "start": 0.62,
+          "dur": 0.55
+        },
+        "riffle": {
+          "start": 1.27,
+          "dur": 0.6
+        },
+        "slide_whistle_down": {
+          "start": 1.97,
+          "dur": 0.7
+        },
+        "pluck_1": {
+          "start": 2.77,
+          "dur": 0.6
+        },
+        "pluck_2": {
+          "start": 3.47,
+          "dur": 0.6
+        },
+        "pluck_3": {
+          "start": 4.17,
+          "dur": 0.6
+        },
+        "pluck_4": {
+          "start": 4.87,
+          "dur": 0.6
+        },
+        "chime": {
+          "start": 5.57,
+          "dur": 0.9
+        },
+        "ratchet": {
+          "start": 6.57,
+          "dur": 1.4
+        },
+        "sigh": {
+          "start": 8.07,
+          "dur": 0.6
+        },
+        "whoosh": {
+          "start": 8.77,
+          "dur": 0.45
+        },
+        "shuffle": {
+          "start": 9.32,
+          "dur": 0.55
+        },
+        "heartbeat": {
+          "start": 9.97,
+          "dur": 0.9
+        },
+        "knock": {
+          "start": 10.97,
+          "dur": 0.45
+        },
+        "slap": {
+          "start": 11.52,
+          "dur": 0.25
+        },
+        "gong": {
+          "start": 11.87,
+          "dur": 2.6
+        },
+        "coin_ring": {
+          "start": 14.57,
+          "dur": 1
+        },
+        "fanfare": {
+          "start": 15.67,
+          "dur": 2
+        },
+        "clock_tick": {
+          "start": 17.77,
+          "dur": 0.1
+        }
+      }
+    },
+    "voice": {
+      "files": {
+        "ogg": "voice.ogg",
+        "m4a": "voice.m4a"
+      },
+      "map": {
+        "vo_ampun_m": {
+          "start": 0.1,
+          "dur": 0.836
+        },
+        "vo_ampun_f": {
+          "start": 1.036,
+          "dur": 0.777
+        },
+        "vo_tangkap": {
+          "start": 1.913,
+          "dur": 0.925
+        },
+        "crowd_ampun": {
+          "start": 2.938,
+          "dur": 1.374
+        },
+        "crowd_waduh": {
+          "start": 4.412,
+          "dur": 1.122
+        },
+        "crowd_laugh": {
+          "start": 5.633,
+          "dur": 2.48
+        },
+        "crowd_cheer": {
+          "start": 8.213,
+          "dur": 2.962
+        }
+      }
+    }
+  }
+}

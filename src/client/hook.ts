@@ -43,6 +43,8 @@ declare global {
     game?: GameHook;
     GAME_CLOCK?: Clock;
     GAME_AUDIO?: AudioContext;
+    /** The audio layer's cue log (M4-E2-S02), for evidence captures. */
+    audioLog?: { cue: string; sounds: string[]; caption?: string }[];
   }
 }
 

@@ -10,3 +10,24 @@
 #   date: 2026-01-31
 #   ships: true               # false for a file only the build uses
 #   placeholder: true         # until it is replaced, with _ph before the extension; leave the line out otherwise
+
+- path: assets/m4/audio/src/vo/
+  origin: ai
+  tool: "ElevenLabs text-to-speech (eleven_multilingual_v2) and sound-generation endpoint (crowd_laugh, crowd_cheer)"
+  model: "eleven_multilingual_v2"
+  source: {vendor: "ElevenLabs", product: "Starter plan; voices Dakocan, Cahaya, Putra, Nilasari + 3 more", url: "https://elevenlabs.io"}
+  licence: {id: "ElevenLabs paid-plan commercial terms"}
+  date: 2026-12-05
+  ships: false   # sources only; the shipped files are the packed sprites below
+
+- path: assets/m4/audio/voice.ogg
+  origin: ai
+  tool: "assets/m1/scripts/audio_build.mjs (mixes and packs the ElevenLabs clips above)"
+  date: 2026-12-05
+  ships: true
+
+- path: assets/m4/audio/sfx.ogg
+  origin: code
+  tool: "assets/m1/scripts/audio_build.mjs (original synthesis: sines, noise, Karplus-Strong, biquads; no samples)"
+  date: 2026-12-05
+  ships: true

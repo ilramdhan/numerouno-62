@@ -7,6 +7,7 @@
 // tell it when to start an avatar clip or a camera shot on the same beat as the cards.
 // Main-thread rule: @numerouno/rules as types only; no game logic here, only where things are drawn.
 import type { CardId } from '@numerouno/rules';
+import type { CueName } from '../audio/audioConfig';
 import type { OfflineEvent, OfflineView } from '../offline/host';
 import type { ReactionKind, Shot } from './cameraMath';
 import { backOut, bounceOut, clamp01, elasticOut, lerp, power1In, power2In, power2InOut, power2Out, power3In, smoothstep } from './easing';
@@ -29,12 +30,14 @@ export type AvatarClip = 'play_card' | 'draw_card' | 'recoil' | 'collapse' | 'sh
  * Something the renderer starts at `at` seconds into its step, on the same beat as the card motion.
  * - `avatar`: play `clip` on `player`'s avatar. `count` = cards drawn (draw clips), else 0. `persist`
  *   cues still fire when the step is skipped (an eliminated avatar must end up collapsed).
+ * - `sound`: an audio cue (vfx-audio-cues.md §1) for `player`; `total` = stack size for the pitch ladder. Independent of the motion profile: audio stays on in reduced motion (§3).
  * - `camera`: frame shot `shot` of the profile's shot table around `players` (see `resolveShot`);
  *   `reaction` set ⇒ use the director's `react` (cam_reaction), null ⇒ plain `focus`.
  */
 export type Cue =
   | { readonly type: 'avatar'; readonly at: number; readonly clip: AvatarClip; readonly player: number; readonly count: number; readonly persist: boolean }
-  | { readonly type: 'camera'; readonly at: number; readonly shot: ShotName; readonly players: readonly number[]; readonly reaction: ReactionKind | null };
+  | { readonly type: 'camera'; readonly at: number; readonly shot: ShotName; readonly players: readonly number[]; readonly reaction: ReactionKind | null }
+  | { readonly type: 'sound'; readonly at: number; readonly cue: CueName; readonly player: number; readonly total: number };
 
 type StepBase = { readonly dur: number; readonly cues: readonly Cue[] };
 
@@ -58,6 +61,7 @@ export type Step = StepBase & (
 );
 
 const NONE = -1;
+const sound = (at: number, cue: CueName, player = 0, total = 0): Cue => ({ type: 'sound', at, cue, player, total });
 const avatar = (at: number, clip: AvatarClip, player: number, count = 0, persist = false): Cue => ({ type: 'avatar', at, clip, player, count, persist });
 /** A camera cue at the step start; none when the profile's camera does not move, no reaction when cam_reaction is off. */
 const camera = (P: Profile, shot: ShotName, players: readonly number[], reaction: ReactionKind | null = null): Cue[] =>
@@ -79,7 +83,7 @@ export function stepsFor(e: OfflineEvent, me: number, profile: Profile = DEFAULT
       return [{ kind: 'deal', dur: (count - 1) * gap + land, first: e.firstPlayer, count, gap, cues: camera(P, 'deal', []) }];
     }
     case 'CardPlayed':
-      return [{ kind: 'arc', dur: P.arcs ? P.play.arc + (P.squash ? P.play.squashDur : 0) : r.fade, player: e.player, card: e.card, cues: [...camera(P, 'play', [e.player]), avatar(0, 'play_card', e.player, 1)] }];
+      return [{ kind: 'arc', dur: P.arcs ? P.play.arc + (P.squash ? P.play.squashDur : 0) : r.fade, player: e.player, card: e.card, cues: [...camera(P, 'play', [e.player]), avatar(0, 'play_card', e.player, 1), sound(0, 'cardPlayed', e.player), ...(view?.cards?.[e.card]?.type === 'wildRoulette' ? [sound(0.1, 'roulette', e.player)] : e.color ? [sound(0.12, 'colorConfirm', e.player)] : [])] }];
     case 'CardsDrawn': {
       if (e.count <= 0) return [];
       const d = P.draw, b = P.bigDraw, count = Math.min(e.count, b.maxInFlight), recoil = e.count >= b.recoilCount;
@@ -89,20 +93,25 @@ export function stepsFor(e: OfflineEvent, me: number, profile: Profile = DEFAULT
       const dur = P.stream ? (big ? Math.max(b.beat, landAt + b.fan) : landAt) : recoil ? r.hold : r.fade;
       const cam = e.count >= P.camera.reactionDraw ? camera(P, 'bigDraw', [e.player], 'bigDraw') : camera(P, 'draw', [e.player]);
       const clip = recoil ? avatar(landAt, 'recoil', e.player, e.count) : avatar(0, 'draw_card', e.player, e.count);
-      return [{ kind: 'draw', dur, player: e.player, count, total: e.count, cards: e.cards, faceUp: e.player === me, gap, landAt, big, cues: [...cam, clip] }];
+      const snd = recoil ? [sound(0, 'bigDraw', e.player)] : [];
+      return [{ kind: 'draw', dur, player: e.player, count, total: e.count, cards: e.cards, faceUp: e.player === me, gap, landAt, big, cues: [...cam, ...snd, clip] }];
     }
     case 'StackGrew':
-      return [{ kind: 'pulse', dur: P.squash ? P.stack.slam + P.stack.squashDur : r.fade, total: e.total, cues: camera(P, 'stack', []) }];
+      return [{ kind: 'pulse', dur: P.squash ? P.stack.slam + P.stack.squashDur : r.fade, total: e.total, cues: [...camera(P, 'stack', []), sound(0, 'stackGrew', 0, e.total)] }];
     case 'HandsSwapped':
-      return [{ kind: 'swap', dur: bundleDur(P), a: e.a, b: e.b, cues: camera(P, 'swap', [e.a, e.b]) }];
+      return [{ kind: 'swap', dur: bundleDur(P), a: e.a, b: e.b, cues: [...camera(P, 'swap', [e.a, e.b]), sound(0, 'swap')] }];
     case 'HandsRotated':
-      return [{ kind: 'rotate', dur: bundleDur(P), direction: e.direction, cues: camera(P, 'rotate', []) }];
+      return [{ kind: 'rotate', dur: bundleDur(P), direction: e.direction, cues: [...camera(P, 'rotate', []), sound(0, 'swap')] }];
     case 'PlayerEliminated':
-      return [{ kind: 'eliminate', dur: P.arcs ? P.eliminate.beat : r.hold, player: e.player, cues: [...camera(P, 'eliminate', [e.player], 'elimination'), avatar(0, 'collapse', e.player, 0, true)] }];
+      return [{ kind: 'eliminate', dur: P.arcs ? P.eliminate.beat : r.hold, player: e.player, cues: [...camera(P, 'eliminate', [e.player], 'elimination'), avatar(0, 'collapse', e.player, 0, true), sound(0, 'eliminate', e.player)] }];
     case 'RoundEnded':
-      return [{ kind: 'win', dur: P.squash ? P.win.beat : r.hold, player: e.winner, cues: [...camera(P, 'win', [e.winner], 'win'), avatar(0, 'win', e.winner)] }];
+      return [{ kind: 'win', dur: P.squash ? P.win.beat : r.hold, player: e.winner, cues: [...camera(P, 'win', [e.winner], 'win'), avatar(0, 'win', e.winner), sound(0, 'win', e.winner)] }];
     case 'MercyCalled':
-      return [{ kind: 'cue', dur: 0, cues: [avatar(0, 'shout', e.player)] }];
+      return [{ kind: 'cue', dur: 0, cues: [avatar(0, 'shout', e.player), sound(0, 'mercyCall', e.player)] }];
+    case 'CallCaught':
+      return [{ kind: 'cue', dur: 0, cues: [sound(0, 'catch', e.offender)] }];
+    case 'CoinUsed':
+      return [{ kind: 'cue', dur: 0, cues: [sound(0, 'coin', e.player)] }];
     // Colour pick is a HUD beat (M1-E4-S04): its knobs are in motion.json (`colorPick`), nothing moves on the table.
     default: return [];
   }
@@ -512,7 +521,7 @@ export function createAnimator(profile: Profile = DEFAULT_PROFILE, onCue?: CueHa
   };
   const fire = (c: Cue, P: Profile): void => {
     if (!onCue) return;
-    if (c.type === 'avatar') onCue(c, null);
+    if (c.type === 'avatar' || c.type === 'sound') onCue(c, null);
     else if (layout) onCue(c, resolveShot(layout, P, c, shot));
   };
   const persist = (item: Item, from: number, cue: number): void => {

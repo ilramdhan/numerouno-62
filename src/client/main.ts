@@ -139,7 +139,8 @@ let match: OfflineClient | undefined, online: Online | undefined, busy = false, 
 // Cues fire on the card motion's own beat (play_card at arc start, recoil when the stream lands, collapse at the
 // elimination beat start, win at the win beat): the animator times them, this only routes them.
 const makeAnim = (m: Profile) => createAnimator(m, (cue, shot) => {
-  if (cue.type === 'avatar') avatars?.onEvent(avatarEventFor(cue), latest?.me ?? 0);
+  if (cue.type === 'sound') playCue(cue.cue, { player: cue.player, total: cue.total });
+  else if (cue.type === 'avatar') avatars?.onEvent(avatarEventFor(cue), latest?.me ?? 0);
   else if (!shot) return;
   else {
     // Portrait: the rest view only just fits ten seats and keeps the table in the upper half for the hand/HUD
@@ -289,6 +290,14 @@ addEventListener('blur', () => down.clear());
 
 // ---- Sound: started on the first gesture, scheduled on the audio clock, mute on M --------
 let audio: { ac: AudioContext; out: GainNode } | null = null, muted = false;
+// M4-E2-S02 audio layer: a dynamic import after the first gesture (or the first cue, for its caption), so it stays out of the boot chunk.
+type AudioLayer = import('./audio/audio').AudioLayer;
+let layer: AudioLayer | undefined, layerLoad: Promise<void> | undefined;
+const pending: [Parameters<AudioLayer['cue']>[0], Parameters<AudioLayer['cue']>[1]][] = [];
+function loadLayer(): void { layerLoad ??= import('./audio/audio').then(m => { layer = m.createAudioLayer(() => muted, () => audio?.ac ?? audioContext()); window.audioLog = layer.log; for (const c of pending.splice(0)) layer.cue(...c); }); }
+function playCue(name: Parameters<AudioLayer['cue']>[0], who?: Parameters<AudioLayer['cue']>[1]): void {
+  if (layer) layer.cue(name, who); else { if (pending.length < 8) pending.push([name, who]); loadLayer(); }
+}
 function startAudio(): void {
   if (!audio) {
     const ac = audioContext();
@@ -296,6 +305,7 @@ function startAudio(): void {
     out.connect(ac.destination); audio = { ac, out };
   }
   if (audio.ac.state === 'suspended') void audio.ac.resume();
+  loadLayer();
 }
 function setMuted(m: boolean): void { muted = m; if (audio) audio.out.gain.value = m ? 0 : config.volume.value; }
 function tone(freq: number, dur: number, type: OscillatorType = 'square', vol = 0.3): void {

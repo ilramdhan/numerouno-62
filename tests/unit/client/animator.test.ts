@@ -445,9 +445,9 @@ describe('createAnimator: cues fire on the clock', () => {
     s.play([{ type: 'CardsDrawn', player: 3, count: 12 }]);
     for (let i = 0; i < Math.ceil((step.dur + 0.1) / DT); i++) s.tick(DT);
     expect(s.a.idle).toBe(true);
-    expect(s.fired.map(f => f.cue.type === 'avatar' ? f.cue.clip : f.cue.shot)).toEqual(['bigDraw', 'recoil']);
+    expect(s.fired.filter(f => f.cue.type !== 'sound').map(f => f.cue.type === 'avatar' ? f.cue.clip : f.cue.type === 'camera' ? f.cue.shot : '')).toEqual(['bigDraw', 'recoil']);
     expect(s.fired[0]!.at).toBeCloseTo(DT, 9); // first tick of the step
-    expect(s.fired[1]!.at).toBeGreaterThanOrEqual(step.landAt - EPS);
+    expect(s.fired.at(-1)!.at).toBeGreaterThanOrEqual(step.landAt - EPS);
     expect(s.fired[1]!.at).toBeLessThan(step.landAt + 2 * DT);
     expect(s.fired[0]!.shot).toEqual(resolveShot(VIEW, NORMAL, step.cues[0]!));
     expect(s.fired[1]!.shot).toBeNull();

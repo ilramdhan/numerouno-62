@@ -401,5 +401,11 @@
   "avatar.flair.es_jeruk": "Es jeruk",
   "avatar.flair.gorengan": "Gorengan",
   "avatar.variant": "Colour {n}",
-  "avatar.clash": "Headphones do not fit with this headwear."
+  "avatar.clash": "Headphones do not fit with this headwear.",
+  "cap.ampun": "MERCY!!",
+  "cap.tangkap": "CAUGHT!!",
+  "cap.crowdAmpun": "Crowd: MEEERCY!",
+  "cap.waduh": "Crowd: WHOA!",
+  "cap.cheer": "The crowd cheers!",
+  "cap.laugh": "The crowd laughs"
 }
