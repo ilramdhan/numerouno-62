@@ -1,16 +1,32 @@
 {
-  "_doc": "M4-E1-S01 arena registry. One entry per arena beyond the default warung (its tuning is WARUNG_TUNING.light in src/client/scene/layout.ts). Files load from assets/m4/arenas/<id>/: <id>.glb, <id>_lightmap.ktx2, felt_<id>.ktx2 + `animated`. `spin`: named node of an animated glb, rotated about local Z, still under reduced motion. Values from assets/m4/README.md 'Integration tuning'; fog start 9 (not 8) keeps the wheel readable. Label: i18n key arena.<id>.",
+  "_doc": "M4-E1-S01 arena registry. One entry per arena beyond the default warung (its tuning is WARUNG_TUNING.light in src/client/scene/layout.ts). Files load from assets/m4/arenas/<id>/: <id>.glb, <id>_lightmap.ktx2, felt_<id>.ktx2 + `animated`. `sway`: [{node, axis x|y|z, amplitudeDeg <=45, periodSec, bobM <0.1 (Y bob, same period), phaseDeg}] sinusoidal about the node's local axis, also still under reduced motion. BLEND materials of animated glbs are drawn last with depthWrite off automatically (coil_smoke). `spin`: named node of an animated glb, rotated about local Z, still under reduced motion. Values from assets/m4/README.md 'Integration tuning'; fog start 9 (not 8) keeps the wheel readable. Label: i18n key arena.<id>.",
   "pasarmalam": {
     "light": {
-      "sun": { "color": "#FFE2C8", "intensity": 1.2, "position": [-3, 4, 5] },
-      "hemi": { "sky": "#E2D8F0", "ground": "#EBCDB4", "intensity": 1.9 },
+      "sun": {"color": "#FFE2C8", "intensity": 1.2, "position": [-3, 4, 5]},
+      "hemi": {"sky": "#E2D8F0", "ground": "#EBCDB4", "intensity": 1.9},
       "sky": "#D9CDE6",
-      "fog": { "start": 9, "depth": 26 },
+      "fog": {"start": 9, "depth": 26},
       "lightMapIntensity": 3.141592653589793,
       "toneMapping": "none",
       "exposure": 1.0
     },
     "animated": ["ferris_wheel.glb"],
-    "spin": [{ "node": "ferris_wheel", "radPerSec": 0.06 }]
+    "spin": [{"node": "ferris_wheel", "radPerSec": 0.06}]
+  },
+  "rooftop": {
+    "light": {
+      "sun": {"color": "#FFE2B8", "intensity": 2.0, "position": [4.2, 2.5, -2.9]},
+      "hemi": {"sky": "#EEF0FF", "ground": "#E6C7A2", "intensity": 1.7},
+      "sky": "#F6DFC0",
+      "fog": {"start": 9, "depth": 26},
+      "lightMapIntensity": 3.141592653589793,
+      "toneMapping": "none",
+      "exposure": 1.0
+    },
+    "animated": ["kites.glb"],
+    "sway": [
+      {"node": "kite_0", "axis": "z", "amplitudeDeg": 6, "periodSec": 4, "bobM": 0.06},
+      {"node": "kite_1", "axis": "z", "amplitudeDeg": 6, "periodSec": 4, "bobM": 0.06, "phaseDeg": 140}
+    ]
   }
 }

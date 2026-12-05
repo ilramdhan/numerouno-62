@@ -160,14 +160,16 @@ export interface ArenaLight {
 /** A named node of the arena's animated glbs that spins about its local Z (empty at the pivot). Static under reduced motion. */
 export interface ArenaSpin { node: string; radPerSec: number }
 /** One arena: lights, animated glb file names (in assets/m4/arenas/<id>/) and the nodes they spin. */
-export interface ArenaTuning { light: ArenaLight; animated: readonly string[]; spin: readonly ArenaSpin[] }
+/** Sinusoidal sway of a named node about one local axis (kites, kentongan, smoke), plus an optional Y bob in metres. Held at rest under reduced motion. */
+export interface ArenaSway { node: string; axis: 'x' | 'y' | 'z'; amplitudeDeg: number; periodSec: number; bobM?: number; phaseDeg?: number }
+export interface ArenaTuning { light: ArenaLight; animated: readonly string[]; spin: readonly ArenaSpin[]; sway: readonly ArenaSway[] }
 
 /**
  * Validates a parsed arenas.json into id → tuning, warung (from WARUNG_TUNING) first. Throws on a malformed entry,
  * naming its path: the file ships in the bundle, so a bad edit must fail the unit test, not render a black arena.
  */
 export function loadArenas(raw: unknown): Map<string, ArenaTuning> {
-  const out = new Map<string, ArenaTuning>([['warung', { light: WARUNG_TUNING.light, animated: [], spin: [] }]]);
+  const out = new Map<string, ArenaTuning>([['warung', { light: WARUNG_TUNING.light, animated: [], spin: [], sway: [] }]]);
   const need = (ok: unknown, at: string): void => { if (!ok) throw new Error(`arenas.json: bad ${at}`); };
   const isObj = (v: unknown): v is Record<string, any> => typeof v === 'object' && v !== null && !Array.isArray(v);
   const n = (v: unknown, min = -Infinity): boolean => typeof v === 'number' && Number.isFinite(v) && v >= min;
@@ -185,18 +187,20 @@ export function loadArenas(raw: unknown): Map<string, ArenaTuning> {
     need(n(L.fog.start) && n(L.fog.depth, 0.001), at('light.fog'));
     need(n(L.lightMapIntensity, 0) && n(L.exposure, 0), at('light.lightMapIntensity/exposure'));
     need(['none', 'neutral', 'aces'].includes(L.toneMapping), at('light.toneMapping'));
-    const animated = e.animated ?? [], spin = e.spin ?? [];
+    const animated = e.animated ?? [], spin = e.spin ?? [], sway = e.sway ?? [];
     need(Array.isArray(animated) && animated.every((f: unknown) => typeof f === 'string' && /^[a-z_]+\.glb$/.test(f)), at('animated'));
     need(Array.isArray(spin) && spin.every((sp: any) => typeof sp?.node === 'string' && sp.node && n(sp.radPerSec)), at('spin'));
-    out.set(id, { light: L as ArenaLight, animated, spin: spin.map(({ node, radPerSec }: ArenaSpin) => ({ node, radPerSec })) });
+    need(Array.isArray(sway) && sway.every((w: any) => typeof w?.node === 'string' && w.node && ['x', 'y', 'z'].includes(w.axis) && n(w.amplitudeDeg, 0) && w.amplitudeDeg <= 45
+      && n(w.periodSec, 0.1) && (w.bobM === undefined || (n(w.bobM, 0) && w.bobM < 0.1)) && (w.phaseDeg === undefined || n(w.phaseDeg))), at('sway'));
+    out.set(id, { light: L as ArenaLight, animated, spin: spin.map(({ node, radPerSec }: ArenaSpin) => ({ node, radPerSec })), sway: sway.map((w: ArenaSway) => ({ ...w })) });
   }
   return out;
 }
 
 // ponytail: the runtime trusts the bundled file (cast, no validator in the boot JS, which sits at its 300 KB gz budget);
 // tests/unit/client/layout.test.ts runs loadArenas on it, so a bad edit fails CI. Call loadArenas here if arenas ever come from a server.
-const ARENA_TUNING = new Map<string, ArenaTuning>([['warung', { light: WARUNG_TUNING.light, animated: [], spin: [] }],
-  ...Object.entries(arenasJson).filter(([id]) => !id.startsWith('_')).map(([id, e]) => [id, { animated: [], spin: [], ...(e as object) } as unknown as ArenaTuning] as const)]);
+const ARENA_TUNING = new Map<string, ArenaTuning>([['warung', { light: WARUNG_TUNING.light, animated: [], spin: [], sway: [] }],
+  ...Object.entries(arenasJson).filter(([id]) => !id.startsWith('_')).map(([id, e]) => [id, { animated: [], spin: [], sway: [], ...(e as object) } as unknown as ArenaTuning] as const)]);
 /** Arena ids, the default (and boot path) first. */
 export const ARENAS: readonly string[] = [...ARENA_TUNING.keys()];
 export type ArenaId = string;

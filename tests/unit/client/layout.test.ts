@@ -159,11 +159,24 @@ describe('arena registry (arenas.json)', () => {
   });
   it('adding an arena is a data entry', () => {
     const raw = good();
-    raw.rooftop = { ...raw.pasarmalam, animated: undefined, spin: undefined };
+    raw.testarena = { ...raw.pasarmalam, animated: undefined, spin: undefined };
     const m = loadArenas(raw);
-    expect([...m.keys()]).toEqual([...ARENAS, 'rooftop']);
-    expect(m.get('rooftop')!.spin).toEqual([]);
-    expect(m.get('rooftop')!.animated).toEqual([]);
+    expect([...m.keys()]).toEqual([...ARENAS, 'testarena']);
+    expect(m.get('testarena')!.spin).toEqual([]);
+    expect(m.get('testarena')!.animated).toEqual([]);
+  });
+  it('sway entries load, stay gentle, and reference animated glbs', () => {
+    for (const a of ARENAS) {
+      const t = arenaTuning(a)!;
+      for (const w of t.sway) { expect(w.amplitudeDeg).toBeLessThanOrEqual(45); expect(w.bobM ?? 0).toBeLessThan(0.1); }
+      if (t.sway.length) expect(t.animated.length).toBeGreaterThan(0);
+    }
+    expect(arenaTuning('rooftop')!.sway.map(w => w.node)).toEqual(['kite_0', 'kite_1']);
+  });
+  it('rejects malformed sway', () => {
+    const bad: any[] = [{ node: 'k', axis: 'w', amplitudeDeg: 6, periodSec: 4 }, { node: 'k', axis: 'z', amplitudeDeg: 90, periodSec: 4 },
+      { node: 'k', axis: 'z', amplitudeDeg: 6, periodSec: 0 }, { node: 'k', axis: 'z', amplitudeDeg: 6, periodSec: 4, bobM: 0.5 }, { node: '', axis: 'z', amplitudeDeg: 6, periodSec: 4 }];
+    for (const w of bad) { const r = good(); r.pasarmalam.sway = [w]; expect(() => loadArenas(r)).toThrow(/pasarmalam\.sway/); }
   });
   it('rejects malformed entries with the failing path', () => {
     const cases: [(r: Record<string, any>) => void, RegExp][] = [

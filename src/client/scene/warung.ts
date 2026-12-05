@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { bindLightmap, type ArenaAssets, type M1Assets } from './assets';
 import { avatarRoot } from './avatarConfig';
-import { arenaTuning, cameraPreset, seatAnchors, WARUNG_TUNING as T, type ArenaTuning } from './layout';
+import { arenaTuning, cameraPreset, seatAnchors, WARUNG_TUNING as T, type ArenaSway, type ArenaTuning } from './layout';
 
 /** The built arena: scene + camera + the hooks main.ts drives. */
 export interface WarungScene {
@@ -57,6 +57,7 @@ export function createWarungScene(assets: M1Assets): WarungScene {
   const feltDefault = feltMat?.map ?? null;
   scene.add(assets.table.scene);
   let arenaRoot: THREE.Object3D | undefined;
+  const sways: { node: THREE.Object3D; w: ArenaSway; r0: number; y0: number }[] = [];
   const spins: { node: THREE.Object3D; rate: number; z0: number }[] = [];
   const setArena = (a: ArenaAssets): ArenaTuning => {
     const t = arenaTuning(a.id);
@@ -81,6 +82,12 @@ export function createWarungScene(assets: M1Assets): WarungScene {
       if (!node) throw new Error(`${a.id}: animated node ${sp.node} missing`);
       spins.push({ node, rate: sp.radPerSec, z0: node.rotation.z });
     }
+    sways.length = 0;
+    for (const w of t.sway) {
+      const node = arenaRoot.getObjectByName(w.node);
+      if (!node) throw new Error(`${a.id}: animated node ${w.node} missing`);
+      sways.push({ node, w, r0: (node.rotation as unknown as Record<string, number>)[w.axis]!, y0: node.position.y });
+    }
     scene.add(arenaRoot);
     const L = t.light;
     (scene.background as THREE.Color).set(L.sky); fog.color.set(L.sky);
@@ -93,6 +100,11 @@ export function createWarungScene(assets: M1Assets): WarungScene {
   let spinT = 0;
   const update = (dt: number, still: boolean): void => {
     if (!still) spinT += dt;
+    for (const { node, w, r0, y0 } of sways) {
+      const ph = still ? 0 : (spinT / w.periodSec) * Math.PI * 2 + ((w.phaseDeg ?? 0) * Math.PI) / 180;
+      (node.rotation as unknown as Record<string, number>)[w.axis] = r0 + (still ? 0 : Math.sin(ph) * (w.amplitudeDeg * Math.PI) / 180);
+      if (w.bobM) node.position.y = y0 + (still ? 0 : Math.sin(ph + 1.3) * w.bobM);
+    }
     for (const sp of spins) sp.node.rotation.z = sp.z0 + (still ? 0 : spinT * sp.rate);
   };
 
