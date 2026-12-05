@@ -44,8 +44,8 @@
 .hud-hint { position: absolute; top: 120px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--paper); border-radius: 16px; padding: 4px 14px; max-width: 90vw; text-align: center; }
 .hud-card.playable { border-color: var(--gold-dark); box-shadow: 0 0 0 2px var(--gold), 0 3px 6px rgba(59,51,44,.35); transform: translateY(-8px); }
 .hud-chip { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: var(--ink); font-size: 16px; line-height: 1; background: var(--chip, var(--paper)); }
-[data-color=red] { --chip: #D84436; } [data-color=yellow] { --chip: #F2C230; } [data-color=green] { --chip: #4EC283; } [data-color=blue] { --chip: #2F7FD0; } [data-color=wild] { --chip: #3B332C; }
-[data-color=wild] .hud-chip, [data-color=red] .hud-chip, [data-color=blue] .hud-chip { color: #FAF3E7; }
+[data-color=red] { --chip: #C23A2E; } [data-color=yellow] { --chip: #F2C230; } [data-color=green] { --chip: #4EC283; } [data-color=blue] { --chip: #2A72BE; } [data-color=wild] { --chip: #3B332C; }
+[data-color=wild] .hud-chip, [data-color=red] .hud-chip, [data-color=blue] .hud-chip { color: #FFF; }
 .hud-card-label { font: 800 16px 'Baloo 2', sans-serif; }
 .hud-ampun { position: absolute; right: 8px; bottom: 8px; width: 120px; padding: 0; background: none; border: 0; }
 .hud-ampun img { width: 100%; display: block; }
@@ -75,7 +75,7 @@
 .online-end { top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; min-width: 240px; padding: 16px; } .online-end ul { list-style: none; padding: 0; } .online-end button, .online-banner button { font: inherit; margin: 4px; pointer-events: auto; }
 .online-banner[hidden], .online-timer[hidden], .online-end[hidden], .hud-seat-rc[hidden] { display: none; } .hud-seat-rc { font-size: 11px; color: #B23A3A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; } .hud-seat { overflow: hidden; }
 .hud-seat { pointer-events: auto; position: relative; }
-.hud-seat-mute { font: 700 11px 'Plus Jakarta Sans', sans-serif; justify-self: start; padding: 0 6px; min-height: 24px; border-radius: 10px; border: 1px solid var(--mist); background: var(--paper); color: var(--ink); }
+.hud-seat-mute { font: 700 11px 'Plus Jakarta Sans', sans-serif; justify-self: start; padding: 0 10px; min-height: 44px; min-width: 44px; border-radius: 10px; border: 1px solid var(--mist); background: var(--paper); color: var(--ink); }
 .hud-seat.muted { opacity: .75; }
 .emote-bar, .emote-toast { position: fixed; z-index: 5; font: 700 14px 'Plus Jakarta Sans', sans-serif; color: #3B332C; }
 .emote-bar { left: 8px; bottom: 214px; display: grid; gap: 6px; justify-items: start; }

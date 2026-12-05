@@ -26,11 +26,11 @@
 .menu-group { border: 1px solid var(--gold-dark); border-radius: 14px; padding: 8px 12px 12px; margin: 0; display: grid; gap: 8px; min-width: 0; }
 .menu-legend { font: 800 18px 'Baloo 2', sans-serif; padding: 0 6px; }
 .menu-row { display: grid; gap: 2px; }
-.menu-field { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; }
+.menu-field { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
 .menu-label { flex: 1 1 auto; min-width: 0; }
-.menu-input { min-height: 40px; width: 190px; max-width: 55%; padding: 0 8px; font: inherit; color: var(--ink); background: #FFF; border: 2px solid var(--mist); border-radius: 10px; }
+.menu-input { min-height: 44px; width: 190px; max-width: 55%; padding: 0 8px; font: inherit; color: var(--ink); background: #FFF; border: 2px solid var(--mist); border-radius: 10px; }
 .menu-input[aria-invalid=true] { border-color: var(--danger); }
-.menu-check { width: 24px; height: 24px; accent-color: var(--ink); }
+.menu-check { width: 44px; height: 44px; accent-color: var(--ink); }
 .menu-default { font-weight: 400; font-size: 13px; color: #4F463E; }
 .menu-error { color: var(--danger); font-size: 14px; }
 .menu-error:empty { display: none; }
@@ -85,7 +85,7 @@
 .stats-table thead th { background: var(--gold); }
 .stats-table .lb-me { background: var(--gold); }
 .menu-btn[aria-pressed='true'] { background: var(--gold); border-color: var(--gold-dark); }
-.menu-btn:focus-visible, .menu-input:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.menu-btn:focus-visible, .menu-input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; box-shadow: 0 0 0 4px var(--ink); }
 .history { min-width: 0; }
 .stats-wrap { max-width: 100%; overflow-x: auto; }
 @media (max-width: 480px) { .stats-table { font-size: 13px; } .stats-table th, .stats-table td { padding: 6px 5px; } }
