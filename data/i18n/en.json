@@ -275,5 +275,6 @@
   "magic.sent": "Check your email. The link works for 15 minutes.",
   "magic.err": "Could not send. Check the address and try again.",
   "magic.ok": "Signed in.",
-  "magic.fail": "That sign-in link is invalid or expired."
+  "magic.fail": "That sign-in link is invalid or expired.",
+  "google.btn": "Sign in with Google"
 }

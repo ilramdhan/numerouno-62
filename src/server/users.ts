@@ -26,6 +26,13 @@ export interface Users {
    * the ids are equal, either user is missing, or the source is not a guest. Used by magic-link and Google sign-in.
    */
   mergeGuestInto(guestId: string, targetId: string): Promise<boolean>;
+  /**
+   * Signs in a Google identity (M3-E1-S03). Identity (google, subject) exists: that user. Else, with a verified email
+   * matching a magic_link identity: that account, and the google identity is added to it. Else the requesting guest is
+   * upgraded in place (or a new non-guest user is created) and gets the identity. The requesting guest is merged into
+   * an existing account exactly as in redeemMagicLink (`mergedFrom`).
+   */
+  signInGoogle(g: { subject: string; email: string | null; emailVerified: boolean }, requesterId: string | null): Promise<Redeemed>;
 }
 
 /** The user a magic link signs in; `mergedFrom` = the requesting guest that was merged into it (its id is gone). */
@@ -123,6 +130,35 @@ export function pgUsers(sql: Sql): Users {
       });
     },
     mergeGuestInto: (g, t) => sql.begin(tx => mergeTx(tx as unknown as Sql, g, t)),
+    async signInGoogle(g, requesterId) {
+      const once = () => sql.begin(async (tx) => {
+        let [ex] = await tx<Row[]>`
+          SELECT u.id, u.display_name, u.is_guest FROM auth_identities i JOIN users u ON u.id = i.user_id
+          WHERE i.provider = 'google' AND i.provider_subject = ${g.subject}`;
+        let link = false;
+        if (!ex && g.emailVerified && g.email) {
+          [ex] = await tx<Row[]>`
+            SELECT u.id, u.display_name, u.is_guest FROM auth_identities i JOIN users u ON u.id = i.user_id
+            WHERE i.provider = 'magic_link' AND i.provider_subject = ${g.email}`;
+          link = !!ex;
+        }
+        if (ex) {
+          const merged = requesterId && await mergeTx(tx as unknown as Sql, requesterId, ex.id);
+          if (link) await tx`INSERT INTO auth_identities (user_id, provider, provider_subject, email) VALUES (${ex.id}, 'google', ${g.subject}, ${g.email})`;
+          return merged ? { ...toUser(ex), mergedFrom: requesterId! } : toUser(ex);
+        }
+        let [u] = requesterId ? await tx<Row[]>`UPDATE users SET is_guest = false WHERE id = ${requesterId} RETURNING id, display_name, is_guest` : [];
+        u ??= (await tx<Row[]>`
+          INSERT INTO users (handle, display_name, is_guest) VALUES (${guestHandle()}, ${DEFAULT_NAME}, false)
+          RETURNING id, display_name, is_guest`)[0]!;
+        await tx`INSERT INTO auth_identities (user_id, provider, provider_subject, email) VALUES (${u.id}, 'google', ${g.subject}, ${g.email})`;
+        return toUser(u);
+      });
+      try { return await once(); } catch (e) {
+        if ((e as { code?: string }).code !== '23505') throw e;
+        return once(); // a concurrent sign-in created the identity first: the retry reads it
+      }
+    },
   };
 }
 
@@ -141,6 +177,7 @@ const RANK = { pending: 0, accepted: 1, blocked: 2 } as const;
 export function memoryUsers(): Users & { tables: MemoryTables; identities: Map<string, string> } {
   const byId = new Map<string, User>(), byKey = new Map<string, string>();
   const toks = new Map<string, Tok>(), idents = new Map<string, string>(); // email -> user id
+  const gids = new Map<string, string>(); // google subject -> user id
   const tables: MemoryTables = { matchPlayers: [], modeStats: [], friendships: [] };
   const merge = (g: string, t: string): boolean => {
     if (g === t || !byId.get(g)?.isGuest || !byId.has(t)) return false;
@@ -163,6 +200,7 @@ export function memoryUsers(): Users & { tables: MemoryTables; identities: Map<s
     }
     for (const k of toks.values()) if (k.userId === g) k.userId = t;
     for (const [e, id] of idents) if (id === g) idents.set(e, t);
+    for (const [e, id] of gids) if (id === g) gids.set(e, t);
     for (const [k, id] of byKey) if (id === g) byKey.delete(k);
     byId.delete(g);
     return true;
@@ -170,6 +208,20 @@ export function memoryUsers(): Users & { tables: MemoryTables; identities: Map<s
   return {
     tables, identities: idents,
     async mergeGuestInto(g, t) { return merge(g, t); },
+    async signInGoogle(g, req) {
+      let exId = gids.get(g.subject), link = false;
+      if (!exId && g.emailVerified && g.email) { exId = idents.get(g.email); link = !!exId; }
+      if (exId) {
+        const merged = req && merge(req, exId);
+        if (link) gids.set(g.subject, exId);
+        return merged ? { ...byId.get(exId)!, mergedFrom: req! } : { ...byId.get(exId)! };
+      }
+      let u = req ? byId.get(req) : undefined;
+      if (u) u.isGuest = false;
+      else { u = { id: randomUUID(), displayName: DEFAULT_NAME, isGuest: false }; byId.set(u.id, u); }
+      gids.set(g.subject, u.id);
+      return { ...u };
+    },
     async findOrCreateGuest(key, displayName) {
       let id = byKey.get(key);
       if (!id) { id = randomUUID(); byKey.set(key, id); byId.set(id, { id, displayName, isGuest: true }); }

@@ -70,6 +70,10 @@ Games in progress are cut when containers are recreated. The game container has 
 - `MAIL_TRANSPORT=log` (the only option until an email provider is chosen) prints magic links in the game log: `docker compose ... logs game | grep 'magic link'`. Any other value stops the server at start.
 - Database backups (nightly `pg_dump`, 14-day offsite) arrive with M4-E4-S01.
 
+## Google sign-in
+
+Off until you create an OAuth client yourself (Google Cloud console, APIs and Services, Credentials, "OAuth client ID", type Web application). Register the redirect URI `${CLIENT_URL}api/auth/google/callback` (for example `https://example.com/api/auth/google/callback`; `CLIENT_URL` must end in `/`). Then set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in the env file and recreate the game container. With either empty the routes answer 503 and the lobby hides the button (`GET /api/auth/providers`). Scope is `openid email`; a Google account with a verified email that matches an email sign-in account is linked to it.
+
 ## Backup
 
 TLS certificates and ACME account keys live in the `caddy_data` volume. Back it up so a rebuilt VPS does not hit Let's Encrypt rate limits:

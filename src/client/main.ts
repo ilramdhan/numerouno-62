@@ -24,7 +24,7 @@ import { createCardLayer, layoutDemo } from './scene/cards';
 import { arenaTuning, cameraPreset, seatAnchors, WARUNG_TUNING, type ArenaTuning } from './scene/layout';
 import { ARENA_BUILT } from './scene/arenaUrls';
 import { registerServiceWorker } from './pwa/register';
-import { consumeMagicParam } from './net/magic';
+import { consumeLoginParam, consumeMagicParam } from './net/magic';
 import { t } from './i18n';
 import { loadSettings } from './menu/menu';
 import { createWarungScene } from './scene/warung';
@@ -453,7 +453,7 @@ else { timer.update(clock.now() * 1000); renderer.setAnimationLoop(tick); setInt
 
 registerServiceWorker();
 // M3-E1-S02: a `?magic=` token from the email link is verified once at boot, then a short status message is shown.
-void consumeMagicParam().then(ok => {
+void (async () => consumeLoginParam() ?? await consumeMagicParam())().then(ok => {
   if (ok === null) return;
   const m = document.createElement('div');
   m.setAttribute('role', 'status'); m.dataset.testid = 'magic-toast';

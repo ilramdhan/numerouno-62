@@ -26,3 +26,25 @@ export async function consumeMagicParam(): Promise<boolean | null> {
   history.replaceState(null, '', location.pathname + (q ? `?${q}` : '') + location.hash);
   return send('/api/auth/magic/verify', { token });
 }
+
+/** Which sign-in methods the server offers; both false when it is unreachable or accounts are off. */
+export async function fetchProviders(): Promise<{ google: boolean; magic: boolean }> {
+  try {
+    const url = apiUrl('/api/auth/providers');
+    const r = url ? await fetch(url, { credentials: 'same-origin' }) : null;
+    return r?.ok ? await r.json() as { google: boolean; magic: boolean } : { google: false, magic: false };
+  } catch { return { google: false, magic: false }; }
+}
+
+/** The Google sign-in entry (a top-level navigation, so the redirect round trip works); null off same-origin. */
+export const googleStartUrl = (): string | null => apiUrl('/api/auth/google/start');
+
+/** If the URL carries `?login=ok|fail` (the Google callback's redirect), strips it and returns it as a boolean; else null. */
+export function consumeLoginParam(): boolean | null {
+  const p = new URLSearchParams(location.search), v = p.get('login');
+  if (v !== 'ok' && v !== 'fail') return null;
+  p.delete('login');
+  const q = p.toString();
+  history.replaceState(null, '', location.pathname + (q ? `?${q}` : '') + location.hash);
+  return v === 'ok';
+}

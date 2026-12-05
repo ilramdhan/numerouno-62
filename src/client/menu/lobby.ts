@@ -9,7 +9,7 @@ import { t } from '../i18n';
 import { cleanNick, inviteUrl, isValidCode, normalizeCode, resolveWsUrl } from '../net/helpers';
 import { createNet, type Net } from '../net/net';
 import { ensureGuest } from '../net/guest';
-import { requestMagicLink } from '../net/magic';
+import { fetchProviders, googleStartUrl, requestMagicLink } from '../net/magic';
 
 type RoomUpdate = Extract<ServerMessage, { type: 'roomUpdate' }>;
 type Snapshot = Extract<ServerMessage, { type: 'snapshot' }>;
@@ -45,6 +45,10 @@ export function createLobby(parent: HTMLElement, opts: { onBack(): void; onMatch
     void requestMagicLink(mail.value).then(ok => { mailMsg.textContent = t(ok ? 'magic.sent' : 'magic.err'); mailGo.disabled = false; });
   });
   const mailBox = el('fieldset', 'menu-group'); mailBox.append(el('legend', 'menu-legend', t('magic.title')), mail, mailGo, el('p', 'menu-default', t('magic.hint')), mailMsg);
+  const googleBtn = btn(t('google.btn'), () => { const u = googleStartUrl(); if (u) location.href = u; });
+  googleBtn.hidden = true;
+  void fetchProviders().then(p => { googleBtn.hidden = !p.google; });
+  mailBox.append(googleBtn);
   entry.append(mailBox);
   const entryFoot = el('div', 'menu-foot');
   entryFoot.append(btn(t('lobby.quick'), () => nickOk() && show('quick'), 'menu-primary'), btn(t('lobby.create'), () => nickOk() && show('create'), 'menu-primary'), btn(t('lobby.join'), () => nickOk() && show('join')), btn(MSTR.back, () => opts.onBack()));

@@ -4,6 +4,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { MAX_NAME_LENGTH } from '@numerouno/protocol';
 import type { User, Users } from './users';
 import type { Mailer } from './mailer';
+import { pkceChallenge, type OAuthProvider } from './oauth';
 
 export const SESSION_COOKIE = 'nu_session';
 /** Session lifetime; a session past half of it is re-issued on use. */
@@ -101,6 +102,13 @@ function limiter(limit: number, windowMs: number) {
   };
 }
 
+/** Short-lived cookie carrying the OAuth state + PKCE verifier across the redirect to the provider. */
+export const OAUTH_COOKIE = 'nu_oauth';
+export const OAUTH_TTL_SEC = 600;
+const oauthCookie = (value: string, maxAgeSec: number) => `${OAUTH_COOKIE}=${value}; HttpOnly; Secure; SameSite=Lax; Path=/api/auth/google; Max-Age=${maxAgeSec}`;
+interface OAuthState { s: string; v: string; g: string | null; exp: number }
+const safeEq = (a: string, b: string) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && timingSafeEqual(x, y); };
+
 export interface AuthDeps {
   /** Null (with secret null) = persistence off: /api/* answers 503 and every socket is anonymous. */
   users: Users | null;
@@ -111,6 +119,8 @@ export interface AuthDeps {
   mailer?: Mailer;
   /** The client app URL magic links point at (`?magic=<token>`). Required with `mailer`. */
   clientUrl?: string;
+  /** Google sign-in (M3-E1-S03); absent = the /api/auth/google/* routes answer 503 and the client hides the button. */
+  google?: OAuthProvider;
   /** Called after a guest was merged into an account (M3-E1-S04) so live rooms rebind the guest's seats. */
   onMerge?: (guestId: string, targetId: string) => void;
 }
@@ -141,12 +151,15 @@ export function createAuthApi(d: AuthDeps): AuthApi {
   const ipOf = (req: IncomingMessage) => String(req.headers['x-forwarded-for'] ?? '').split(',').pop()!.trim() || req.socket.remoteAddress || '?';
   const issue = (u: User) => sessionCookie(signJwt({ sub: u.id, guest: u.isGuest }, d.secret!, nowSec()), SESSION_TTL_SEC);
 
+  const redirectUri = () => new URL('api/auth/google/callback', d.clientUrl).href; // CLIENT_URL ends in "/" (or is origin-only)
+
   async function route(req: IncomingMessage, res: ServerResponse, path: string): Promise<void> {
     const users = d.users, secret = d.secret;
     if (!users || !secret) throw new HttpError(503, 'accounts unavailable');
     const post = req.method === 'POST';
     if ((path === '/api/guest' || path === '/api/logout') && !post) throw new HttpError(405, 'POST only');
     if (path.startsWith('/api/auth/magic/') && !post) throw new HttpError(405, 'POST only');
+    if ((path.startsWith('/api/auth/google/') || path === '/api/auth/providers') && req.method !== 'GET') throw new HttpError(405, 'GET only');
     if (path === '/api/me' && req.method !== 'GET') throw new HttpError(405, 'GET only');
     // CSRF (ADR-009): POSTs must be JSON, which a cross-site form cannot send without a CORS preflight.
     if (post && !/^application\/json\s*(?:;|$)/i.test(req.headers['content-type'] ?? '')) throw new HttpError(415, 'application/json required');
@@ -193,6 +206,39 @@ export function createAuthApi(d: AuthDeps): AuthApi {
         const { mergedFrom, ...user } = r;
         if (mergedFrom) d.onMerge?.(mergedFrom, user.id);
         return reply(res, 200, { user }, issue(user));
+      }
+      case '/api/auth/providers': return reply(res, 200, { google: !!(d.google && d.clientUrl), magic: !!(d.mailer && d.clientUrl) });
+      case '/api/auth/google/start': {
+        if (!d.google || !d.clientUrl) throw new HttpError(503, 'google sign-in unavailable');
+        const st: OAuthState = { s: randomBytes(32).toString('base64url'), v: randomBytes(32).toString('base64url'), g: claims?.sub ?? null, exp: nowSec() + OAUTH_TTL_SEC };
+        const body = Buffer.from(JSON.stringify(st)).toString('base64url');
+        res.writeHead(302, { location: d.google.authUrl(st.s, pkceChallenge(st.v), redirectUri()), 'set-cookie': oauthCookie(`${body}.${mac(body, secret)}`, OAUTH_TTL_SEC), 'cache-control': 'no-store' });
+        return void res.end();
+      }
+      case '/api/auth/google/callback': {
+        if (!d.google || !d.clientUrl) throw new HttpError(503, 'google sign-in unavailable');
+        const done = (ok: boolean, session?: string) => {
+          const url = new URL(d.clientUrl!); url.searchParams.set('login', ok ? 'ok' : 'fail');
+          res.writeHead(302, { location: url.href, 'cache-control': 'no-store', 'set-cookie': session ? [session, oauthCookie('', 0)] : [oauthCookie('', 0)] });
+          res.end();
+        };
+        const q = new URL(req.url!, 'http://x').searchParams, code = q.get('code'), state = q.get('state');
+        const raw = parseCookies(req.headers.cookie)[OAUTH_COOKIE] ?? '';
+        const [body = '', sig = ''] = raw.split('.');
+        let st: OAuthState | null = null;
+        if (safeEq(sig, mac(body, secret))) try { st = JSON.parse(Buffer.from(body, 'base64url').toString('utf8')); } catch { /* tampered */ }
+        if (!st || typeof st.s !== 'string' || typeof st.v !== 'string' || !(st.exp > nowSec()) || !code || !state || !safeEq(state, st.s)) return done(false);
+        try {
+          const id = await d.google.exchange(code, st.v, redirectUri());
+          const requester = st.g ? await users.getUser(st.g) : null;
+          // Sign-in is for whoever holds the session now; fall back to the one that started the flow.
+          const { mergedFrom, ...user } = await users.signInGoogle(id, ((claims && await users.getUser(claims.sub)) || requester)?.id ?? null);
+          if (mergedFrom) d.onMerge?.(mergedFrom, user.id);
+          return done(true, issue(user));
+        } catch (e) {
+          console.error('google sign-in failed', (e as Error).message);
+          return done(false);
+        }
       }
       case '/api/logout': return reply(res, 200, { ok: true }, sessionCookie('', 0));
       default: throw new HttpError(404, 'not found');
