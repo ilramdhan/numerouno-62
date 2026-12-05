@@ -198,7 +198,8 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
     winner: seat, score: count, totals: z.array(count).max(KNOBS.players.max).readonly(), target: count,
     matchWinner: seat.nullable(), standings: z.array(placeRow).max(KNOBS.players.max).readonly().nullable(),
   }),
-  msg('emote', { seat, emote: z.int().min(0).max(MAX_EMOTE_ID) }),
+  /** `seat: null` = a spectator, named by `name` (spectators have no seat). */
+  msg('emote', { seat: seat.nullable(), name: name.optional(), emote: z.int().min(0).max(MAX_EMOTE_ID) }),
   /**
    * Quick-match queue state (M2-E4-S01), sent on every queue change. `position` is 1-based; `backfillAt` is the epoch-ms
    * server time when bots fill the head's table. `mode: null` (position 0) = no longer queued. A formed room arrives as

@@ -1,0 +1,6 @@
+{
+  "chips": ["gg", "nice", "wow", "haha", "oops", "sabar", "ayo", "hmm", "ampun", "mantap", "yah", "salam"],
+  "burst": 3,
+  "perSec": 0.5,
+  "maxSpectators": 16
+}

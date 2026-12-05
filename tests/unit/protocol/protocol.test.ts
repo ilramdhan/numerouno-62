@@ -39,6 +39,7 @@ const serverSamples: ServerMessage[] = [
   { v, type: 'snapshot', view: viewFor(startRound(validateConfig(config), 7, 0).state, 1) },
   { v, type: 'snapshot', view: viewFor(startRound(validateConfig(config), 7, 0).state, 'spectator') },
   { v, type: 'emote', seat: 2, emote: 0 },
+  { v, type: 'emote', seat: null, name: 'Penonton', emote: 0 },
   { v, type: 'queueStatus', mode: 'noMercy', position: 1, size: 3, backfillAt: 1_030_000 },
   { v, type: 'queueStatus', mode: null, position: 0, size: 0, backfillAt: null },
   { v, type: 'error', code: 'illegalAction', id: 7 },

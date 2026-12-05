@@ -250,5 +250,21 @@
   "online.secs": "{n} s",
   "online.roundEnd": "{n} won the round (+{score})",
   "online.matchWin": "{n} won the match!",
-  "online.target": "Target {n} points"
+  "online.target": "Target {n} points",
+  "hud.spectating": "Spectating",
+  "emote.title": "Emotes",
+  "emote.mute": "Mute",
+  "emote.unmute": "Unmute",
+  "emote.gg": "GG",
+  "emote.nice": "Nice!",
+  "emote.wow": "Wow!",
+  "emote.haha": "Haha",
+  "emote.oops": "Oops",
+  "emote.sabar": "Easy now",
+  "emote.ayo": "Come on",
+  "emote.hmm": "Hmm...",
+  "emote.ampun": "Mercy!",
+  "emote.mantap": "Awesome",
+  "emote.yah": "Aww",
+  "emote.salam": "Hi all"
 }

@@ -102,3 +102,59 @@ test('quick match: queue status then bot backfill', async ({ browser }) => {
   expect(errors).toEqual([]);
   await ctx.close();
 });
+
+// M2-E4-S02: a late joiner of a started room spectates (no hand, "Menonton"), emotes show on the players' page, spectator emote is a toast.
+test('late joiner spectates and emotes', async ({ browser }) => {
+  test.setTimeout(120_000);
+  const OUT4 = 'production/qa/evidence/m2-e4-s02', size = { width: 390, height: 844 };
+  const pages: Page[] = [], errors: string[] = [];
+  for (let i = 0; i < 3; i++) { const p = await (await browser.newContext({ viewport: size })).newPage(); p.on('pageerror', e => errors.push(e.message)); pages.push(p); }
+  const [pa, pb, ps] = pages as [Page, Page, Page];
+  await pa.goto(url()); await pa.waitForSelector('.menu', { state: 'attached' });
+  await pa.click('#menu-online');
+  await pa.getByLabel('Nama panggilan').fill('Budi');
+  await pa.getByRole('button', { name: 'Buat room' }).click();
+  await pa.getByRole('button', { name: 'Buat', exact: true }).click();
+  await expect(pa.locator('.lobby-code')).toHaveText(/^[A-Z0-9]{6}$/, { timeout: 15_000 });
+  const code = (await pa.locator('.lobby-code').textContent())!;
+  const join = async (p: Page, nick: string) => {
+    await p.goto(url()); await p.waitForSelector('.menu', { state: 'attached' });
+    await p.click('#menu-online');
+    await p.getByLabel('Nama panggilan').fill(nick);
+    await p.getByRole('button', { name: 'Gabung pakai kode' }).click();
+    await p.getByLabel('Kode room').fill(code);
+    await p.getByRole('button', { name: 'Gabung', exact: true }).click();
+  };
+  await join(pb, 'Sari');
+  await expect(pa.locator('.lobby-seat', { hasText: 'Sari' })).toBeVisible();
+  for (let i = 0; i < 2; i++) { await pa.getByRole('button', { name: 'Tambah bot' }).click(); await expect(pa.locator('.lobby-seat')).toHaveCount(4); }
+  await pa.getByRole('button', { name: 'Mulai main' }).click();
+  await expect(pa.locator('.hud-seat')).toHaveCount(3, { timeout: 30_000 });
+
+  await join(ps, 'Penonton'); // the round is running: spectate
+  await expect(ps.locator('.hud-seat')).toHaveCount(4, { timeout: 30_000 }); // every seat is an opponent plate
+  await expect(ps.locator('.hud-status')).toHaveText('Menonton');
+  await expect(ps.locator('.hud-dock')).toBeHidden();
+  await pa.waitForTimeout(1500);
+
+  // Players emote: bar open, then bubble near the sender's chip on the other page.
+  await pa.locator('.emote-toggle').click();
+  await expect(pa.locator('.emote-chip')).toHaveCount(12);
+  await pa.screenshot({ path: `${OUT4}/emote-bar.png` });
+  await pa.locator('.emote-chip[data-emote="gg"]').click();
+  await expect(pb.locator('.emote-bubble')).toHaveText('GG');
+  await expect(ps.locator('.emote-bubble')).toHaveText('GG');
+  await pb.screenshot({ path: `${OUT4}/emote-bubble.png` });
+  await ps.screenshot({ path: `${OUT4}/spectator.png` });
+
+  // Spectator emotes: a toast on the player's page; muting the spectator hides the next one.
+  await ps.locator('.emote-toggle').click();
+  await ps.locator('.emote-chip[data-emote="wow"]').click();
+  await expect(pa.locator('.emote-toast')).toContainText('Penonton');
+  await expect(pa.locator('.emote-toast')).toBeHidden({ timeout: 6000 });
+  await pb.locator('.hud-seat-mute').first().click();
+  await expect(pb.locator('.hud-seat-mute[aria-pressed=true]')).toHaveCount(1);
+  await pa.locator('.emote-toggle').click();
+  await pa.locator('.emote-chip[data-emote="nice"]').click(); // pa is seat 0; pb mutes the first plate it shows
+  expect(errors).toEqual([]);
+});

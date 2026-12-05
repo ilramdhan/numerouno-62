@@ -3,6 +3,7 @@ import { t } from '../i18n';
 
 export const STR = {
   get you() { return t('hud.you'); }, seat: (n: number) => t('hud.seat', { n }), cards: (n: number) => t('hud.cards', { n }), ticker: (n: number) => t('hud.ticker', { n }),
+  get spectating() { return t('hud.spectating'); },
   get yourTurn() { return t('hud.yourTurn'); }, turnOf: (n: string) => t('hud.turnOf', { n }), get roundOver() { return t('hud.roundOver'); },
   get draw() { return t('hud.draw'); }, get pass() { return t('hud.pass'); }, get mercy() { return t('hud.mercy'); }, get out() { return t('hud.out'); },
   get called() { return t('hud.called'); }, get offender() { return t('hud.offender'); }, get ampun() { return t('hud.ampun'); },

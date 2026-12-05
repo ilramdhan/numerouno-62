@@ -93,6 +93,8 @@ export function createHud(parent: HTMLElement, send: (a: Action) => void, opts: 
     const w = winnerState(v, f.fx);
     win.hidden = !w;
     if (w) { win.textContent = STR.wins(seatName(v, w.seat)); win.style.transform = `scale(${0.6 + 0.4 * w.pop})`; }
-    status.textContent = v.phase === 'roundOver' ? STR.roundOver : v.current === v.me ? STR.yourTurn : STR.turnOf(seatName(v, v.current));
+    const spec = v.me < 0 || !!v.players[v.me]?.eliminated; // spectator or mercy-eliminated: no hand, no actions
+    dock.hidden = spec; ownMeter.el.hidden = spec || !v.config.mercyEnabled;
+    status.textContent = spec && v.phase === 'playing' ? STR.spectating : v.phase === 'roundOver' ? STR.roundOver : v.current === v.me ? STR.yourTurn : STR.turnOf(seatName(v, v.current));
   } };
 }

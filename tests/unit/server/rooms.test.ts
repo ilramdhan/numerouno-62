@@ -73,7 +73,7 @@ describe('RoomManager', () => {
     expect(x.lastError()).toMatchObject({ code: 'roomNotFound' });
     send(host, { type: 'start' });
     send(g, { type: 'leave' }); // mid-round: seat kept (disconnected), not freed
-    expect(join().lastError()).toMatchObject({ code: 'roomStarted' });
+    const spec = join(); expect(spec.lastError()).toBeUndefined(); expect(spec.last('snapshot').view.seat).toBeNull(); // late joiner of a started room spectates (M2-E4-S02)
   });
 
   it('already in a room ⇒ cannot create/join another', () => {

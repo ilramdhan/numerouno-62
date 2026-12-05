@@ -35,14 +35,14 @@
 //   `backfillBot` bots fill the rest. `leave` or a socket close drops a queued player. Quick-match rooms are `ranked`
 //   when a match starts with 2+ humans (a lone human vs bots is a bot game, PRD §3: never ranked); created rooms never
 //   are. Ranked rooms are private, closed to join-by-code and have no host controls (no kick/bot farming).
-import { PROTOCOL_VERSION, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH, redactEvents, viewFor, type ClientMessage, type ServerMessage } from '@numerouno/protocol';
+import { PROTOCOL_VERSION, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH, redactEvents, viewFor, type Viewer, type ClientMessage, type ServerMessage } from '@numerouno/protocol';
 import {
   KNOBS, RULES_VERSION, applyAction, forcedAction, legalActions, matchWinner, roundScore, standings, startRound, targetPoints, validateConfig,
   type Action, type GameEvent, type GameState, type RoomConfig, type RoundRecord,
 } from '@numerouno/rules';
 import { botDecide, botOffTurn, kejamMemory, kejamObserve, type BotTier, type KejamMemory } from '@numerouno/bots';
 
-import type { Conn } from './index';
+import { newBucket, takeToken, type Bucket, type Conn } from './index';
 
 export type BotLevel = BotTier;
 type ErrorCode = Extract<ServerMessage, { type: 'error' }>['code'];
@@ -92,7 +92,13 @@ export interface Room {
   catchTimer: { window: object; deadline: number } | null;
   /** Counts for the M3 leaderboard. Only quick match sets it (ADR-007); cleared at a match start with < 2 humans. */
   ranked: boolean;
+  /** Late joiners to a started, non-ranked room (M2-E4-S02): see the all-hands-hidden view, may emote, never act. No resume. */
+  readonly spectators: Map<Conn, string>;
 }
+
+/** Emote knobs (data/config/emotes.json): `count` chips (wire id < count), a per-connection token bucket, a spectator cap. */
+export interface EmoteOptions { count: number; burst: number; perSec: number; maxSpectators: number }
+export const DEFAULT_EMOTES: EmoteOptions = { count: 12, burst: 3, perSec: 0.5, maxSpectators: 16 };
 
 /** Modes with a fixed preset; `custom` has none, so it cannot be queued. */
 export type QueueMode = Exclude<RoomConfig['mode'], 'custom'>;
@@ -130,6 +136,8 @@ export interface RoomDeps {
   now?: () => number;
   /** Quick-match queue; absent ⇒ every `queue` is rejected (no presets). */
   quickMatch?: QuickMatchOptions;
+  /** Emote chip count, rate limit and spectator cap; defaults to `DEFAULT_EMOTES`. */
+  emotes?: Partial<EmoteOptions>;
 }
 
 /** Default bot pacing: under Santai's ~1.2 s (arch §5) since the client animation adds its own beat. */
@@ -174,6 +182,8 @@ export class RoomManager {
   /** Per mode, the pending backfill timer's mark (for the current head); a fired timer acts only if still current. */
   private readonly backfill = new Map<QueueMode, { head: object; at: number }>();
   private readonly qm: Required<QuickMatchOptions>;
+  private readonly emotes: EmoteOptions;
+  private readonly emoteBuckets = new WeakMap<Conn, Bucket>();
 
   constructor(private readonly deps: RoomDeps) {
     this.maxCodeTries = deps.maxCodeTries ?? 20;
@@ -182,6 +192,7 @@ export class RoomManager {
     this.maxIllegal = deps.maxIllegalIntents ?? DEFAULT_MAX_ILLEGAL_INTENTS;
     this.backlogSize = deps.backlogSize ?? DEFAULT_BACKLOG_SIZE;
     this.now = deps.now ?? Date.now;
+    this.emotes = { ...DEFAULT_EMOTES, ...deps.emotes };
     this.qm = { presets: {}, waitMs: DEFAULT_QUICK_MATCH_WAIT_MS, backfillBot: DEFAULT_BACKFILL_BOT, ...deps.quickMatch };
   }
 
@@ -203,6 +214,7 @@ export class RoomManager {
     this.illegalRun.delete(conn);
     if (!room) return;
     this.roomOf.delete(conn);
+    if (room.spectators.delete(conn)) return;
     const seat = room.seats[this.seatOf(room, conn)]!;
     const mark = {};
     seat.conn = null;
@@ -260,7 +272,7 @@ export class RoomManager {
       case 'intent': return this.onIntent(this.memberRoom(conn), conn, msg);
       case 'resume': return this.resume(conn, msg.token, msg.lastSeq);
       case 'queue': return this.enqueue(conn, msg.mode);
-      case 'emote': throw new RoomError('notImplemented', 'emotes land in M2-E4-S02');
+      case 'emote': return this.emote(conn, msg.emote);
       case 'ping': return; // answered by the transport
     }
   }
@@ -271,6 +283,7 @@ export class RoomManager {
    */
   onIntent(room: Room, conn: Conn, msg: Extract<ClientMessage, { type: 'intent' }>): void {
     const seat = this.seatOf(room, conn);
+    if (seat < 0) throw new RoomError('illegalAction', 'spectators cannot act');
     const state = room.game;
     const key = actionKey(msg.action);
     const action = room.phase === 'playing' && state && msg.action.player === seat
@@ -305,6 +318,7 @@ export class RoomManager {
       s.conn.send({ v, type: 'events', seq: r.state.seq, events: redactEvents(r.events, i) });
       s.conn.send(this.snapshot(room, i));
     });
+    for (const c of room.spectators.keys()) { c.send({ v, type: 'events', seq: r.state.seq, events: redactEvents(r.events, 'spectator') }); c.send(this.snapshot(room, 'spectator')); }
     if (r.state.phase === 'roundOver') this.endRound(room);
     else this.pump(room);
   }
@@ -316,7 +330,7 @@ export class RoomManager {
     return s?.bot ?? (s && !s.conn && !s.grace ? 'santai' : null);
   }
 
-  private snapshot(room: Room, i: number): ServerMessage {
+  private snapshot(room: Room, i: Viewer): ServerMessage {
     return { v, type: 'snapshot', view: viewFor(room.game!, i), deadlines: { now: this.now(), turn: room.turnTimer?.deadline ?? null, catch: room.catchTimer?.deadline ?? null } };
   }
 
@@ -380,7 +394,9 @@ export class RoomManager {
     const champ = matchWinner(totals, target);
     const places = champ === null ? null
       : standings(seated.map((s, i) => ({ player: i, points: s.points, roundWins: s.roundWins, bestRound: s.bestRound, left: !s.bot && !s.conn && !s.grace })));
-    for (const s of seated) s.conn?.send({ v, type: 'roundEnd', winner, score, totals, target, matchWinner: champ, standings: places });
+    const re: ServerMessage = { v, type: 'roundEnd', winner, score, totals, target, matchWinner: champ, standings: places };
+    for (const s of seated) s.conn?.send(re);
+    for (const c of room.spectators.keys()) c.send(re);
     if (champ !== null) room.matchPlayers = 0;
     this.roundOver(room);
   }
@@ -388,7 +404,7 @@ export class RoomManager {
   private create(conn: Conn, config: RoomConfig, isPrivate: boolean): Room {
     this.notInRoom(conn);
     const room: Room = {
-      code: this.freshCode(), config, private: isPrivate, host: 0, phase: 'lobby', game: null, banned: new Set(), log: [], rounds: [], matchPlayers: 0, memo: null, turnTimer: null, catchTimer: null, ranked: false,
+      code: this.freshCode(), config, private: isPrivate, host: 0, phase: 'lobby', game: null, banned: new Set(), log: [], rounds: [], matchPlayers: 0, memo: null, turnTimer: null, catchTimer: null, ranked: false, spectators: new Map(),
       seats: Array.from({ length: Math.min(config.players, KNOBS.players.max) }, () => null),
     };
     this.rooms.set(room.code, room);
@@ -460,10 +476,34 @@ export class RoomManager {
     const room = this.rooms.get(code);
     if (!room || room.ranked) throw new RoomError('roomNotFound');
     if (room.banned.has(conn.id)) throw new RoomError('kicked', 'you were removed from this room');
-    if (room.phase === 'playing') throw new RoomError('roomStarted');
+    if (room.phase === 'playing') return this.spectate(room, conn); // ranked rooms never get here (roomNotFound above)
     const free = room.seats.indexOf(null);
     if (free < 0) throw new RoomError('roomFull');
     this.seatHuman(room, conn, free);
+  }
+
+  /** Late joiner: gets the room and the all-hands-hidden view (ADR-004 `'spectator'`), no seat, no `joined`/token. */
+  private spectate(room: Room, conn: Conn): void {
+    if (room.spectators.size >= this.emotes.maxSpectators) throw new RoomError('roomFull', 'too many spectators');
+    room.spectators.set(conn, this.names.get(conn) ?? DEFAULT_NAME);
+    this.roomOf.set(conn, room);
+    this.broadcast(room);
+    conn.send(this.snapshot(room, 'spectator'));
+    this.broadcast(room); // again after the snapshot: the client's table adapter only starts listening once it has the snapshot
+  }
+
+  /** Broadcasts a chip to the room under the sender's seat (or spectator name); rate-limited per connection. */
+  private emote(conn: Conn, emote: number): void {
+    const room = this.memberRoom(conn);
+    if (emote >= this.emotes.count) throw new RoomError('invalidRequest', 'unknown emote');
+    const now = this.now(), { burst, perSec } = this.emotes;
+    let b = this.emoteBuckets.get(conn);
+    if (!b) this.emoteBuckets.set(conn, b = newBucket(burst, now));
+    if (!takeToken(b, now, perSec, burst)) throw new RoomError('rateLimited', 'too many emotes');
+    const seat = this.seatOf(room, conn);
+    const m: ServerMessage = seat >= 0 ? { v, type: 'emote', seat, emote } : { v, type: 'emote', seat: null, name: room.spectators.get(conn)!, emote };
+    for (const s of room.seats) s?.conn?.send(m);
+    for (const c of room.spectators.keys()) c.send(m);
   }
 
   private seatHuman(room: Room, conn: Conn, i: number): void {
@@ -479,6 +519,7 @@ export class RoomManager {
     const room = this.memberRoom(conn);
     const i = this.seatOf(room, conn);
     this.roomOf.delete(conn);
+    if (i < 0) { room.spectators.delete(conn); return; }
     this.dropToken(room.seats[i]!); // an explicit leave is not resumable
     if (room.phase === 'playing') {
       // ponytail: seat stays empty-handed in the round; M2-E4-S03 hands it to a bot.
@@ -526,7 +567,9 @@ export class RoomManager {
   private ready(conn: Conn): void {
     const room = this.memberRoom(conn);
     if (room.phase === 'playing') throw new RoomError('roomStarted');
-    room.seats[this.seatOf(room, conn)]!.ready = true;
+    const i = this.seatOf(room, conn);
+    if (i < 0) throw new RoomError('invalidRequest', 'spectators cannot ready up');
+    room.seats[i]!.ready = true;
     if (room.phase === 'postRound' && this.majorityReady(room)) return this.start(room);
     this.broadcast(room);
   }
@@ -569,6 +612,7 @@ export class RoomManager {
     this.arm(room);
     this.broadcast(room);
     seated.forEach((s, i) => s.conn?.send(this.snapshot(room, i)));
+    for (const c of room.spectators.keys()) c.send(this.snapshot(room, 'spectator'));
     this.pump(room);
   }
 
@@ -577,6 +621,7 @@ export class RoomManager {
     const held = (i: number) => connected(i) || !!room.seats[i]?.grace;
     if (!room.seats.some((_, i) => held(i))) {
       this.rooms.delete(room.code);
+      for (const c of room.spectators.keys()) this.roomOf.delete(c);
       for (const [t, r] of this.tokens) if (r === room) this.tokens.delete(t);
       return;
     }
@@ -598,6 +643,7 @@ export class RoomManager {
       seats: room.seats.map(s => s && { name: s.name, bot: s.bot !== null, connected: s.bot !== null || s.conn !== null, reconnecting: s.grace !== null, ready: s.ready }),
     };
     for (const s of room.seats) s?.conn?.send(m);
+    for (const c of room.spectators.keys()) c.send(m);
   }
 
   /**

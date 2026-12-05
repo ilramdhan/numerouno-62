@@ -250,5 +250,21 @@
   "online.secs": "{n} dtk",
   "online.roundEnd": "{n} menang ronde ini (+{score})",
   "online.matchWin": "{n} juara pertandingan!",
-  "online.target": "Target {n} poin"
+  "online.target": "Target {n} poin",
+  "hud.spectating": "Menonton",
+  "emote.title": "Emote",
+  "emote.mute": "Bisukan",
+  "emote.unmute": "Bunyikan",
+  "emote.gg": "GG",
+  "emote.nice": "Keren!",
+  "emote.wow": "Wih!",
+  "emote.haha": "Wkwk",
+  "emote.oops": "Waduh",
+  "emote.sabar": "Sabar ya",
+  "emote.ayo": "Ayo!",
+  "emote.hmm": "Hmm...",
+  "emote.ampun": "Ampun!",
+  "emote.mantap": "Mantap",
+  "emote.yah": "Yah...",
+  "emote.salam": "Halo semua"
 }

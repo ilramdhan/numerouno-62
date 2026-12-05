@@ -7,6 +7,7 @@ import type { PlayerView, ServerMessage, WireEvent } from '@numerouno/protocol';
 import type { FromWorker, OfflineEvent, OfflineView } from '../offline/host';
 import { t } from '../i18n';
 import { loadResume, type Net } from './net';
+import { createEmotes, senderKey } from './emotes';
 
 type Msg<T extends ServerMessage['type']> = Extract<ServerMessage, { type: T }>;
 export type Online = {
@@ -14,6 +15,8 @@ export type Online = {
   handle(m: ServerMessage): void;
   /** Sends one intent with a fresh id. Errors come back through `onMessage` as `{type:'error'}`. */
   intent(a: Action): void;
+  /** Sends one emote chip (wire index into data/config/emotes.json). */
+  emote(i: number): void;
   stop(): void;
 };
 export type OnlineDeps = { onMessage(m: FromWorker): void; idle(): boolean };
@@ -64,11 +67,25 @@ export function createOnline(net: Net, deps: OnlineDeps, opts: { ui?: boolean } 
     let k = 0;
     room?.seats.forEach((s, i) => {
       if (i === me || !s) return;
-      const p = plates[k++]; if (!p) return;
+      const p = plates[k++] as HTMLElement | undefined; if (!p) return;
+      if (p.dataset.seat !== String(i)) p.dataset.seat = String(i);
+      if (emotes && !p.querySelector('.hud-seat-mute')) { const b = document.createElement('button'); b.type = 'button'; b.className = 'hud-seat-mute'; p.append(b); paintMute(p); }
       let rc = p.querySelector<HTMLElement>('.hud-seat-rc');
       if (!rc) { rc = document.createElement('span'); rc.className = 'hud-seat-rc'; rc.textContent = t('online.reconnecting'); p.append(rc); }
       rc.hidden = !s.reconnecting;
     });
+  }
+  const emotes = ui ? createEmotes(i => net.send({ type: 'emote', emote: i }), seat => document.querySelector<HTMLElement>(`.hud-seat[data-seat="${seat}"]`)) : null;
+  if (ui) document.addEventListener('click', onMuteClick);
+  function onMuteClick(e: MouseEvent): void {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('.hud-seat-mute'); if (!b) return;
+    const k = senderKey({ seat: Number(b.parentElement!.dataset.seat), name: undefined });
+    if (!emotes!.muted.delete(k)) emotes!.muted.add(k);
+    paintMute(b.parentElement!);
+  }
+  function paintMute(p: HTMLElement): void {
+    const on = emotes!.muted.has(senderKey({ seat: Number(p.dataset.seat), name: undefined })), b = p.querySelector<HTMLElement>('.hud-seat-mute')!;
+    b.textContent = on ? t('emote.unmute') : t('emote.mute'); b.setAttribute('aria-pressed', String(on)); p.classList.toggle('muted', on);
   }
   const timerId = ui ? setInterval(tick, 250) : undefined;
 
@@ -88,7 +105,7 @@ export function createOnline(net: Net, deps: OnlineDeps, opts: { ui?: boolean } 
     }
     if (pile.at(-1) !== v.discardTop) pile = [v.discardTop]; // seeded from the snapshot (resume, rematch, a gap)
     pile = pile.slice(-Math.min(RECENT, v.discardCount));
-    const me = v.seat ?? 0;
+    const me = v.seat ?? -1; // a spectator owns no seat: me = -1 puts every seat on the table, none as "you"
     const events = evs.map((e): OfflineEvent => e.type === 'RoundStarted' || e.type === 'HandsRotated' || (e.type === 'HandsSwapped' && (e.a === me || e.b === me))
       ? { ...e, hand: [...v.hand] } as OfflineEvent : e as OfflineEvent);
     const ov = { ...v, me, cards, discardPile: [...pile], outOfPlay: [], hand: [...v.hand] } as unknown as OfflineView;
@@ -118,6 +135,7 @@ export function createOnline(net: Net, deps: OnlineDeps, opts: { ui?: boolean } 
       case 'events': if (m.seq > lastSeq) { buf.push(...m.events); lastSeq = m.seq; } break;
       case 'snapshot': flush(m); break;
       case 'roundEnd': end = m; break;
+      case 'emote': emotes?.show(m); break;
       case 'roomUpdate': room = m; break;
       case 'joined': if (down) { down = false; attempts = 0; showBanner(null); } break;
       case 'error':
@@ -137,8 +155,9 @@ export function createOnline(net: Net, deps: OnlineDeps, opts: { ui?: boolean } 
   }
   const api: Online = {
     handle,
+    emote(i) { net.send({ type: 'emote', emote: i }); },
     intent(a) { net.send({ type: 'intent', id: nextId++, action: a }); },
-    stop() { unsub(); clearInterval(timerId); clearTimeout(retry); if (ui) Object.values(ui).forEach(e => e.remove()); },
+    stop() { unsub(); clearInterval(timerId); clearTimeout(retry); emotes?.stop(); if (ui) document.removeEventListener('click', onMuteClick); if (ui) Object.values(ui).forEach(e => e.remove()); },
   };
   if (ui) Object.assign(window, { onlineDebug: dbg });
   return api;

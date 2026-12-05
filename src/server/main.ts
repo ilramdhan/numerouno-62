@@ -18,7 +18,9 @@ const presets = Object.fromEntries(QUEUE_MODES.map(m => [m, validateConfig({
 })]));
 const waitMs = process.env.QUICK_MATCH_WAIT_MS ? Number(process.env.QUICK_MATCH_WAIT_MS) : undefined;
 if (waitMs !== undefined && !(Number.isFinite(waitMs) && waitMs >= 0)) throw new Error(`bad QUICK_MATCH_WAIT_MS: ${process.env.QUICK_MATCH_WAIT_MS}`);
+const { chips, ...emotes } = JSON.parse(readFileSync(new URL('../../data/config/emotes.json', import.meta.url), 'utf8')) as { chips: string[]; burst: number; perSec: number; maxSpectators: number };
 const rooms = new RoomManager({
+  emotes: { count: chips.length, ...emotes },
   randomBytes: (n) => randomBytes(n),
   ...(process.env.BOT_DELAY_MS ? { botDelayMs: Number(process.env.BOT_DELAY_MS) } : {}), // BOT_DELAY_MS: fast bots for e2e
   quickMatch: { presets, ...(waitMs !== undefined ? { waitMs } : {}) },
