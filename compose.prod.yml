@@ -3,6 +3,9 @@ services:
   game:
     mem_limit: 512m
     cpus: 1.0
+  postgres:
+    mem_limit: 512m
+    cpus: 1.0
   caddy:
     mem_limit: 256m
     cpus: 0.5

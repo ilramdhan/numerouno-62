@@ -30,6 +30,11 @@ services:
       PORT: "8080"
       HOST: "0.0.0.0"
       CLIENT_URL: ${CLIENT_URL:-https://localhost/}
+      DATABASE_URL: ${DATABASE_URL:-postgres://numerouno:numerouno@postgres:5432/numerouno}
+    networks: [default, db]
+    depends_on:
+      postgres:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
       interval: 15s
@@ -38,6 +43,27 @@ services:
       start_period: 10s
     # Above the 30 s heartbeat, so in-flight games get time to end or players to reconnect.
     stop_grace_period: 60s
+    logging: *logging
+
+  postgres:
+    # Not read-only: Postgres writes its data dir and /run/postgresql. Internal `db` network only, no host port.
+    image: postgres:17.6-alpine
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-numerouno}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-numerouno}
+      POSTGRES_DB: ${POSTGRES_DB:-numerouno}
+    networks: [db]
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    stop_grace_period: 30s
     logging: *logging
 
   caddy:
@@ -65,6 +91,11 @@ services:
     stop_grace_period: 30s
     logging: *logging
 
+networks:
+  db:
+    internal: true
+
 volumes:
+  pg_data:
   caddy_data:
   caddy_config:

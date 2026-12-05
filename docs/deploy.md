@@ -58,6 +58,16 @@ deploy/deploy.sh prod rollback <tag>
 
 Games in progress are cut when containers are recreated. The game container has a 60 s stop grace period, so players get time to finish or reconnect.
 
+## Postgres
+
+- Service `postgres` (`postgres:17.6-alpine`, volume `pg_data`) sits on the internal `db` network only; no host port.
+- Env: `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` and a matching `DATABASE_URL` (host `postgres`). Set a real password in staging/prod.
+- The game applies `src/server/migrations/NNN_*.sql` at start (advisory lock, one transaction per file, recorded in `schema_migrations`). A restart with nothing new logs `migrations applied: none`. Without `DATABASE_URL` the server runs in-memory (unit tests, e2e, bare dev).
+- DB test: publish the port for the session with an override file containing
+  `services: {postgres: {networks: [db, default], ports: ["127.0.0.1:55432:5432"]}}`, `up -d --wait` with both `-f docker-compose.yml -f <override>`, then
+  `DATABASE_URL=postgres://numerouno:numerouno@127.0.0.1:55432/numerouno pnpm exec vitest run db.migrate`. It works in a throwaway `mig_test` schema.
+- Database backups (nightly `pg_dump`, 14-day offsite) arrive with M4-E4-S01.
+
 ## Backup
 
 TLS certificates and ACME account keys live in the `caddy_data` volume. Back it up so a rebuilt VPS does not hit Let's Encrypt rate limits:

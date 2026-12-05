@@ -30,6 +30,7 @@ function bash(): string {
 
 export default defineConfig({
   testDir: 'tests/integration',
+  testMatch: '**/*.spec.ts', // *.test.ts there are Vitest DB tests
   forbidOnly: !!process.env.CI,
   use: {
     viewport: { width: 1280, height: 720 },

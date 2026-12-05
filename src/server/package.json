@@ -12,6 +12,7 @@
     "@numerouno/bots": "workspace:*",
     "@numerouno/protocol": "workspace:*",
     "@numerouno/rules": "workspace:*",
+    "postgres": "3.4.9",
     "tsx": "4.23.15",
     "ws": "8.23.0"
   },

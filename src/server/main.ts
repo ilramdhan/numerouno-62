@@ -2,6 +2,7 @@
 import { randomBytes } from 'node:crypto';
 import { ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH } from '@numerouno/protocol';
 import { createServer } from './index';
+import { connect, migrate } from './db';
 import { readFileSync } from 'node:fs';
 import { validateConfig } from '@numerouno/rules';
 import { QUICK_MATCH_SEATS, RoomManager, type QueueMode } from './rooms';
@@ -25,6 +26,12 @@ const rooms = new RoomManager({
   ...(process.env.BOT_DELAY_MS ? { botDelayMs: Number(process.env.BOT_DELAY_MS) } : {}), // BOT_DELAY_MS: fast bots for e2e
   quickMatch: { presets, ...(waitMs !== undefined ? { waitMs } : {}) },
 });
+// Persistence is optional: without DATABASE_URL (unit tests, e2e, bare dev) the server runs in-memory as before.
+const db = process.env.DATABASE_URL ? connect(process.env.DATABASE_URL) : null;
+if (db) {
+  const applied = await migrate(db);
+  console.log(`postgres: connected, migrations applied: ${applied.length ? applied.join(', ') : 'none (up to date)'}`);
+} else console.log('postgres: DATABASE_URL not set, persistence is off');
 const codeRe = new RegExp(`^[${ROOM_CODE_ALPHABET}]{${ROOM_CODE_LENGTH}}$`);
 const server = await createServer({
   port, host: process.env.HOST,
@@ -42,6 +49,6 @@ console.log(`numerouno server listening on ${server.address.address}:${server.ad
 for (const sig of ['SIGTERM', 'SIGINT'] as const) {
   process.once(sig, () => {
     console.log(`${sig}: closing`);
-    void server.close().then(() => process.exit(0));
+    void server.close().then(() => db?.end({ timeout: 5 })).then(() => process.exit(0));
   });
 }
