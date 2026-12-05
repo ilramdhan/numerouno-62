@@ -11,7 +11,7 @@ const OUT = 'production/qa/evidence/m2-e5-s02';
 let server: ChildProcess, port: number;
 test.beforeAll(async () => {
   port = await new Promise<number>(r => { const s = createServer().listen(0, '127.0.0.1', () => { const p = (s.address() as { port: number }).port; s.close(() => r(p)); }); });
-  server = spawn(resolve('src/server/node_modules/.bin/tsx'), ['main.ts'], { cwd: 'src/server', env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', BOT_DELAY_MS: '60' }, stdio: ['ignore', 'pipe', 'inherit'] });
+  server = spawn(resolve('src/server/node_modules/.bin/tsx'), ['main.ts'], { cwd: 'src/server', env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', BOT_DELAY_MS: '60', QUICK_MATCH_WAIT_MS: '3000' }, stdio: ['ignore', 'pipe', 'inherit'] });
   await new Promise<void>((ok, bad) => { server.stdout!.on('data', d => String(d).includes('listening') && ok()); server.on('exit', c => bad(new Error(`server exited ${c}`))); setTimeout(() => bad(new Error('server start timeout')), 20_000); });
 });
 test.afterAll(() => { server?.kill('SIGTERM'); });
@@ -83,3 +83,22 @@ for (const [orient, size] of Object.entries({ portrait: { width: 390, height: 84
     await a.close(); await b.close();
   });
 }
+
+// M2-E4-S01: one human queues for quick match, sees the queue status, and is backfilled with bots after the (shortened) wait.
+test('quick match: queue status then bot backfill', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } }), p = await ctx.newPage(), errors: string[] = [];
+  p.on('pageerror', e => errors.push(e.message));
+  await p.goto(url()); await p.waitForSelector('.menu', { state: 'attached' });
+  await p.click('#menu-online');
+  await p.getByLabel('Nama panggilan').fill('Budi');
+  await p.getByRole('button', { name: 'Main cepat' }).click();
+  await p.getByRole('button', { name: 'Cari lawan' }).click();
+  await expect(p.locator('.lobby-queue')).toContainText('antre');
+  await p.screenshot({ path: 'production/qa/evidence/m2-e4-s01/quick-queue.png' });
+  await expect(p.locator('.hud-seat')).toHaveCount(3, { timeout: 30_000 });
+  await p.waitForTimeout(1500);
+  await p.screenshot({ path: 'production/qa/evidence/m2-e4-s01/quick-backfilled.png' });
+  expect(errors).toEqual([]);
+  await ctx.close();
+});

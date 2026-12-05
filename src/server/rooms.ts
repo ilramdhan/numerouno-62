@@ -30,6 +30,11 @@
 //   it carries across rounds and resets with a new match. An open catch window closes via `closeCatch` after
 //   `catchWindowSec`; bot catches land on their `botDelayMs` tick, inside the window. Host-only actions go through the
 //   same `apply` (logged, replayable). Snapshots carry `deadlines` (server `now` + epoch-ms ends) for countdowns.
+// - Quick match (M2-E4-S01, ADR-007): in-memory FIFO queue per preset mode. `QUICK_MATCH_SEATS` queued ⇒ a room forms
+//   and starts at once; else when the head has waited `waitMs`, the queued players (up to the seat count) are seated and
+//   `backfillBot` bots fill the rest. `leave` or a socket close drops a queued player. Quick-match rooms are `ranked`
+//   when a match starts with 2+ humans (a lone human vs bots is a bot game, PRD §3: never ranked); created rooms never
+//   are. Ranked rooms are private, closed to join-by-code and have no host controls (no kick/bot farming).
 import { PROTOCOL_VERSION, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH, redactEvents, viewFor, type ClientMessage, type ServerMessage } from '@numerouno/protocol';
 import {
   KNOBS, RULES_VERSION, applyAction, forcedAction, legalActions, matchWinner, roundScore, standings, startRound, targetPoints, validateConfig,
@@ -85,7 +90,28 @@ export interface Room {
   turnTimer: { seat: number; deadline: number } | null;
   /** Running catch-window timer, keyed by the state's `catchWindow` object (kept by identity until the window changes). */
   catchTimer: { window: object; deadline: number } | null;
+  /** Counts for the M3 leaderboard. Only quick match sets it (ADR-007); cleared at a match start with < 2 humans. */
+  ranked: boolean;
 }
+
+/** Modes with a fixed preset; `custom` has none, so it cannot be queued. */
+export type QueueMode = Exclude<RoomConfig['mode'], 'custom'>;
+
+/** Quick-match knobs (server config, ADR-007). */
+export interface QuickMatchOptions {
+  /** Room config per queueable mode, `players` = the table size. A mode without a preset rejects `queue`. */
+  presets: Partial<Record<QueueMode, RoomConfig>>;
+  /** Head-of-queue wait before bots backfill, ms (PRD §3: 30 s). */
+  waitMs?: number;
+  /** Tier of backfill bots. */
+  backfillBot?: BotLevel;
+}
+
+/** arch §4: a quick-match room forms at 4 queued players. */
+export const QUICK_MATCH_SEATS = 4;
+export const DEFAULT_QUICK_MATCH_WAIT_MS = 30_000;
+// ponytail: Lihai is the middle tier; make it per-mode or skill-based when ratings exist (M3).
+export const DEFAULT_BACKFILL_BOT: BotLevel = 'lihai';
 
 export interface RoomDeps {
   /** Cryptographically random bytes (codes, seeds, tokens). Inject a fixed stream in tests. */
@@ -102,6 +128,8 @@ export interface RoomDeps {
   backlogSize?: number;
   /** Epoch ms for timer deadlines; defaults to Date.now. */
   now?: () => number;
+  /** Quick-match queue; absent ⇒ every `queue` is rejected (no presets). */
+  quickMatch?: QuickMatchOptions;
 }
 
 /** Default bot pacing: under Santai's ~1.2 s (arch §5) since the client animation adds its own beat. */
@@ -140,6 +168,12 @@ export class RoomManager {
   private readonly now: () => number;
   /** Live resume tokens (and kicked ones, until the room dies) → their room. */
   private readonly tokens = new Map<string, Room>();
+  /** Quick-match queues, FIFO, one per mode; `at` = enqueue time (the head's backfill clock). */
+  private readonly queues = new Map<QueueMode, { conn: Conn; at: number }[]>();
+  private readonly queuedIn = new Map<Conn, QueueMode>();
+  /** Per mode, the pending backfill timer's mark (for the current head); a fired timer acts only if still current. */
+  private readonly backfill = new Map<QueueMode, { head: object; at: number }>();
+  private readonly qm: Required<QuickMatchOptions>;
 
   constructor(private readonly deps: RoomDeps) {
     this.maxCodeTries = deps.maxCodeTries ?? 20;
@@ -148,6 +182,7 @@ export class RoomManager {
     this.maxIllegal = deps.maxIllegalIntents ?? DEFAULT_MAX_ILLEGAL_INTENTS;
     this.backlogSize = deps.backlogSize ?? DEFAULT_BACKLOG_SIZE;
     this.now = deps.now ?? Date.now;
+    this.qm = { presets: {}, waitMs: DEFAULT_QUICK_MATCH_WAIT_MS, backfillBot: DEFAULT_BACKFILL_BOT, ...deps.quickMatch };
   }
 
   /** Dispatch hook for `createServer({ onMessage })`. Errors go back to the sender only. */
@@ -162,6 +197,7 @@ export class RoomManager {
 
   /** Socket closed: the seat is held `reconnecting` for `disconnectGraceSec`, then left (see header). */
   readonly disconnect = (conn: Conn): void => {
+    this.dequeue(conn);
     const room = this.roomOf.get(conn);
     this.names.delete(conn);
     this.illegalRun.delete(conn);
@@ -208,9 +244,9 @@ export class RoomManager {
       case 'hello':
         this.names.set(conn, msg.name);
         return conn.send({ v, type: 'welcome', rulesVersion: RULES_VERSION });
-      case 'create': return this.create(conn, msg.config, msg.private);
+      case 'create': this.create(conn, msg.config, msg.private); return;
       case 'join': return this.join(conn, msg.code);
-      case 'leave': return this.leave(conn);
+      case 'leave': return this.queuedIn.has(conn) ? this.dequeue(conn) : this.leave(conn);
       case 'start': return this.start(this.hostRoom(conn));
       case 'kick': return this.kick(conn, msg.seat);
       case 'transfer': return this.transfer(conn, msg.seat);
@@ -223,7 +259,7 @@ export class RoomManager {
       case 'ready': return this.ready(conn);
       case 'intent': return this.onIntent(this.memberRoom(conn), conn, msg);
       case 'resume': return this.resume(conn, msg.token, msg.lastSeq);
-      case 'queue': throw new RoomError('notImplemented', 'quick match lands in M2-E4-S01');
+      case 'queue': return this.enqueue(conn, msg.mode);
       case 'emote': throw new RoomError('notImplemented', 'emotes land in M2-E4-S02');
       case 'ping': return; // answered by the transport
     }
@@ -349,20 +385,80 @@ export class RoomManager {
     this.roundOver(room);
   }
 
-  private create(conn: Conn, config: RoomConfig, isPrivate: boolean): void {
+  private create(conn: Conn, config: RoomConfig, isPrivate: boolean): Room {
     this.notInRoom(conn);
     const room: Room = {
-      code: this.freshCode(), config, private: isPrivate, host: 0, phase: 'lobby', game: null, banned: new Set(), log: [], rounds: [], matchPlayers: 0, memo: null, turnTimer: null, catchTimer: null,
+      code: this.freshCode(), config, private: isPrivate, host: 0, phase: 'lobby', game: null, banned: new Set(), log: [], rounds: [], matchPlayers: 0, memo: null, turnTimer: null, catchTimer: null, ranked: false,
       seats: Array.from({ length: Math.min(config.players, KNOBS.players.max) }, () => null),
     };
     this.rooms.set(room.code, room);
     this.seatHuman(room, conn, 0);
+    return room;
+  }
+
+  private enqueue(conn: Conn, mode: QueueMode | 'custom'): void {
+    this.notInRoom(conn);
+    const preset = mode === 'custom' ? undefined : this.qm.presets[mode];
+    if (!preset) throw new RoomError('invalidRequest', `no quick match for mode ${mode}`);
+    const q = this.queues.get(mode as QueueMode) ?? [];
+    this.queues.set(mode as QueueMode, q);
+    q.push({ conn, at: this.now() });
+    this.queuedIn.set(conn, mode as QueueMode);
+    this.queueChanged(mode as QueueMode);
+  }
+
+  /** Drops `conn` from its queue (no-op if not queued) and tells it so. */
+  private dequeue(conn: Conn): void {
+    const mode = this.queuedIn.get(conn);
+    if (!mode) return;
+    this.queuedIn.delete(conn);
+    const q = this.queues.get(mode)!;
+    q.splice(q.findIndex(e => e.conn === conn), 1);
+    conn.send({ v, type: 'queueStatus', mode: null, position: 0, size: 0, backfillAt: null });
+    this.queueChanged(mode);
+  }
+
+  /** Forms full tables, (re)arms the head's backfill timer, and sends every queued player its status. */
+  private queueChanged(mode: QueueMode): void {
+    const q = this.queues.get(mode)!;
+    const seats = this.qm.presets[mode]!.players;
+    while (q.length >= seats) this.formMatch(mode, seats);
+    const head = q[0];
+    if (!head) { this.backfill.delete(mode); this.queues.delete(mode); return; }
+    if (this.backfill.get(mode)?.head !== head) {
+      const mark = { head, at: head.at + this.qm.waitMs };
+      this.backfill.set(mode, mark);
+      this.schedule(() => {
+        if (this.backfill.get(mode) !== mark) return; // head left or was seated meanwhile
+        this.backfill.delete(mode);
+        this.formMatch(mode, seats);
+        if (this.queues.has(mode)) this.queueChanged(mode);
+      }, Math.max(0, mark.at - this.now()));
+    }
+    // ponytail: O(n) sends per change, O(n²) per burst; fine for a one-process queue, batch per tick if queues grow large.
+    const backfillAt = this.backfill.get(mode)!.at;
+    q.forEach((e, i) => e.conn.send({ v, type: 'queueStatus', mode, position: i + 1, size: q.length, backfillAt }));
+  }
+
+  /** Seats the first (up to) `seats` queued players of `mode` in a new ranked room, backfills bots, and starts it. */
+  private formMatch(mode: QueueMode, seats: number): void {
+    const q = this.queues.get(mode)!;
+    const taken = q.splice(0, seats);
+    if (!taken.length) return;
+    for (const e of taken) this.queuedIn.delete(e.conn);
+    const room = this.create(taken[0]!.conn, this.qm.presets[mode]!, true);
+    room.ranked = true;
+    taken.slice(1).forEach((e, i) => this.seatHuman(room, e.conn, i + 1));
+    for (let i = taken.length; i < room.seats.length; i++) {
+      room.seats[i] = { name: BOT_NAMES[this.qm.backfillBot], bot: this.qm.backfillBot, conn: null, ready: true, token: null, grace: null, ...freshStanding };
+    }
+    this.start(room);
   }
 
   private join(conn: Conn, code: string): void {
     this.notInRoom(conn);
     const room = this.rooms.get(code);
-    if (!room) throw new RoomError('roomNotFound');
+    if (!room || room.ranked) throw new RoomError('roomNotFound');
     if (room.banned.has(conn.id)) throw new RoomError('kicked', 'you were removed from this room');
     if (room.phase === 'playing') throw new RoomError('roomStarted');
     const free = room.seats.indexOf(null);
@@ -455,6 +551,7 @@ export class RoomManager {
     const n = seated.length;
     if (room.matchPlayers === 0) { // new match: fresh standings and log
       room.matchPlayers = n;
+      if (seated.filter(s => !s.bot).length < 2) room.ranked = false; // a bot game never ranks (PRD §3)
       room.rounds = [];
       for (const s of seated) Object.assign(s, freshStanding);
     }
@@ -542,6 +639,7 @@ export class RoomManager {
 
   private notInRoom(conn: Conn): void {
     if (this.roomOf.has(conn)) throw new RoomError('invalidRequest', 'already in a room; leave first');
+    if (this.queuedIn.has(conn)) throw new RoomError('invalidRequest', 'in the quick-match queue; leave first');
   }
   private memberRoom(conn: Conn): Room {
     const room = this.roomOf.get(conn);
@@ -550,7 +648,7 @@ export class RoomManager {
   }
   private hostRoom(conn: Conn): Room {
     const room = this.memberRoom(conn);
-    if (room.seats[room.host]?.conn !== conn) throw new RoomError('notHost');
+    if (room.seats[room.host]?.conn !== conn || room.ranked) throw new RoomError('notHost');
     return room;
   }
   private seatOf(room: Room, conn: Conn): number {

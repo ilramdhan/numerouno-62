@@ -2,14 +2,27 @@
 import { randomBytes } from 'node:crypto';
 import { ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH } from '@numerouno/protocol';
 import { createServer } from './index';
-import { RoomManager } from './rooms';
+import { readFileSync } from 'node:fs';
+import { validateConfig } from '@numerouno/rules';
+import { QUICK_MATCH_SEATS, RoomManager, type QueueMode } from './rooms';
 
 const port = Number(process.env.PORT ?? 8080);
 if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error(`bad PORT: ${process.env.PORT}`);
 
 // Where `/r/{code}` sends a browser: the client app, which reads `?room=CODE` and joins.
 const clientUrl = process.env.CLIENT_URL ?? 'http://localhost:5173/';
-const rooms = new RoomManager({ randomBytes: (n) => randomBytes(n), ...(process.env.BOT_DELAY_MS ? { botDelayMs: Number(process.env.BOT_DELAY_MS) } : {}) }); // BOT_DELAY_MS: fast bots for e2e
+// Quick-match presets: the shipped mode files at a 4-seat table (ADR-007). QUICK_MATCH_WAIT_MS overrides the 30 s backfill.
+const QUEUE_MODES: QueueMode[] = ['normal', 'noMercy', 'expansion', 'allWild'];
+const presets = Object.fromEntries(QUEUE_MODES.map(m => [m, validateConfig({
+  ...JSON.parse(readFileSync(new URL(`../../data/config/modes/${m}.json`, import.meta.url), 'utf8')), players: QUICK_MATCH_SEATS,
+})]));
+const waitMs = process.env.QUICK_MATCH_WAIT_MS ? Number(process.env.QUICK_MATCH_WAIT_MS) : undefined;
+if (waitMs !== undefined && !(Number.isFinite(waitMs) && waitMs >= 0)) throw new Error(`bad QUICK_MATCH_WAIT_MS: ${process.env.QUICK_MATCH_WAIT_MS}`);
+const rooms = new RoomManager({
+  randomBytes: (n) => randomBytes(n),
+  ...(process.env.BOT_DELAY_MS ? { botDelayMs: Number(process.env.BOT_DELAY_MS) } : {}), // BOT_DELAY_MS: fast bots for e2e
+  quickMatch: { presets, ...(waitMs !== undefined ? { waitMs } : {}) },
+});
 const codeRe = new RegExp(`^[${ROOM_CODE_ALPHABET}]{${ROOM_CODE_LENGTH}}$`);
 const server = await createServer({
   port, host: process.env.HOST,

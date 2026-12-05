@@ -11,7 +11,7 @@ import { createNet, type Net } from '../net/net';
 
 type RoomUpdate = Extract<ServerMessage, { type: 'roomUpdate' }>;
 type Snapshot = Extract<ServerMessage, { type: 'snapshot' }>;
-export type LobbyScreen = 'entry' | 'create' | 'join' | 'room' | 'started';
+export type LobbyScreen = 'entry' | 'quick' | 'create' | 'join' | 'room' | 'started';
 const NICK_KEY = 'nu62.nick', LEVELS = ['santai', 'lihai', 'kejam'] as const;
 const PRESET_MODES = MODES.filter(m => m !== 'custom'); // ponytail: Custom knob editor reuse for online rooms later
 
@@ -36,7 +36,7 @@ export function createLobby(parent: HTMLElement, opts: { onBack(): void; onMatch
   const entry = sec('entry', t('lobby.title'));
   entry.append(field(t('lobby.nick'), nick), el('p', 'menu-default', t('lobby.nickHint')));
   const entryFoot = el('div', 'menu-foot');
-  entryFoot.append(btn(t('lobby.create'), () => nickOk() && show('create'), 'menu-primary'), btn(t('lobby.join'), () => nickOk() && show('join')), btn(MSTR.back, () => opts.onBack()));
+  entryFoot.append(btn(t('lobby.quick'), () => nickOk() && show('quick'), 'menu-primary'), btn(t('lobby.create'), () => nickOk() && show('create'), 'menu-primary'), btn(t('lobby.join'), () => nickOk() && show('join')), btn(MSTR.back, () => opts.onBack()));
   entry.append(entryFoot);
   function nickOk(): boolean {
     const n = cleanNick(nick.value); setErr(n ? '' : t('lobby.err.nick'));
@@ -61,6 +61,17 @@ export function createLobby(parent: HTMLElement, opts: { onBack(): void; onMatch
   }, 'menu-primary');
   create.append(field(t('lobby.mode'), modeSel), field(t('lobby.players'), players), field(t('lobby.private'), priv));
   const createFoot = el('div', 'menu-foot'); createFoot.append(createGo, btn(MSTR.back, () => show('entry'))); create.append(createFoot);
+
+  // Quick match (M2-E4-S01): queue for a mode; the server seats us (joined → room → snapshot) or backfills bots.
+  const quick = sec('quick', t('lobby.quick'));
+  const qMode = el('select', 'menu-input lobby-input', '', { id: 'lb-qmode' });
+  for (const m of PRESET_MODES) qMode.append(el('option', '', MSTR.modes[m]![0], { value: m }));
+  qMode.value = 'noMercy';
+  const qStatus = el('p', 'menu-summary lobby-queue', '', { role: 'status' });
+  const qGo = btn(t('lobby.quickGo'), () => { if (!nickOk()) return; busy(true); hello(); net!.send({ type: 'queue', mode: qMode.value as Mode }); }, 'menu-primary');
+  const qCancel = btn(t('lobby.quickCancel'), () => { if (pending) net?.send({ type: 'leave' }); reset(); qStatus.textContent = ''; show('entry'); });
+  quick.append(field(t('lobby.mode'), qMode), qStatus);
+  const quickFoot = el('div', 'menu-foot'); quickFoot.append(qGo, qCancel); quick.append(quickFoot);
 
   // Join
   const join = sec('join', t('lobby.join'));
@@ -107,10 +118,10 @@ export function createLobby(parent: HTMLElement, opts: { onBack(): void; onMatch
   const st = sec('started', t('lobby.started'));
   st.append(el('p', 'menu-summary', t('lobby.startedNote')), btn(t('lobby.leave'), () => { net?.send({ type: 'leave' }); reset(); show('entry'); }));
 
-  const screens: Record<LobbyScreen, HTMLElement> = { entry, create, join, room: rm, started: st };
+  const screens: Record<LobbyScreen, HTMLElement> = { entry, quick, create, join, room: rm, started: st };
   root.append(...Object.values(screens), err);
 
-  function busy(on: boolean): void { pending = on; createGo.disabled = joinGo.disabled = on; }
+  function busy(on: boolean): void { pending = on; createGo.disabled = joinGo.disabled = qGo.disabled = qMode.disabled = on; }
   function reset(): void { seat = -1; room = undefined; code = ''; busy(false); }
   function hello(): void { net!.send({ type: 'hello', name: cleanNick(nick.value)! }); }
   function show(s: LobbyScreen): void {
@@ -127,6 +138,7 @@ export function createLobby(parent: HTMLElement, opts: { onBack(): void; onMatch
   }
   function onMsg(m: ServerMessage): void {
     if (m.type === 'error') { busy(false); if (screen === 'room' || screen === 'started') { if (m.code === 'kicked') { reset(); show('entry'); } } setErr(t(`lobby.err.${m.code}`)); return; }
+    if (m.type === 'queueStatus') { if (m.mode) qStatus.textContent = t('lobby.queueStatus', { n: m.size, s: Math.max(0, Math.ceil((m.backfillAt! - Date.now()) / 1000)) }); return; }
     if (m.type === 'joined') { seat = m.seat; code = m.code; busy(false); if (screen !== 'started') show('room'); }
     else if (m.type === 'roomUpdate') { room = m; renderRoom(); if (m.started && screen === 'room' && !opts.onMatch) show('started'); else if (!m.started && screen === 'started') show('room'); }
     else if (m.type === 'snapshot') {

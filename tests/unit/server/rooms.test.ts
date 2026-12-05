@@ -182,12 +182,12 @@ describe('RoomManager', () => {
     expect(host.lastError()).toMatchObject({ code: 'roomStarted' });
   });
 
-  it('queue/resume ⇒ notImplemented hooks (E4-S01 / E3-S01)', () => {
+  it('queue from inside a room ⇒ invalidRequest', () => {
     const { host, send, join } = setup();
     join();
     send(host, { type: 'start' });
     send(host, { type: 'queue', mode: 'noMercy' });
-    expect(host.lastError()).toMatchObject({ code: 'notImplemented' });
+    expect(host.lastError()).toMatchObject({ code: 'invalidRequest' });
   });
 
   it('rematch: keeps seats + config; starts on strict majority of humans ready', () => {
