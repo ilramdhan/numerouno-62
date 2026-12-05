@@ -22,7 +22,7 @@ const DEBUG_ROOM = { v: 1, type: 'roomUpdate', code: 'K7M2QX', host: 0, private:
     { name: 'Bot Lihai', bot: true, connected: true, reconnecting: false, ready: true }, null] } as never;
 
 /** Mounts the menu. `onStart` gets the validated start request; `show()` brings the menu back after a match. */
-export function createMenu(parent: HTMLElement, onStart: (r: StartRequest) => void, debug?: ReturnType<typeof parseMenuDebug>): { show(): void; hide(): void; readonly settings: Settings } {
+export function createMenu(parent: HTMLElement, onStart: (r: StartRequest) => void, debug?: ReturnType<typeof parseMenuDebug>, onMatch?: (s: Parameters<NonNullable<Parameters<typeof createLobby>[1]['onMatch']>>[0], net: Parameters<NonNullable<Parameters<typeof createLobby>[1]['onMatch']>>[1]) => void): { show(): void; hide(): void; readonly settings: Settings } {
   let s: MenuState = initialState(loadSettings());
   if (debug === 'custom' || debug === 'customError') s = reduce(s, { type: 'select', mode: 'custom' });
   if (debug === 'customError') s = reduce(s, { type: 'setKnob', key: 'mercyLimit', raw: '99' });
@@ -51,7 +51,7 @@ export function createMenu(parent: HTMLElement, onStart: (r: StartRequest) => vo
   /** Online lobby: built fresh each time (static labels follow the language), torn down with its socket on Back. */
   const openLobby = (screen: LobbyScreen, code?: string): void => {
     lobby?.destroy(); root.hidden = true;
-    lobby = createLobby(parent, { onBack: () => { lobby?.destroy(); lobby = undefined; root.hidden = false; } });
+    lobby = createLobby(parent, { onBack: () => { lobby?.destroy(); lobby = undefined; root.hidden = false; }, ...(onMatch ? { onMatch } : {}) });
     if (debug === 'room') lobby.debugRoom(DEBUG_ROOM, 0); else lobby.open(screen, code);
   };
   const start = (): void => { const r = startRequest(s); if (r) onStart(r); };

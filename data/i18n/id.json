@@ -239,5 +239,12 @@
   "lobby.err.roomStarted": "Pertandingan sudah berjalan.",
   "lobby.err.kicked": "Kamu dikeluarkan oleh host.",
   "lobby.err.invalidRequest": "Permintaan tidak valid.",
-  "lobby.err.notImplemented": "Fitur ini belum tersedia."
+  "lobby.err.notImplemented": "Fitur ini belum tersedia.",
+  "online.reconnecting": "menyambung ulang…",
+  "online.lost": "Koneksi terputus.",
+  "online.reload": "Muat ulang",
+  "online.secs": "{n} dtk",
+  "online.roundEnd": "{n} menang ronde ini (+{score})",
+  "online.matchWin": "{n} juara pertandingan!",
+  "online.target": "Target {n} poin"
 }

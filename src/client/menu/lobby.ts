@@ -19,7 +19,7 @@ const PRESET_MODES = MODES.filter(m => m !== 'custom'); // ponytail: Custom knob
  * Mounts the lobby. `onBack` returns to the mode select; `onMatch` is the hook S02 fills (gets each `snapshot`).
  * `open(screen, code?)` is also the QA/`?room=` door; `room` seeds the room screen without a server (QA only).
  */
-export function createLobby(parent: HTMLElement, opts: { onBack(): void; onMatch?(s: Snapshot): void; net?: Net }) {
+export function createLobby(parent: HTMLElement, opts: { onBack(): void; onMatch?(s: Snapshot, net: Net): void; net?: Net }) {
   const wsUrl = resolveWsUrl(location.search, import.meta.env.VITE_WS_URL as string | undefined);
   let net = opts.net, unsub: (() => void) | undefined;
   let screen: LobbyScreen = 'entry', seat = -1, room: RoomUpdate | undefined, code = '', pending = false;
@@ -128,8 +128,12 @@ export function createLobby(parent: HTMLElement, opts: { onBack(): void; onMatch
   function onMsg(m: ServerMessage): void {
     if (m.type === 'error') { busy(false); if (screen === 'room' || screen === 'started') { if (m.code === 'kicked') { reset(); show('entry'); } } setErr(t(`lobby.err.${m.code}`)); return; }
     if (m.type === 'joined') { seat = m.seat; code = m.code; busy(false); if (screen !== 'started') show('room'); }
-    else if (m.type === 'roomUpdate') { room = m; renderRoom(); if (m.started && screen === 'room') show('started'); else if (!m.started && screen === 'started') show('room'); }
-    else if (m.type === 'snapshot') { if (screen !== 'started') show('started'); opts.onMatch?.(m); }
+    else if (m.type === 'roomUpdate') { room = m; renderRoom(); if (m.started && screen === 'room' && !opts.onMatch) show('started'); else if (!m.started && screen === 'started') show('room'); }
+    else if (m.type === 'snapshot') {
+      if (!opts.onMatch) { if (screen !== 'started') show('started'); return; }
+      root.hidden = true; unsub?.(); unsub = undefined; // the table (online.ts) owns the socket from here: resume, errors, rounds
+      opts.onMatch(m, net!);
+    }
   }
   function renderRoom(): void {
     if (!room) return;

@@ -1,0 +1,145 @@
+// M2-E5-S02 online host adapter: the same `FromWorker` stream the offline worker produces, built from server messages, so the
+// HUD + animator are shared (AC). Also owns reconnect/resume, the turn countdown, nameplate badges and the round-end panel.
+// Server order per action is `events` then `snapshot`: events are buffered and flushed as ONE update when the snapshot lands.
+// Value import of rules is `buildDeck` only (card faces for `view.cards`); no game logic runs here.
+import { buildDeck, type Action, type CardId, type RoomConfig } from '@numerouno/rules';
+import type { PlayerView, ServerMessage, WireEvent } from '@numerouno/protocol';
+import type { FromWorker, OfflineEvent, OfflineView } from '../offline/host';
+import { t } from '../i18n';
+import { loadResume, type Net } from './net';
+
+type Msg<T extends ServerMessage['type']> = Extract<ServerMessage, { type: T }>;
+export type Online = {
+  /** Feeds one server message (the lobby hands over the first `snapshot` this way; later ones come from `net.on`). */
+  handle(m: ServerMessage): void;
+  /** Sends one intent with a fresh id. Errors come back through `onMessage` as `{type:'error'}`. */
+  intent(a: Action): void;
+  stop(): void;
+};
+export type OnlineDeps = { onMessage(m: FromWorker): void; idle(): boolean };
+const RECENT = 12; // ponytail: the client keeps only the last 12 discards (server sends top + count); raise if a pile view needs more
+const FATAL = new Set(['resumeExpired', 'kicked', 'roomNotFound', 'notInRoom']);
+
+/** Creates the adapter and subscribes to `net`. `ui:false` skips all DOM (unit tests). */
+export function createOnline(net: Net, deps: OnlineDeps, opts: { ui?: boolean } = {}): Online {
+  let view: PlayerView | undefined, cards: ReturnType<typeof buildDeck> = [], cardsFor: unknown;
+  let buf: WireEvent[] = [], pile: CardId[] = [], lastSeq = -1, nextId = 1;
+  let room: Msg<'roomUpdate'> | undefined, end: Msg<'roundEnd'> | undefined;
+  let dl: { turn: number | null; catch: number | null } = { turn: null, catch: null }, offset = 0;
+  let down = false, dead = false, downSince = 0, attempts = 0, retry: ReturnType<typeof setTimeout> | undefined;
+  const dbg = { pause: false, state: () => view && { seq: view.seq, me: view.seat, current: view.current, top: view.discardTop, counts: view.players.map(p => p.count), hand: view.hand.length, phase: view.phase }, act: (): void => undefined, drop: () => net.close() };
+  const name = (i: number): string => (room?.seats[i]?.name ?? t('hud.seat', { n: i })) + (i === view?.seat ? ` (${t('lobby.you')})` : '');
+
+  // ---- DOM (skipped when ui:false) ----
+  const mk = (cls: string, role?: string): HTMLElement => { const e = document.createElement('div'); e.className = cls; e.hidden = true; if (role) e.setAttribute('role', role); document.body.append(e); return e; };
+  const ui = opts.ui === false ? null : { banner: mk('online-banner', 'status'), timer: mk('online-timer'), end: mk('online-end', 'dialog') };
+  const showBanner = (text: string | null, reload = false): void => {
+    if (!ui) return;
+    ui.banner.hidden = text === null; ui.banner.textContent = text ?? '';
+    if (reload && text) { const b = document.createElement('button'); b.type = 'button'; b.textContent = t('online.reload'); b.onclick = () => location.reload(); ui.banner.append(' ', b); }
+  };
+  function paintEnd(): void {
+    if (!ui || !end || !deps.idle()) return;
+    const e = end, box = ui.end;
+    if (!box.hidden) return;
+    box.replaceChildren();
+    const h = document.createElement('h2'); h.textContent = t('online.roundEnd', { n: name(e.winner), score: e.score });
+    const ul = document.createElement('ul');
+    e.totals.forEach((tot, i) => { const li = document.createElement('li'); li.textContent = `${name(i)}: ${tot}`; ul.append(li); });
+    const p = document.createElement('p'); p.textContent = e.matchWinner !== null ? t('online.matchWin', { n: name(e.matchWinner) }) : t('online.target', { n: e.target });
+    const ready = document.createElement('button'); ready.type = 'button'; ready.textContent = t('lobby.ready');
+    ready.onclick = () => { net.send({ type: 'ready' }); ready.disabled = true; ready.textContent = t('lobby.readyDone'); };
+    const leave = document.createElement('button'); leave.type = 'button'; leave.textContent = t('lobby.leave');
+    leave.onclick = () => { net.send({ type: 'leave' }); try { sessionStorage.removeItem('nu62.resume'); } catch { /* ignore */ } location.reload(); };
+    box.append(h, ul, p, ready, leave); box.hidden = false;
+  }
+  function tick(): void {
+    if (!ui) return;
+    const end_ = dl.catch ?? dl.turn;
+    const left = end_ === null || view?.phase !== 'playing' ? null : Math.max(0, Math.ceil((end_ - (Date.now() + offset)) / 1000));
+    ui.timer.hidden = left === null; if (left !== null) ui.timer.textContent = t('online.secs', { n: left });
+    paintEnd();
+    // Reconnecting badge on the opponents' nameplates: plate k = k-th seat that is not mine (seats.ts creates them in that order).
+    const plates = document.querySelectorAll('.hud-seat'), me = view?.seat ?? -1;
+    let k = 0;
+    room?.seats.forEach((s, i) => {
+      if (i === me || !s) return;
+      const p = plates[k++]; if (!p) return;
+      let rc = p.querySelector<HTMLElement>('.hud-seat-rc');
+      if (!rc) { rc = document.createElement('span'); rc.className = 'hud-seat-rc'; rc.textContent = t('online.reconnecting'); p.append(rc); }
+      rc.hidden = !s.reconnecting;
+    });
+  }
+  const timerId = ui ? setInterval(tick, 250) : undefined;
+
+  // ---- snapshot -> OfflineView ----
+  function flush(m: Msg<'snapshot'>): void {
+    const v = m.view, prev = view;
+    if (m.deadlines) { dl = m.deadlines; offset = m.deadlines.now - Date.now(); }
+    if (v.config !== cardsFor && JSON.stringify(v.config) !== JSON.stringify((cardsFor as PlayerView['config'] | undefined))) { cards = buildDeck(v.config as RoomConfig); }
+    cardsFor = v.config;
+    const evs = buf; buf = [];
+    if (v.seq === 0 && v.phase === 'playing' && prev?.seq !== 0 && !evs.some(e => e.type === 'RoundStarted')) evs.unshift({ type: 'RoundStarted', firstPlayer: v.current, top: v.discardTop });
+    for (const e of evs) {
+      if (e.type === 'RoundStarted') pile = [e.top];
+      else if (e.type === 'CardPlayed') pile.push(e.card);
+      else if (e.type === 'CardsDiscarded') pile.splice(Math.max(0, pile.length - 1), 0, ...e.cards);
+      else if (e.type === 'DeckReshuffled') pile = pile.slice(-1);
+    }
+    if (pile.at(-1) !== v.discardTop) pile = [v.discardTop]; // seeded from the snapshot (resume, rematch, a gap)
+    pile = pile.slice(-Math.min(RECENT, v.discardCount));
+    const me = v.seat ?? 0;
+    const events = evs.map((e): OfflineEvent => e.type === 'RoundStarted' || e.type === 'HandsRotated' || (e.type === 'HandsSwapped' && (e.a === me || e.b === me))
+      ? { ...e, hand: [...v.hand] } as OfflineEvent : e as OfflineEvent);
+    const ov = { ...v, me, cards, discardPile: [...pile], outOfPlay: [], hand: [...v.hand] } as unknown as OfflineView;
+    if (prev?.phase === 'roundOver' && v.phase === 'playing' && ui) { ui.end.hidden = true; end = undefined; }
+    view = v; lastSeq = Math.max(lastSeq, v.seq); dbg.act = act;
+    deps.onMessage({ type: 'update', view: ov, events });
+  }
+  function act(): void {
+    const l = view?.legal; if (!l) return;
+    const a = l.find(x => x.type === 'call') ?? l.find(x => x.type === 'play') ?? l[0];
+    if (a) api.intent(a);
+  }
+
+  // ---- reconnect (backoff 0.5/1/2/4 s, capped, until the room's grace runs out) ----
+  function fatal(): void { dead = true; showBanner(t('online.lost'), true); }
+  function schedule(): void {
+    if (Date.now() - downSince > (view?.config.disconnectGraceSec ?? 45) * 1000) return fatal();
+    retry = setTimeout(function go() {
+      if (dbg.pause) { retry = setTimeout(go, 200); return; } // QA door: hold the connection down
+      const r = loadResume();
+      if (!r) return fatal();
+      net.send({ type: 'resume', token: r.token, lastSeq: Math.max(lastSeq, 0) });
+    }, Math.min(500 * 2 ** attempts++, 4000));
+  }
+  function handle(m: ServerMessage): void {
+    switch (m.type) {
+      case 'events': if (m.seq > lastSeq) { buf.push(...m.events); lastSeq = m.seq; } break;
+      case 'snapshot': flush(m); break;
+      case 'roundEnd': end = m; break;
+      case 'roomUpdate': room = m; break;
+      case 'joined': if (down) { down = false; attempts = 0; showBanner(null); } break;
+      case 'error':
+        if (FATAL.has(m.code)) fatal(); else deps.onMessage({ type: 'error', message: m.message ?? m.code });
+        break;
+      default: break;
+    }
+  }
+  // Deferred: the lobby calls `handle(snapshot)` from inside its own emit, and a Set visits subscribers added mid-iteration.
+  let unsub: () => void = () => {};
+  void Promise.resolve().then(() => { unsub = net.on(onNet); });
+  function onNet(e: Parameters<Parameters<Net['on']>[0]>[0]): void {
+    if (e.kind === 'msg') return handle(e.msg);
+    if (e.status !== 'closed' || dead) return;
+    if (!down) { down = true; downSince = Date.now(); attempts = 0; showBanner(t('online.reconnecting')); }
+    schedule();
+  }
+  const api: Online = {
+    handle,
+    intent(a) { net.send({ type: 'intent', id: nextId++, action: a }); },
+    stop() { unsub(); clearInterval(timerId); clearTimeout(retry); if (ui) Object.values(ui).forEach(e => e.remove()); },
+  };
+  if (ui) Object.assign(window, { onlineDebug: dbg });
+  return api;
+}

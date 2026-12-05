@@ -239,5 +239,12 @@
   "lobby.err.roomStarted": "The match is already running.",
   "lobby.err.kicked": "The host removed you.",
   "lobby.err.invalidRequest": "Invalid request.",
-  "lobby.err.notImplemented": "Not available yet."
+  "lobby.err.notImplemented": "Not available yet.",
+  "online.reconnecting": "reconnecting…",
+  "online.lost": "Connection lost.",
+  "online.reload": "Reload",
+  "online.secs": "{n} s",
+  "online.roundEnd": "{n} won the round (+{score})",
+  "online.matchWin": "{n} won the match!",
+  "online.target": "Target {n} points"
 }

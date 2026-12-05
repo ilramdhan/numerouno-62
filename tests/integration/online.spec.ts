@@ -1,0 +1,85 @@
+// M2-E5-S02 online e2e: real server (tsx, free port, fast bots) + two single-file clients. Both see the same events,
+// A's socket drops and resumes (B sees the reconnecting badge, then none), the round ends with the online round-end panel.
+// Driven through window.onlineDebug (state / act = the Space-key auto-move / drop / pause), the online twin of window.game.
+import { expect, test, type Page } from '@playwright/test';
+import { spawn, type ChildProcess } from 'node:child_process';
+import { createServer } from 'node:net';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const OUT = 'production/qa/evidence/m2-e5-s02';
+let server: ChildProcess, port: number;
+test.beforeAll(async () => {
+  port = await new Promise<number>(r => { const s = createServer().listen(0, '127.0.0.1', () => { const p = (s.address() as { port: number }).port; s.close(() => r(p)); }); });
+  server = spawn(resolve('src/server/node_modules/.bin/tsx'), ['main.ts'], { cwd: 'src/server', env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', BOT_DELAY_MS: '60' }, stdio: ['ignore', 'pipe', 'inherit'] });
+  await new Promise<void>((ok, bad) => { server.stdout!.on('data', d => String(d).includes('listening') && ok()); server.on('exit', c => bad(new Error(`server exited ${c}`))); setTimeout(() => bad(new Error('server start timeout')), 20_000); });
+});
+test.afterAll(() => { server?.kill('SIGTERM'); });
+
+const url = (q = '') => `${pathToFileURL(resolve('dist-single/index.html')).href}?ws=ws://127.0.0.1:${port}&motion=fast${q}`;
+type S = { seq: number; me: number; current: number; top: number; counts: number[]; hand: number; phase: string };
+const st = (p: Page) => p.evaluate(() => (window as unknown as { onlineDebug?: { state(): S | undefined } }).onlineDebug?.state());
+const act = (p: Page) => p.evaluate(() => (window as unknown as { onlineDebug: { act(): void } }).onlineDebug.act());
+
+for (const [orient, size] of Object.entries({ portrait: { width: 390, height: 844 }, landscape: { width: 1280, height: 720 } })) {
+  test(`online table, reconnect, round end ${orient}`, async ({ browser }) => {
+    test.setTimeout(240_000);
+    const a = await browser.newContext({ viewport: size }), b = await browser.newContext({ viewport: size });
+    const pa = await a.newPage(), pb = await b.newPage(), errors: string[] = [];
+    for (const p of [pa, pb]) p.on('pageerror', e => errors.push(e.message));
+    const shot = (p: Page, n: string) => p.screenshot({ path: `${OUT}/${orient}-${n}.png` });
+
+    await pa.goto(url()); await pa.waitForSelector('.menu', { state: 'attached' });
+    await pa.click('#menu-online');
+    await pa.getByLabel('Nama panggilan').fill('Budi');
+    await pa.getByRole('button', { name: 'Buat room' }).click();
+    await pa.getByRole('button', { name: 'Buat', exact: true }).click();
+    await expect(pa.locator('.lobby-code')).toHaveText(/^[A-Z0-9]{6}$/, { timeout: 15_000 }); // the room screen shows up before the code is filled in
+    const code = (await pa.locator('.lobby-code').textContent())!;
+    await pb.goto(url(`&room=${code}`)); await pb.waitForSelector('.menu', { state: 'attached' });
+    await expect(pb.getByLabel('Kode room')).toBeVisible({ timeout: 30_000 }); // ?room= opens the join screen
+    await pb.getByRole('button', { name: 'Kembali', exact: true }).click();
+    await pb.getByLabel('Nama panggilan').fill('Sari');
+    await pb.getByRole('button', { name: 'Gabung pakai kode' }).click();
+    await pb.getByLabel('Kode room').fill(code);
+    await pb.getByRole('button', { name: 'Gabung', exact: true }).click();
+    await expect(pa.locator('.lobby-seat', { hasText: 'Sari' })).toBeVisible();
+    for (let i = 0; i < 2; i++) { await pa.getByRole('button', { name: 'Tambah bot' }).click(); await expect(pa.locator('.lobby-seat')).toHaveCount(4); }
+    await pa.getByRole('button', { name: 'Mulai main' }).click();
+
+    // Both tables start; the HUD (shared with offline) is on screen.
+    await expect(pa.locator('.hud-seat')).toHaveCount(3, { timeout: 30_000 });
+    await expect(pb.locator('.hud-seat')).toHaveCount(3);
+    await expect.poll(async () => (await st(pa))?.seq !== undefined && (await st(pb))?.seq !== undefined).toBe(true);
+    await pa.waitForTimeout(1500);
+    await shot(pa, '1-table');
+
+    // A human plays: whoever's turn it is acts; both pages then agree on seq and discard top.
+    await expect.poll(async () => { for (const p of [pa, pb]) { const s = await st(p); if (s && s.current === s.me && s.phase === 'playing') { await act(p); return true; } } return false; }, { timeout: 60_000 }).toBe(true);
+    await expect.poll(async () => { const [x, y] = [await st(pa), await st(pb)]; return !!x && !!y && x.seq > 0 && x.seq === y.seq ? `${x.top}` === `${y.top}` : 'wait'; }, { timeout: 20_000 }).toBe(true);
+
+    // Drop A's socket and hold it down: B shows the badge, A shows the banner.
+    await pa.evaluate(() => { const d = (window as unknown as { onlineDebug: { pause: boolean; drop(): void } }).onlineDebug; d.pause = true; d.drop(); });
+    await expect(pa.locator('.online-banner')).toBeVisible();
+    await expect(pb.locator('.hud-seat-rc:not([hidden])')).toBeVisible({ timeout: 10_000 });
+    await shot(pa, '2-reconnecting'); await shot(pb, '3-badge');
+    await pa.evaluate(() => { (window as unknown as { onlineDebug: { pause: boolean } }).onlineDebug.pause = false; });
+    await expect(pa.locator('.online-banner')).toBeHidden({ timeout: 15_000 });
+    await expect(pb.locator('.hud-seat-rc:not([hidden])')).toHaveCount(0, { timeout: 10_000 });
+    // Consistent after resume: same seq, and A's hand size is what B sees for A's seat.
+    await expect.poll(async () => { const [x, y] = [await st(pa), await st(pb)]; return !!x && !!y && x.seq === y.seq && y.counts[x.me] === x.hand && x.top === y.top; }, { timeout: 20_000 }).toBe(true);
+
+    // Play the round out; the online round-end panel appears (scores) and "ready" is wired.
+    const end = pa.locator('.online-end');
+    for (let i = 0; i < 4000 && !(await end.isVisible()); i++) {
+      for (const p of [pa, pb]) { const s = await st(p); if (s && s.current === s.me && s.phase === 'playing') await act(p); }
+      await pa.waitForTimeout(80);
+    }
+    await expect(end).toBeVisible();
+    await expect(end.locator('li')).toHaveCount(4);
+    await shot(pa, '4-round-end');
+    await end.getByRole('button', { name: 'Siap' }).click();
+    expect(errors).toEqual([]);
+    await a.close(); await b.close();
+  });
+}

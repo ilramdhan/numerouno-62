@@ -30,7 +30,7 @@ export function parseHudDebug(q: string | null): HudDebug {
  * Mounts the DOM HUD over the canvas (ADR-006). `send` hands a legal action to the game layer (the HUD never changes state);
  * `update` is called every frame with the animator's frame and whether input is locked (animating or host busy).
  */
-export function createHud(parent: HTMLElement, send: (a: Action) => void, opts: { reduced: boolean; debug: HudDebug }): { update(f: Frame, locked: boolean): void } {
+export function createHud(parent: HTMLElement, send: (a: Action) => void, opts: { reduced: boolean; debug: HudDebug }): { update(f: Frame, locked: boolean): void; hint(text: string): void } {
   const root = document.createElement('div'); root.className = 'hud'; root.hidden = true; if (opts.reduced) root.classList.add('reduced');
   let chosen: Chosen = {}, pending = -1, view: OfflineView | null = null, seq = -1;
   let rawView: OfflineView | null = null, locked_ = false, hintTimer: ReturnType<typeof setTimeout> | undefined;
@@ -70,7 +70,7 @@ export function createHud(parent: HTMLElement, send: (a: Action) => void, opts: 
     if (s.kind === 'done') { pending = -1; chosen = {}; send(s.action); } else if (s.kind === 'closed') { pending = -1; chosen = {}; }
   }
 
-  return { update(f, locked) {
+  return { hint(text) { hint.textContent = text; hint.hidden = false; clearTimeout(hintTimer); hintTimer = setTimeout(() => { hint.hidden = true; }, 2200); }, update(f, locked) {
     const v = f.view;
     if (!v) return;
     root.hidden = false;

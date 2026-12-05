@@ -9,7 +9,7 @@ if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error(`bad PO
 
 // Where `/r/{code}` sends a browser: the client app, which reads `?room=CODE` and joins.
 const clientUrl = process.env.CLIENT_URL ?? 'http://localhost:5173/';
-const rooms = new RoomManager({ randomBytes: (n) => randomBytes(n) });
+const rooms = new RoomManager({ randomBytes: (n) => randomBytes(n), ...(process.env.BOT_DELAY_MS ? { botDelayMs: Number(process.env.BOT_DELAY_MS) } : {}) }); // BOT_DELAY_MS: fast bots for e2e
 const codeRe = new RegExp(`^[${ROOM_CODE_ALPHABET}]{${ROOM_CODE_LENGTH}}$`);
 const server = await createServer({
   port, host: process.env.HOST,

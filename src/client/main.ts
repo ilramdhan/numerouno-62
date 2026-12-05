@@ -10,6 +10,8 @@ import noMercy from '../../data/config/modes/noMercy.json';
 import motionJson from '../../data/config/motion.json';
 import avatarsJson from '../../data/config/avatars.json';
 import { createOfflineClient, type OfflineClient } from './offline/client';
+import { createOnline, type Online } from './net/online';
+import type { Net } from './net/net';
 import type { Action } from '@numerouno/rules';
 import type { FromWorker, OfflineView, Seat } from './offline/host';
 import { avatarEventFor, createAnimator, seatDesaturation } from './scene/animator';
@@ -130,7 +132,7 @@ const rest0 = restView();
 const makeDirector = (m: Profile) => createCameraDirector(m, rest0.view, { fovDeg: rest0.fov, aspect: innerWidth / innerHeight });
 let director = makeDirector(motion);
 let camView: CameraView = rest0.view;
-let match: OfflineClient | undefined, busy = false, latest: OfflineView | undefined, autoWait = 0, playLogged = false;
+let match: OfflineClient | undefined, online: Online | undefined, busy = false, latest: OfflineView | undefined, autoWait = 0, playLogged = false;
 // Cues fire on the card motion's own beat (play_card at arc start, recoil when the stream lands, collapse at the
 // elimination beat start, win at the win beat): the animator times them, this only routes them.
 const makeAnim = (m: Profile) => createAnimator(m, (cue, shot) => {
@@ -154,15 +156,18 @@ let wasIdle = true;
 const AUTO_DELAY = 0.4; // ponytail: debug auto-play pace for ?play=bots; the real turn pacing is S04's
 const take = (m: FromWorker): void => {
   busy = false;
-  if (m.type === 'update') { latest = m.view; anim.push(m); } else console.error(`offline host: ${m.message}`);
+  if (m.type === 'update') { latest = m.view; anim.push(m); } else { console.error(`host: ${m.message}`); hud?.hint(m.message); }
 };
 function humanAct(): void { // only once the latest snapshot is on screen and it is our turn
-  if (!match || busy || !anim.idle || latest?.phase !== 'playing' || latest.current !== latest.me) return;
+  if (online || !match || busy || !anim.idle || latest?.phase !== 'playing' || latest.current !== latest.me) return;
   const legal = latest.legal, a: Action | undefined = legal.find(x => x.type === 'call') ?? legal.find(x => x.type === 'play') ?? legal[0];
   if (a) { busy = true; void match.intent(a).then(take); }
 }
 /** The HUD sends one legal action through the offline client; it is locked while the table animates or the host is busy. */
-function send(a: Action): void { if (match && !busy && anim.idle) { busy = true; void match.intent(a).then(take); } }
+function send(a: Action): void {
+  if (online && !busy && anim.idle) { busy = true; online.intent(a); } // online: the reply arrives as events + snapshot through `take`
+  else if (match && !busy && anim.idle) { busy = true; void match.intent(a).then(take); }
+}
 let hud: ReturnType<typeof createHud> | undefined;
 /**
  * Starts an offline match on the Warung table: builds the card layer, avatars and HUD, applies the motion profile
@@ -170,7 +175,20 @@ let hud: ReturnType<typeof createHud> | undefined;
  * Used by the menu's Start button and by ?play= (QA).
  */
 function startMatch(config: unknown, seats: readonly Seat[], seed?: number, pick: 'auto' | ProfileName = 'auto'): void {
-  const players = seats.length;
+  buildTable(seats.length, pick);
+  match = createOfflineClient();
+  busy = true;
+  void match.start(config, seats, 1, seed ?? debugSeed).then(take);
+}
+/** Online (M2-E5-S02): the lobby's first snapshot starts the same table; later updates come through the adapter's `take`. */
+function startOnline(snap: Parameters<NonNullable<Parameters<typeof createMenu>[3]>>[0], net: Net): void {
+  menu?.hide(); playMode = 'offline';
+  buildTable(snap.view.players.length, 'auto');
+  busy = true;
+  online = createOnline(net, { onMessage: take, idle: () => anim.idle });
+  online.handle(snap);
+}
+function buildTable(players: number, pick: 'auto' | ProfileName): void {
   playMode ??= 'offline';
   motionName = new URLSearchParams(location.search).has('motion') || pick === 'auto' ? selectProfile(location.search, prefersReduced) : pick;
   motion = profile(loadedMotion.motion, motionName); anim = makeAnim(motion); director = makeDirector(motion);
@@ -181,9 +199,6 @@ function startMatch(config: unknown, seats: readonly Seat[], seed?: number, pick
   avatars.setSeats(players);
   warung.scene.add(avatars.group);
   hud = createHud(document.body, send, { reduced: motionName === 'reduced', debug: parseHudDebug(params.get('hud')) });
-  match = createOfflineClient();
-  busy = true;
-  void match.start(config, seats, 1, seed ?? debugSeed).then(take);
 }
 const pm = new THREE.Matrix4(), pq = new THREE.Quaternion(), pr = new THREE.Quaternion(), pe = new THREE.Euler(), pp = new THREE.Vector3(), ps = new THREE.Vector3();
 function drawTable(): void {
@@ -420,7 +435,7 @@ else if (!cardsMode) {
     menu!.hide(); setMuted(menu!.settings.muted);
     if (!arenaParam) useArena(r.arena);
     startMatch(r.config, r.seats, undefined, r.motion);
-  }, parseMenuDebug(params.get('menu')));
+  }, parseMenuDebug(params.get('menu')), startOnline);
   setMuted(menu.settings.muted);
 }
 
