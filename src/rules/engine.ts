@@ -9,6 +9,8 @@ export type PlayerState = {
   readonly eliminated: boolean;
   /** Called MERCY while holding ≤ 2 cards; cleared once the hand grows past 2 (GDD §3.5). */
   readonly called: boolean;
+  /** Eliminated by `forfeit` (turn timeouts), not by the mercy limit: worth no `mercyBonus` (scoring.ts). */
+  readonly forfeited?: true;
 };
 
 /** Coin side declared at game start (GDD §3.1 Coins). */
@@ -62,7 +64,14 @@ export type Action =
   /** Off-turn legal: announce MERCY at ≤ 2 cards. */
   | { readonly type: 'call'; readonly player: number }
   /** Off-turn legal: catch the open window's offender. */
-  | { readonly type: 'catch'; readonly player: number };
+  | { readonly type: 'catch'; readonly player: number }
+  /**
+   * Host-issued (arch §4 timers), never in `legalActions` and never accepted from a client; logged like any action so
+   * replay stays exact (ADR-003). `forfeit`: the current seat is eliminated after consecutive turn timeouts.
+   * `closeCatch`: the catch window on offender `player` expired.
+   */
+  | { readonly type: 'forfeit'; readonly player: number }
+  | { readonly type: 'closeCatch'; readonly player: number };
 
 /** Facts for animation and logs (derived, never persisted as truth — ADR-003). */
 export type GameEvent =
@@ -83,7 +92,7 @@ export type GameEvent =
   | { readonly type: 'RoundEnded'; readonly winner: number };
 
 type Result = { state: GameState; events: GameEvent[] };
-type Draft = { -readonly [K in keyof GameState]: GameState[K] } & { players: { hand: CardId[]; eliminated: boolean; called: boolean }[]; drawPile: CardId[]; discardPile: CardId[]; outOfPlay: CardId[]; coins: CoinSide[] };
+type Draft = { -readonly [K in keyof GameState]: GameState[K] } & { players: { hand: CardId[]; eliminated: boolean; called: boolean; forfeited?: true }[]; drawPile: CardId[]; discardPile: CardId[]; outOfPlay: CardId[]; coins: CoinSide[] };
 
 const isNumber = (c: Card) => CARD_TYPES[c.type].kind === 'number';
 
@@ -117,6 +126,23 @@ export function legalActions(state: GameState, player: number): Action[] {
   if (!me.called && me.hand.length <= 2) extra.push({ type: 'call', player });
   if (state.catchWindow && state.catchWindow.offender !== player) extra.push({ type: 'catch', player });
   return player === state.current ? [...turnActions(state, player), ...extra] : extra;
+}
+
+/**
+ * Auto-play for a timed-out turn (arch §4), or null when `seat` is not the one to move: accept the stack / draw, else
+ * pass, else the first legal play (e.g. a drawn card under `mustPlayDrawn`) with wild color and Wild Discard All color
+ * = the hand's most-held color (ties: COLORS order). Never a coin. A draw can leave a card to play, so the host
+ * applies it again while the same turn lasts.
+ */
+export function forcedAction(state: GameState, seat: number): Action | null {
+  if (state.phase !== 'playing' || seat !== state.current) return null;
+  const legal = baseTurnActions(state, seat);
+  const quiet = legal.find(a => a.type === 'draw') ?? legal.find(a => a.type === 'pass');
+  if (quiet) return quiet;
+  const hand = state.players[seat]!.hand;
+  const counts = COLORS.map(c => hand.filter(h => state.cards[h]!.color === c).length);
+  const c = COLORS[counts.indexOf(Math.max(...counts))]!;
+  return legal.find(a => a.type === 'play' && (a.color ?? c) === c && (a.discard ?? c) === c) ?? legal[0] ?? null;
 }
 
 function turnActions(state: GameState, player: number): Action[] {
@@ -190,7 +216,9 @@ const sameAction =(a: Action, b: Action) =>
 
 /** Applies one action; throws on any action not in `legalActions`. Never mutates `state`. */
 export function applyAction(state: GameState, action: Action): Result {
-  if (!legalActions(state, action.player).some(a => sameAction(a, action))) throw new Error(`illegal action ${JSON.stringify(action)}`);
+  const host = action.type === 'forfeit' ? state.phase === 'playing' && action.player === state.current
+    : action.type === 'closeCatch' ? state.phase === 'playing' && state.catchWindow?.offender === action.player : null;
+  if (host === false || (host === null && !legalActions(state, action.player).some(a => sameAction(a, action)))) throw new Error(`illegal action ${JSON.stringify(action)}`);
   const s: Draft = {
     ...state, players: state.players.map(p => ({ ...p, hand: [...p.hand] })),
     drawPile: [...state.drawPile], discardPile: [...state.discardPile], outOfPlay: [...state.outOfPlay], coins: [...state.coins], seq: state.seq + 1,
@@ -199,11 +227,16 @@ export function applyAction(state: GameState, action: Action): Result {
   if (action.type === 'call') callMercy(s, action.player, events);
   else if (action.type === 'catch') catchCall(s, action.player, events);
   else if (action.type === 'coin') mercyCoin(s, action.player, events);
+  else if (action.type === 'closeCatch') s.catchWindow = null;
   else {
     s.catchWindow = null; // any turn action ends the previous catch window (EC-12)
     if (action.type === 'play') play(s, action, events);
     else if (action.type === 'draw') drawTurn(s, events);
-    else endTurn(s, 1, events);
+    else if (action.type === 'forfeit') {
+      s.players[action.player]!.forfeited = true;
+      eliminate(s, action.player, events); // same as a mercy knockout: hand set aside, stack void
+      if (s.phase === 'playing') endTurn(s, 1, events);
+    } else endTurn(s, 1, events);
   }
   for (const p of s.players) if (p.hand.length > 2) p.called = false;
   return { state: s, events };

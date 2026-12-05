@@ -11,6 +11,7 @@ import { RoomManager } from '../../../src/server/rooms';
 const preset = JSON.parse(readFileSync(new URL('../../../data/config/modes/noMercy.json', import.meta.url), 'utf8'));
 const config = (players: number, over: Partial<RoomConfig> = {}): RoomConfig => validateConfig({ ...preset, players, handSize: 5, baseTarget: 200, ...over });
 const GRACE_MS = 45_000; // presets' disconnectGraceSec
+const TURN_MS = 60_000; // presets' turnTimerSec
 
 function bytes(seed = 1) {
   let x = seed;
@@ -39,10 +40,10 @@ function setup(players = 3, backlogSize?: number) {
   const room = () => rooms.get(code)!;
   const token = (c: FakeConn) => c.of('joined').at(-1)!.resumeToken;
   /** Fires every pending timer of the given kind (ones scheduled while firing wait for the next call). */
-  const fire = (kind: 'bot' | 'grace') => {
-    const due = timers.filter(t => (t.ms === GRACE_MS) === (kind === 'grace'));
+  const fire = (kind: 'bot' | 'grace' | 'turn') => {
+    const ms = { bot: 5, grace: GRACE_MS, turn: TURN_MS }[kind];
+    const due = timers.filter(t => t.ms === ms);
     for (const t of due) timers.splice(timers.indexOf(t), 1);
-    for (const t of due) expect(t.ms).toBe(kind === 'grace' ? GRACE_MS : 5);
     due.forEach(t => t.fn());
     return due.length;
   };
@@ -74,8 +75,8 @@ describe('reconnect', () => {
 
     t.rooms.disconnect(t.g);
     expect(t.host.of('roomUpdate').at(-1)!.seats[seatG]).toMatchObject({ connected: false, reconnecting: true });
-    // While away, its turns are auto-played (Santai stopgap): play on until the round has moved past lastSeq.
-    for (let n = 0; n < 40 && t.room().game!.seq < lastSeq + 3 && t.room().phase === 'playing'; n++) if (!t.fire('bot')) t.humanMove([t.host]);
+    // While away (in grace) its turns run on the turn timer: play on until the round has moved past lastSeq.
+    for (let n = 0; n < 40 && t.room().game!.seq < lastSeq + 3 && t.room().phase === 'playing'; n++) if (!t.fire('bot') && !t.humanMove([t.host])) t.fire('turn');
     const seqNow = t.room().game!.seq;
     expect(seqNow).toBeGreaterThan(lastSeq);
 
@@ -85,7 +86,7 @@ describe('reconnect', () => {
     expect(joined.seat).toBe(seatG);
     expect(joined.resumeToken).not.toBe(oldToken);
     expect(c.of('events').map(m => m.seq)).toEqual(Array.from({ length: seqNow - lastSeq }, (_, k) => lastSeq + 1 + k));
-    expect(c.inbox.at(-1)).toEqual({ v, type: 'snapshot', view: viewFor(t.room().game!, seatG) });
+    expect(c.inbox.at(-1)).toMatchObject({ v, type: 'snapshot', view: viewFor(t.room().game!, seatG) });
     expect(t.host.of('roomUpdate').at(-1)!.seats[seatG]).toMatchObject({ connected: true, reconnecting: false });
     // Backlog is redacted for the resuming seat (ADR-004): same as what it would have been sent live.
     const rec = t.room().rounds.at(-1)!;
@@ -103,7 +104,7 @@ describe('reconnect', () => {
     t.send(t.host, { type: 'addBot', level: 'santai' });
     t.send(t.host, { type: 'start' });
     t.rooms.disconnect(t.g);
-    for (let n = 0; n < 40 && t.room().game!.seq < 5; n++) if (!t.fire('bot')) t.humanMove([t.host]);
+    for (let n = 0; n < 40 && t.room().game!.seq < 5; n++) if (!t.fire('bot') && !t.humanMove([t.host])) t.fire('turn');
     const c = conn();
     t.send(c, { type: 'resume', token: t.token(t.g), lastSeq: 0 });
     expect(c.of('events')).toEqual([]);

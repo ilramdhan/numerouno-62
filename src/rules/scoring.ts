@@ -11,12 +11,12 @@ export function cardPoints(card: Card, config: RoomConfig): number {
   return kind === 'action' ? config.actionPointValue : 50;
 }
 
-/** The winner's round score: surviving opponents' hands plus `mercyBonus` per eliminated player. */
+/** The winner's round score: surviving opponents' hands plus `mercyBonus` per mercy-eliminated player (a forfeit adds 0). */
 export function roundScore(state: GameState): number {
   if (state.phase !== 'roundOver' || state.winner === null) throw new Error('round is not over');
   let score = 0;
   state.players.forEach((p, i) => {
-    if (p.eliminated) score += state.config.mercyBonus;
+    if (p.eliminated) score += p.forfeited ? 0 : state.config.mercyBonus;
     else if (i !== state.winner) for (const id of p.hand) score += cardPoints(state.cards[id]!, state.config);
   });
   return score;

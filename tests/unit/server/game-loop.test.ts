@@ -41,11 +41,12 @@ function table(humans: number, bots: BotLevel[], cfg = config(humans + bots.leng
   const room = () => rooms.get(code)!;
   /** Seat of a human conn (after start's compaction). */
   const seatOf = (c: FakeConn) => room().seats.findIndex(s => s?.conn === c);
+  /** Fires the first pending timer with delay `ms` (bot ticks are 5 ms; turn/catch timers are config seconds). */
+  const fire = (ms: number) => { const i = ticks.findIndex(t => t.ms === ms); if (i < 0) return false; ticks.splice(i, 1)[0]!.fn(); return true; };
   /** One step: a due bot tick, else the first human with a legal action plays Santai-style. False when nothing moves. */
   let intentId = 0;
   function step(): boolean {
-    const t = ticks.shift();
-    if (t) { t.fn(); return true; }
+    if (fire(5)) return true;
     const g = room().game;
     if (room().phase !== 'playing' || !g) return false;
     for (const c of cs) {
@@ -63,7 +64,7 @@ function table(humans: number, bots: BotLevel[], cfg = config(humans + bots.leng
       if (n > MAX_STEPS || !step()) throw new Error(`stalled at step ${n}`);
     }
   }
-  return { rooms, send, cs, code, room, seatOf, ticks, playRound, step };
+  return { rooms, send, cs, code, room, seatOf, ticks, playRound, step, fire };
 }
 
 describe('game loop', () => {
@@ -115,11 +116,11 @@ describe('game loop', () => {
     const t = table(1, ['santai', 'santai', 'santai']);
     t.send(t.cs[0]!, { type: 'start' });
     for (let n = 0; n < 200 && t.room().phase === 'playing'; n++) {
-      const tick = t.ticks[0];
+      const tick = t.ticks.find(x => x.ms === 5);
       const before = t.cs[0]!.of('events').length;
       if (!t.step()) break;
       if (tick) { expect(tick.ms).toBe(5); expect(t.cs[0]!.of('events').length - before).toBeLessThanOrEqual(1); }
-      expect(t.ticks.length).toBeLessThanOrEqual(1);
+      expect(t.ticks.filter(x => x.ms === 5).length).toBeLessThanOrEqual(1);
     }
   });
 

@@ -3,7 +3,7 @@
 import { it, expect } from 'vitest';
 import fc from 'fast-check';
 import { santai } from '@numerouno/bots';
-import { applyAction, legalActions, replay, startRound, validateConfig, RULES_VERSION, type Action, type CoinSide, type GameEvent, type GameState } from '@numerouno/rules';
+import { applyAction, forcedAction, legalActions, replay, startRound, validateConfig, RULES_VERSION, type Action, type CoinSide, type GameEvent, type GameState } from '@numerouno/rules';
 import normal from '../../../data/config/modes/normal.json';
 import noMercy from '../../../data/config/modes/noMercy.json';
 import expansion from '../../../data/config/modes/expansion.json';
@@ -23,6 +23,12 @@ function check(s: GameState) {
     if (p.eliminated || s.phase !== 'playing') expect(legal, `seat ${i} has no actions`).toEqual([]);
     for (const a of legal) expect(() => applyAction(s, a), JSON.stringify(a)).not.toThrow();
   });
+  // Host timer actions (M2-E3-S02): the forced move is always legal for the seat on turn, and forfeit always applies.
+  if (s.phase === 'playing') {
+    const f = forcedAction(s, s.current);
+    expect(f && legalActions(s, s.current).some(a => JSON.stringify(a) === JSON.stringify(f)), 'forcedAction legal').toBe(true);
+    expect(() => applyAction(s, { type: 'forfeit', player: s.current })).not.toThrow();
+  }
 }
 
 const RARE = new Set(['call', 'catch', 'coin']);

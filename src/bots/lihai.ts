@@ -39,6 +39,7 @@ export function lihaiScores(state: GameState, legal: readonly Action[]): number[
     if (a.type === 'catch') return W.catch;
     if (a.type === 'draw' || a.type === 'pass') return W.draw;
     if (a.type === 'coin') return hand.length >= config.mercyLimit - 3 ? W.mercyCoin : W.mercyCoinIdle;
+    if (a.type !== 'play') return -Infinity; // host-only forfeit/closeCatch never appear in `legal`
     const card = cards[a.card]!;
     const dumped = a.discard ? hand.filter(h => h !== a.card && cards[h]!.color === a.discard) : [];
     const rest = hand.filter(h => h !== a.card && !dumped.includes(h));

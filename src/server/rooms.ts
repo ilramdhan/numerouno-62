@@ -23,9 +23,16 @@
 //   one redacted `events` batch per applied action, `seq` = the round's applied-action count, same order for every
 //   seat. Bots (and humans who left mid-round) then act one action per `botDelayMs` tick so clients can animate.
 //   Round end ⇒ rules scoring, `roundEnd`, then `roundOver`. Every round's seed + action log is kept (ADR-003).
+// - Timers (M2-E3-S02, arch §4): a human seat on turn (connected OR reconnecting) gets `turnTimerSec`; it restarts when
+//   the turn passes or that seat acts. Expiry ⇒ rules `forcedAction` (accept stack/draw, else pass, else a forced play;
+//   repeated while a drawn card must be played) and +1 to the seat's consecutive-timeout count; the 3rd consecutive
+//   timeout applies `forfeit` instead (eliminated, no mercyBonus). Any accepted intent from the seat resets the count;
+//   it carries across rounds and resets with a new match. An open catch window closes via `closeCatch` after
+//   `catchWindowSec`; bot catches land on their `botDelayMs` tick, inside the window. Host-only actions go through the
+//   same `apply` (logged, replayable). Snapshots carry `deadlines` (server `now` + epoch-ms ends) for countdowns.
 import { PROTOCOL_VERSION, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH, redactEvents, viewFor, type ClientMessage, type ServerMessage } from '@numerouno/protocol';
 import {
-  KNOBS, RULES_VERSION, applyAction, legalActions, matchWinner, roundScore, standings, startRound, targetPoints, validateConfig,
+  KNOBS, RULES_VERSION, applyAction, forcedAction, legalActions, matchWinner, roundScore, standings, startRound, targetPoints, validateConfig,
   type Action, type GameEvent, type GameState, type RoomConfig, type RoundRecord,
 } from '@numerouno/rules';
 import { botDecide, botOffTurn, kejamMemory, kejamObserve, type BotTier, type KejamMemory } from '@numerouno/bots';
@@ -45,6 +52,8 @@ export interface Seat {
   token: string | null;
   /** Set while the socket is gone and the grace timer runs; the timer only acts if this is still its own mark. */
   grace: object | null;
+  /** Turn timeouts in a row (reset by any accepted intent and by a new match); `TIMEOUTS_TO_FORFEIT` ⇒ forfeit. */
+  timeouts: number;
   /** Match standing so far (GDD §4); a seat that joins between rounds starts at zero. */
   points: number;
   roundWins: number;
@@ -72,6 +81,10 @@ export interface Room {
   matchPlayers: number;
   /** Kejam's inference memory for the live round (ADR-008). */
   memo: KejamMemory | null;
+  /** Running turn timer; a fired timer acts only if it is still this object. */
+  turnTimer: { seat: number; deadline: number } | null;
+  /** Running catch-window timer, keyed by the state's `catchWindow` object (kept by identity until the window changes). */
+  catchTimer: { window: object; deadline: number } | null;
 }
 
 export interface RoomDeps {
@@ -87,6 +100,8 @@ export interface RoomDeps {
   maxIllegalIntents?: number;
   /** Actions of event backlog kept per room for `resume`; an older `lastSeq` gets a snapshot only. */
   backlogSize?: number;
+  /** Epoch ms for timer deadlines; defaults to Date.now. */
+  now?: () => number;
 }
 
 /** Default bot pacing: under Santai's ~1.2 s (arch §5) since the client animation adds its own beat. */
@@ -94,6 +109,8 @@ export const DEFAULT_BOT_DELAY_MS = 900;
 export const DEFAULT_MAX_ILLEGAL_INTENTS = 20;
 /** ~2 minutes of a 4-player table; a client away longer rebuilds from the snapshot. */
 export const DEFAULT_BACKLOG_SIZE = 128;
+/** arch §4 / GDD `turnTimerSec` row: the 3rd consecutive turn timeout eliminates. */
+export const TIMEOUTS_TO_FORFEIT = 3;
 
 const v = PROTOCOL_VERSION;
 const DEFAULT_NAME = 'Player';
@@ -102,7 +119,7 @@ const BOT_NAMES: Record<BotLevel, string> = { santai: 'Bot Santai', lihai: 'Bot 
 /** Thrown inside handlers; `handle` turns it into an `error` message to the sender. */
 /** Order-independent action identity (an intent's key order is the sender's, not the engine's). */
 const actionKey = (a: Action) => JSON.stringify(a, Object.keys(a).sort());
-const freshStanding = { points: 0, roundWins: 0, bestRound: 0 };
+const freshStanding = { points: 0, roundWins: 0, bestRound: 0, timeouts: 0 };
 
 class RoomError extends Error {
   constructor(readonly code: ErrorCode, message?: string) { super(message ?? code); }
@@ -120,6 +137,7 @@ export class RoomManager {
   private readonly illegalRun = new Map<Conn, number>();
   private readonly pumpPending = new WeakSet<Room>();
   private readonly backlogSize: number;
+  private readonly now: () => number;
   /** Live resume tokens (and kicked ones, until the room dies) → their room. */
   private readonly tokens = new Map<string, Room>();
 
@@ -129,6 +147,7 @@ export class RoomManager {
     this.schedule = deps.schedule ?? ((fn, ms) => { setTimeout(fn, ms).unref(); });
     this.maxIllegal = deps.maxIllegalIntents ?? DEFAULT_MAX_ILLEGAL_INTENTS;
     this.backlogSize = deps.backlogSize ?? DEFAULT_BACKLOG_SIZE;
+    this.now = deps.now ?? Date.now;
   }
 
   /** Dispatch hook for `createServer({ onMessage })`. Errors go back to the sender only. */
@@ -160,9 +179,10 @@ export class RoomManager {
       if (i < 0) return; // kicked meanwhile
       if (room.phase !== 'playing') room.seats[i] = null;
       this.afterDeparture(room, i);
+      if (this.live(room)) { this.arm(room); this.pump(room); } // now a left seat: Santai-covered
     }, room.config.disconnectGraceSec * 1000);
     this.broadcast(room);
-    if (room.phase === 'playing') this.pump(room); // the held seat may be the one to move
+    // The held seat keeps its turn timer: no instant auto-play while it may come back.
   };
 
   get(code: string): Room | undefined { return this.rooms.get(code); }
@@ -226,6 +246,7 @@ export class RoomManager {
       throw new RoomError('illegalAction', room.phase !== 'playing' ? 'no round in progress' : msg.action.player !== seat ? 'not your seat' : 'not legal now');
     }
     this.illegalRun.delete(conn);
+    room.seats[seat]!.timeouts = 0;
     conn.send({ v, type: 'ack', id: msg.id });
     this.apply(room, action);
   }
@@ -239,22 +260,56 @@ export class RoomManager {
     room.rounds.at(-1)!.actions.push(action);
     room.log.push({ seq: r.state.seq, events: r.events });
     if (room.log.length > this.backlogSize) room.log.shift();
+    if (action.player === before.current || r.state.current !== before.current) room.turnTimer = null; // new turn, or it acted
+    this.arm(room);
     // Events animate; the snapshot after them carries the seat's fresh `legal` (parity with the offline host's update).
     // ponytail: a full view per action (~1–2 KB/seat, turn-paced). Switch to events + legal-only if bandwidth matters.
     room.seats.forEach((s, i) => {
       if (!s?.conn) return;
       s.conn.send({ v, type: 'events', seq: r.state.seq, events: redactEvents(r.events, i) });
-      s.conn.send({ v, type: 'snapshot', view: viewFor(r.state, i) });
+      s.conn.send(this.snapshot(room, i));
     });
     if (r.state.phase === 'roundOver') this.endRound(room);
     else this.pump(room);
   }
 
-  /** Bot tier for a seat: its own, Santai for a human who left mid-round, null for a connected human. */
+  /** Bot tier for a seat: its own, Santai for a human who left mid-round, null for a connected or reconnecting human. */
   private tierOf(room: Room, i: number): BotTier | null {
     const s = room.seats[i];
-    // ponytail: a left/disconnected human plays as Santai; M2-E3-S02 (timeouts) and M2-E4-S03 (bot takeover) replace this.
-    return s?.bot ?? (s && !s.conn ? 'santai' : null);
+    // ponytail: a human who LEFT plays as Santai; M2-E4-S03 (bot takeover) replaces this. Reconnecting seats run on the turn timer.
+    return s?.bot ?? (s && !s.conn && !s.grace ? 'santai' : null);
+  }
+
+  private snapshot(room: Room, i: number): ServerMessage {
+    return { v, type: 'snapshot', view: viewFor(room.game!, i), deadlines: { now: this.now(), turn: room.turnTimer?.deadline ?? null, catch: room.catchTimer?.deadline ?? null } };
+  }
+
+  /** Starts the turn / catch-window timers that are due and not running; drops ones that no longer apply. */
+  private arm(room: Room): void {
+    const g = room.game;
+    if (!g || g.phase !== 'playing') { room.turnTimer = room.catchTimer = null; return; }
+    const seat = g.current, human = this.tierOf(room, seat) === null;
+    if (room.turnTimer?.seat !== seat || !human) room.turnTimer = null;
+    if (!room.turnTimer && human) {
+      const t = room.turnTimer = { seat, deadline: this.now() + g.config.turnTimerSec * 1000 };
+      this.schedule(() => { if (room.turnTimer === t && this.live(room)) this.timeout(room, seat); }, g.config.turnTimerSec * 1000);
+    }
+    if (room.catchTimer?.window !== g.catchWindow) room.catchTimer = null;
+    if (!room.catchTimer && g.catchWindow) {
+      const t = room.catchTimer = { window: g.catchWindow, deadline: this.now() + g.config.catchWindowSec * 1000 };
+      const offender = g.catchWindow.offender;
+      this.schedule(() => { if (room.catchTimer === t && this.live(room)) this.apply(room, { type: 'closeCatch', player: offender }); }, g.config.catchWindowSec * 1000);
+    }
+  }
+
+  private live(room: Room): boolean { return this.rooms.get(room.code) === room && room.phase === 'playing'; }
+
+  /** Turn timer expired: forced action(s) for this turn, or forfeit on the `TIMEOUTS_TO_FORFEIT`th in a row. */
+  private timeout(room: Room, seat: number): void {
+    const s = room.seats[seat]!;
+    if (++s.timeouts >= TIMEOUTS_TO_FORFEIT) return this.apply(room, { type: 'forfeit', player: seat });
+    // A draw can leave a drawn card that must be played: keep going while it is still this seat's turn with a drawn card.
+    for (let a = forcedAction(room.game!, seat); a; a = this.live(room) && room.game!.drawn !== null ? forcedAction(room.game!, seat) : null) this.apply(room, a);
   }
 
   /** Schedules the next bot action, if any is due. One pending tick per room; the action is chosen when it fires. */
@@ -297,7 +352,7 @@ export class RoomManager {
   private create(conn: Conn, config: RoomConfig, isPrivate: boolean): void {
     this.notInRoom(conn);
     const room: Room = {
-      code: this.freshCode(), config, private: isPrivate, host: 0, phase: 'lobby', game: null, banned: new Set(), log: [], rounds: [], matchPlayers: 0, memo: null,
+      code: this.freshCode(), config, private: isPrivate, host: 0, phase: 'lobby', game: null, banned: new Set(), log: [], rounds: [], matchPlayers: 0, memo: null, turnTimer: null, catchTimer: null,
       seats: Array.from({ length: Math.min(config.players, KNOBS.players.max) }, () => null),
     };
     this.rooms.set(room.code, room);
@@ -336,7 +391,7 @@ export class RoomManager {
       room.seats[i] = null;
     }
     this.afterDeparture(room, i);
-    if (room.phase === 'playing') this.pump(room); // the left seat may be the one to move
+    if (room.phase === 'playing') { this.arm(room); this.pump(room); } // the left seat may be the one to move
   }
 
   private kick(conn: Conn, target: number): void {
@@ -412,9 +467,11 @@ export class RoomManager {
     room.log = [];
     room.game = state;
     room.phase = 'playing';
+    room.turnTimer = room.catchTimer = null;
     for (const s of seated) s.ready = s.bot !== null;
+    this.arm(room);
     this.broadcast(room);
-    seated.forEach((s, i) => s.conn?.send({ v, type: 'snapshot', view: viewFor(state, i) }));
+    seated.forEach((s, i) => s.conn?.send(this.snapshot(room, i)));
     this.pump(room);
   }
 
@@ -475,7 +532,7 @@ export class RoomManager {
     if (lastSeq < g.seq && lastSeq + 1 >= first) {
       for (const e of room.log) if (e.seq > lastSeq) conn.send({ v, type: 'events', seq: e.seq, events: redactEvents(e.events, i) });
     }
-    conn.send({ v, type: 'snapshot', view: viewFor(g, i) });
+    conn.send(this.snapshot(room, i));
   }
 
   private dropToken(seat: Seat): void {

@@ -52,6 +52,9 @@ export const actionSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('coin'), player: seat }),
   z.strictObject({ type: z.literal('call'), player: seat }),
   z.strictObject({ type: z.literal('catch'), player: seat }),
+  // Host-only (timers); never in `legal`, and the server rejects them as intents (not in `legalActions`).
+  z.strictObject({ type: z.literal('forfeit'), player: seat }),
+  z.strictObject({ type: z.literal('closeCatch'), player: seat }),
 ]);
 
 /** Most legal actions in one view (a full hand of wilds × colors × targets stays far below). */
@@ -182,7 +185,11 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
   msg('roomUpdate', { code: roomCode, host: seat, private: z.boolean(), started: z.boolean(), config: roomConfigSchema, seats: z.array(seatInfo.nullable()).max(KNOBS.players.max).readonly() }),
   msg('ack', { id: count }),
   msg('events', { seq: count, events: z.array(gameEventSchema).max(MAX_EVENTS_PER_BATCH).readonly() }),
-  msg('snapshot', { view: playerViewSchema }),
+  /**
+   * `deadlines` (online only): server clock `now` and epoch-ms ends of the current seat's turn timer and the open catch
+   * window (null = none running; bots and left seats have no turn timer). Clients render `end - now` against their clock.
+   */
+  msg('snapshot', { view: playerViewSchema, deadlines: z.strictObject({ now: z.number().finite(), turn: z.number().finite().nullable(), catch: z.number().finite().nullable() }).optional() }),
   /**
    * After the `events` batch holding `RoundEnded`: the winner's round score, match totals per seat after this round,
    * the match target, and — when the target was reached — the match winner and final standings (else null).
