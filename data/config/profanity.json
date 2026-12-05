@@ -1,0 +1,5 @@
+{
+  "note": "Blocked in display names (M3-E5-S02). Matched as substrings of the lower-cased, accent-stripped, leet-folded, letters-only name; keep entries long enough not to hit innocent names.",
+  "id": ["anjing", "bangsat", "bajingan", "kontol", "memek", "pepek", "ngentot", "jancok", "jancuk", "goblok", "tolol", "kampret", "brengsek", "sundal", "pelacur", "keparat", "bencong", "cabul"],
+  "en": ["fuck", "shit", "bitch", "cunt", "asshole", "nigger", "nigga", "faggot", "whore", "slut", "bastard", "retard", "cocksucker", "motherfucker", "pussy"]
+}

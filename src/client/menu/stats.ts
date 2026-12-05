@@ -1,21 +1,23 @@
-// M3-E5-S01 profile screen body: per-mode stats table + link to Riwayat. Avatar customizer goes in `.profile-avatar` (M3-E5-S02).
+// M3-E5-S01 profile screen body: per-mode stats table + link to Riwayat. Name + avatar editor (M3-E5-S02) on top.
 import { el } from './dom';
 import { MSTR } from './strings';
 import { t } from '../i18n';
 import { fetchStats } from '../net/stats';
+import { createAvatarPicker } from './avatarPicker';
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
 /** Profile view; `load()` (re)fetches. `onOff` runs when the server has no accounts; `onHistory` opens Riwayat. */
 export function createProfileView(onOff: () => void, onHistory: () => void) {
   const root = el('div', 'history');
-  const avatar = el('div', 'profile-avatar'); // reserved for the avatar customizer (M3-E5-S02)
+  const picker = createAvatarPicker(onOff), avatar = el('div', 'profile-avatar'); avatar.append(picker.root);
   const status = el('p', 'menu-summary', '', { role: 'status' });
   const wrap = el('div', 'stats-wrap');
   const retry = el('button', 'menu-btn', t('history.retry'), { type: 'button' }); retry.hidden = true;
   const hist = el('button', 'menu-btn', t('profile.history'), { type: 'button' }); hist.onclick = onHistory;
   root.append(avatar, status, wrap, retry, hist);
   async function load(): Promise<void> {
+    void picker.load();
     status.textContent = t('profile.loading'); status.classList.remove('bad'); retry.hidden = true; wrap.replaceChildren();
     const r = await fetchStats();
     if (r.kind === 'off') { status.textContent = ''; return onOff(); }

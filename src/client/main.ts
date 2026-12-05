@@ -24,6 +24,7 @@ import { createCardLayer, layoutDemo } from './scene/cards';
 import { arenaTuning, cameraPreset, seatAnchors, WARUNG_TUNING, type ArenaTuning } from './scene/layout';
 import { ARENA_BUILT } from './scene/arenaUrls';
 import { registerServiceWorker } from './pwa/register';
+import { fetchProfile } from './net/profile';
 import { consumeLoginParam, consumeMagicParam } from './net/magic';
 import { t } from './i18n';
 import { loadSettings } from './menu/menu';
@@ -452,6 +453,7 @@ if (manual) scenes[scene].draw(); // ?manual=1: no loop; only window.game.step()
 else { timer.update(clock.now() * 1000); renderer.setAnimationLoop(tick); setInterval(fallback, 50); }
 
 registerServiceWorker();
+void fetchProfile(); // M3-E5-S02: caches the chosen avatar id for the local seat (no-op without accounts)
 // M3-E1-S02: a `?magic=` token from the email link is verified once at boot, then a short status message is shown.
 void (async () => consumeLoginParam() ?? await consumeMagicParam())().then(ok => {
   if (ok === null) return;

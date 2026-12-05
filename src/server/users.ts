@@ -4,7 +4,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import type { Sql } from './db';
 
 /** The public slice of a `users` row. */
-export interface User { id: string; displayName: string; isGuest: boolean }
+export interface User { id: string; displayName: string; isGuest: boolean; avatarId?: string | null; /** Unix ms before which a non-guest cannot rename; null/absent = free. */ renameUntil?: number | null }
 
 /** Storage for users. `deviceKeyHash` is the SHA-256 of the client's device key (the raw key is never stored). */
 export interface Users {
@@ -12,6 +12,8 @@ export interface Users {
   findOrCreateGuest(deviceKeyHash: string, displayName: string): Promise<User>;
   /** The user with this id, or null. */
   getUser(id: string): Promise<User | null>;
+  /** Updates the given fields (M3-E5-S02); `renameUntil` (ms) sets the rename cooldown. Returns the updated user, or null when missing. */
+  setProfile(id: string, p: { displayName?: string; avatarId?: string; renameUntil?: number }): Promise<User | null>;
   /** Stores a magic-link token by its SHA-256 `tokenHash`. `userId` is the requesting guest to upgrade, if any. */
   createMagicLink(tokenHash: string, email: string, userId: string | null, expiresAtMs: number): Promise<void>;
   /**
@@ -52,8 +54,8 @@ export function guestHandle(bytes: Uint8Array = randomBytes(5)): string {
 }
 
 const DEFAULT_NAME = 'Player';
-type Row = { id: string; display_name: string; is_guest: boolean };
-const toUser = (r: Row): User => ({ id: r.id, displayName: r.display_name, isGuest: r.is_guest });
+type Row = { id: string; display_name: string; is_guest: boolean; avatar_id?: string | null; rename_cooldown_until?: Date | null };
+const toUser = (r: Row): User => ({ id: r.id, displayName: r.display_name, isGuest: r.is_guest, avatarId: r.avatar_id ?? null, renameUntil: r.rename_cooldown_until?.getTime() ?? null });
 
 /** The merge body; runs inside the caller's transaction so redeem + merge commit together. */
 async function mergeTx(tx: Sql, g: string, t: string): Promise<boolean> {
@@ -104,7 +106,14 @@ export function pgUsers(sql: Sql): Users {
       return toUser(r!);
     },
     async getUser(id) {
-      const [r] = await sql<Row[]>`SELECT id, display_name, is_guest FROM users WHERE id = ${id}`;
+      const [r] = await sql<Row[]>`SELECT id, display_name, is_guest, avatar_id, rename_cooldown_until FROM users WHERE id = ${id}`;
+      return r ? toUser(r) : null;
+    },
+    async setProfile(id, p) {
+      const [r] = await sql<Row[]>`
+        UPDATE users SET display_name = COALESCE(${p.displayName ?? null}, display_name), avatar_id = COALESCE(${p.avatarId ?? null}, avatar_id),
+          rename_cooldown_until = COALESCE(${p.renameUntil === undefined ? null : new Date(p.renameUntil)}, rename_cooldown_until)
+        WHERE id = ${id} RETURNING id, display_name, is_guest, avatar_id, rename_cooldown_until`;
       return r ? toUser(r) : null;
     },
     async createMagicLink(hash, email, userId, expiresAtMs) {
@@ -237,6 +246,14 @@ export function memoryUsers(): Users & { tables: MemoryTables; identities: Map<s
       return { ...byId.get(id)! };
     },
     async getUser(id) { const u = byId.get(id); return u ? { ...u } : null; },
+    async setProfile(id, p) {
+      const u = byId.get(id);
+      if (!u) return null;
+      if (p.displayName !== undefined) u.displayName = p.displayName;
+      if (p.avatarId !== undefined) u.avatarId = p.avatarId;
+      if (p.renameUntil !== undefined) u.renameUntil = p.renameUntil;
+      return { ...u };
+    },
     async createMagicLink(hash, email, userId, expiresAt) { toks.set(hash, { email, userId, expiresAt, consumed: false }); },
     async redeemMagicLink(hash, now) {
       const t = toks.get(hash);

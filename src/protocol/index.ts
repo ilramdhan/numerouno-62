@@ -246,3 +246,4 @@ type DrawnWire = { readonly type: 'CardsDrawn'; readonly player: number; readonl
 const eventsMatch: Equal<WireEvent, Exclude<GameEvent, { type: 'CardsDrawn' }> | DrawnWire> = true;
 const placesMatch: Equal<z.infer<typeof placeRow>, ReturnType<typeof standings>[number]> = true;
 void actionsMatch; void eventsMatch; void placesMatch;
+export * from './avatar';

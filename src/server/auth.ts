@@ -1,7 +1,8 @@
 // Guest sessions (M3-E1-S01, ADR-009): HS256 JWT in an httpOnly cookie, node:crypto only, and the /api/* routes.
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { MAX_NAME_LENGTH } from '@numerouno/protocol';
+import { MAX_NAME_LENGTH, parseAvatarId } from '@numerouno/protocol';
+import { isProfane, RENAME_COOLDOWN_MS } from './profile';
 import type { User, Users } from './users';
 import type { Mailer } from './mailer';
 import type { History } from './history';
@@ -85,6 +86,8 @@ export const INVITE_LIMIT = 10;
 /** Friend requests per user per hour. */
 export const FRIEND_REQUEST_LIMIT = 20;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** Profile edits per user per hour. */
+export const PROFILE_LIMIT = 20;
 const FRIEND_POSTS = new Set(['/api/friends/request', '/api/friends/accept', '/api/friends/remove', '/api/friends/block', '/api/friends/invite']);
 
 /** Magic-link token lifetime. */
@@ -166,12 +169,16 @@ export function createAuthApi(d: AuthDeps): AuthApi {
     res.end(JSON.stringify(body));
   };
   const friendLimit = limiter(FRIEND_REQUEST_LIMIT, 3600_000);
+  const profileLimit = limiter(PROFILE_LIMIT, 3600_000);
   const inviteLimit = limiter(INVITE_LIMIT, 60_000);
   const emailLimit = limiter(MAGIC_EMAIL_LIMIT, 15 * 60_000), ipLimit = limiter(MAGIC_IP_LIMIT, 3600_000);
   // Behind Caddy the socket peer is Caddy; Caddy overwrites X-Forwarded-For with the real client. ponytail: if the
   // server is ever exposed directly the header is spoofable; then trust it only from known proxy addresses.
   const ipOf = (req: IncomingMessage) => String(req.headers['x-forwarded-for'] ?? '').split(',').pop()!.trim() || req.socket.remoteAddress || '?';
   const issue = (u: User) => sessionCookie(signJwt({ sub: u.id, guest: u.isGuest }, d.secret!, nowSec()), SESSION_TTL_SEC);
+
+  /** When the user may rename next (unix ms), or null when free now / always (guests). */
+  const renameAt = (u: User) => (!u.isGuest && u.renameUntil && u.renameUntil > (d.now ?? Date.now)() ? u.renameUntil : null);
 
   const redirectUri = () => new URL('api/auth/google/callback', d.clientUrl).href; // CLIENT_URL ends in "/" (or is origin-only)
 
@@ -184,6 +191,7 @@ export function createAuthApi(d: AuthDeps): AuthApi {
     if ((path.startsWith('/api/auth/google/') || path === '/api/auth/providers') && req.method !== 'GET') throw new HttpError(405, 'GET only');
     if ((path === '/api/me' || path === '/api/history' || path === '/api/stats/me') && req.method !== 'GET') throw new HttpError(405, 'GET only');
     if (path === '/api/friends' && req.method !== 'GET') throw new HttpError(405, 'GET only');
+    if (path === '/api/profile' && !post) throw new HttpError(405, 'POST only');
     if (FRIEND_POSTS.has(path) && !post) throw new HttpError(405, 'POST only');
     // CSRF (ADR-009): POSTs must be JSON, which a cross-site form cannot send without a CORS preflight.
     if (post && !/^application\/json\s*(?:;|$)/i.test(req.headers['content-type'] ?? '')) throw new HttpError(415, 'application/json required');
@@ -205,7 +213,33 @@ export function createAuthApi(d: AuthDeps): AuthApi {
         const user = claims && await users.getUser(claims.sub);
         if (!user) return reply(res, 401, { error: 'not signed in' });
         const stale = nowSec() - claims!.iat > SESSION_TTL_SEC / 2;
-        return reply(res, 200, { user }, stale ? issue(user) : undefined);
+        return reply(res, 200, { user, avatarId: user.avatarId ?? null, renameAvailableAt: renameAt(user) }, stale ? issue(user) : undefined);
+      }
+      case '/api/profile': {
+        const me = claims && await users.getUser(claims.sub);
+        if (!me) throw new HttpError(401, 'not signed in');
+        const body = await readJson(req) as { displayName?: unknown; avatarId?: unknown };
+        const { displayName, avatarId } = body ?? {};
+        if (displayName === undefined && avatarId === undefined) throw new HttpError(400, 'nothing to change');
+        if (avatarId !== undefined && !parseAvatarId(avatarId)) throw new HttpError(400, 'bad avatarId');
+        let name: string | undefined;
+        if (displayName !== undefined) {
+          const n = typeof displayName === 'string' ? displayName.trim() : '';
+          if (!NAME_RE.test(n)) throw new HttpError(400, 'bad name');
+          if (isProfane(n)) throw new HttpError(400, 'name not allowed');
+          if (n !== me.displayName) name = n; // the same name is a no-op: no cooldown, no write
+        }
+        const now = (d.now ?? Date.now)();
+        if (!profileLimit(me.id, now)) throw new HttpError(429, 'too many requests');
+        // Guests rename freely (the name is per-device anyway); accounts wait RENAME_COOLDOWN_MS between renames.
+        const until = renameAt(me);
+        if (name !== undefined && !me.isGuest && until !== null && until > now) return reply(res, 429, { error: 'rename cooldown', until });
+        const user = await users.setProfile(me.id, {
+          ...(name !== undefined ? { displayName: name } : {}), ...(avatarId !== undefined ? { avatarId: avatarId as string } : {}),
+          ...(name !== undefined && !me.isGuest ? { renameUntil: now + RENAME_COOLDOWN_MS } : {}),
+        });
+        if (!user) throw new HttpError(401, 'not signed in');
+        return reply(res, 200, { user, avatarId: user.avatarId ?? null, renameAvailableAt: renameAt(user) });
       }
       case '/api/history': {
         if (!d.history) throw new HttpError(503, 'history unavailable');

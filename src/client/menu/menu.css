@@ -89,3 +89,12 @@
 .history { min-width: 0; }
 .stats-wrap { max-width: 100%; overflow-x: auto; }
 @media (max-width: 480px) { .stats-table { font-size: 13px; } .stats-table th, .stats-table td { padding: 6px 5px; } }
+/* M3-E5-S02 profile editor */
+.profile-avatar { width: 100%; }
+.profile-edit, .profile-slots { display: grid; gap: 8px; width: 100%; }
+.profile-slots { border: 1px solid var(--mist); border-radius: 12px; padding: 8px 12px; background: var(--paper); }
+.profile-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: center; }
+.profile-row .menu-input { width: 100%; max-width: none; }
+.profile-preview { display: flex; gap: 12px; align-items: center; }
+.profile-swatch { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--ink); flex: none; }
+.profile-edit .menu-input[readonly] { background: #E4DACA; color: #4D443B; }

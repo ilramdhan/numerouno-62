@@ -13,6 +13,8 @@ import type { M1Assets } from './assets';
 import botPresetsJson from '../../../assets/m1/avatars/bot_presets.json';
 import facesJson from '../../../assets/m1/avatars/faces_atlas.json';
 import reactionsJson from '../../../assets/m1/avatars/reactions.json';
+import { parseAvatarId, AVATAR_HAIRS, AVATAR_TOPS, AVATAR_ACCS, AVATAR_FLAIRS } from '@numerouno/protocol';
+import { ownAvatarId } from '../net/profile';
 import { avatarRoot, DEFAULT_AVATAR_CONFIG, flairSpot, type AvatarConfig } from './avatarConfig';
 import { loadReactions, reactionsFor, resolveReaction, seededRng, usedClips, type AvatarEvent, type Reaction, type ReactionTable } from './avatarReactions';
 import { seatAnchors, WARUNG_TUNING } from './layout';
@@ -33,6 +35,18 @@ interface Preset {
   flairNode: string;
 }
 const PRESETS = (botPresetsJson as { bots: Preset[] }).bots;
+/** A Preset from a chosen avatar id (M3-E5-S02); null when unset or invalid. Offsets: skin/hair variants step 1/8, top/accessory 1/4 (palette.json). */
+function presetFromId(id: string | null): Preset | null {
+  const s = parseAvatarId(id);
+  if (!s) return null;
+  const hair = AVATAR_HAIRS[s.hair], acc = AVATAR_ACCS[s.acc];
+  return {
+    name: '', skinUOffset: s.skin / 8, hairMesh: `avatars/hair_${hair}.glb`, hairUOffset: s.hairVariant / 8,
+    underHairUOffset: ['peci', 'bucket', 'helm_ojek', 'cap'].includes(hair) ? 0 : null, // headwear kinds keep the first hair colour
+    topMesh: `avatars/top_${AVATAR_TOPS[s.top]}.glb`, topUOffset: s.colourway / 4,
+    accMesh: acc === 'none' ? null : `avatars/acc_${acc}.glb`, accUOffset: s.accVariant / 4, flairNode: `flair_${AVATAR_FLAIRS[s.flair]}`,
+  };
+}
 const FACE_CELLS = new Map((facesJson as unknown as { faces: { id: string; uvOffset: [number, number] }[] }).faces.map(f => [f.id, f.uvOffset]));
 
 /** A prop (speech burst, VFX) a reaction asks for. The layer draws none of it: HUD / VFX code may. */
@@ -311,7 +325,7 @@ export function createAvatarLayer(assets: M1Assets, options: AvatarLayerOptions 
   }
 
   /** Seats 1..n−1 take presets 0..; the local seat takes the one before them, so no two seats share a look up to 10 players. */
-  const presetOf = (seat: number): Preset => PRESETS[(seat + PRESETS.length - 1) % PRESETS.length]!;
+  const presetOf = (seat: number): Preset => (seat === 0 ? presetFromId(ownAvatarId()) : null) ?? PRESETS[(seat + PRESETS.length - 1) % PRESETS.length]!;
   /** `player`'s bot: seats are relative to you (layout.ts: index 0 = you). */
   const seatOf = (player: number, me: number): number => (((player - me) % seats) + seats) % seats;
 
