@@ -54,7 +54,7 @@ describe.skipIf(!url)('db migrations (postgres)', () => {
 
   it('leaderboard refreshes concurrently and only lists 10+ games', async () => {
     const [u] = await sql`INSERT INTO users (handle, display_name) VALUES ('lb', 'Lb') RETURNING id`;
-    await sql`INSERT INTO mode_stats (user_id, rule_mode, games) VALUES (${u!.id}, 'normal', 10)`;
+    await sql`INSERT INTO mode_stats (user_id, rule_mode, games, ranked_games) VALUES (${u!.id}, 'normal', 10, 10)`;
     await sql`REFRESH MATERIALIZED VIEW CONCURRENTLY leaderboard`;
     expect((await sql`SELECT 1 FROM leaderboard WHERE user_id = ${u!.id}`).length).toBe(1);
   });

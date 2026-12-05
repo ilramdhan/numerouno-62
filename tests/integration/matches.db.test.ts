@@ -28,7 +28,8 @@ describe.skipIf(!url)('pgMatches (postgres)', () => {
     const m = { ruleMode: 'noMercy', config: { mode: 'noMercy' }, ranked: true, startedAt: new Date(1000), endedAt: new Date(2000), seed: '42', rounds, players: [player(0, u.id, 1), player(1, null, 2)] } as unknown as FinishedMatch;
     await pgMatches(sql).record(m);
     const [row] = await sql`SELECT * FROM matches`;
-    expect(row).toMatchObject({ rule_mode: 'noMercy', ranked: true, seed: '42', season_id: null });
+    expect(row).toMatchObject({ rule_mode: 'noMercy', ranked: true, seed: '42' });
+    expect(row!.season_id).toEqual(expect.any(String)); // ranked -> current season (M3-E4-S02)
     expect(row!.action_log_json).toEqual(rounds);
     const ps = await sql`SELECT * FROM match_players ORDER BY seat`;
     expect(ps.map(p => [p.seat, p.user_id, p.placement, p.left_early, p.display_name, p.bot_level])).toEqual([

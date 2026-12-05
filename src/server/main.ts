@@ -7,7 +7,8 @@ import { createAuthApi, loadJwtSecret } from './auth';
 import { pgUsers } from './users';
 import { mailerFromEnv } from './mailer';
 import { oauthFromEnv } from './oauth';
-import { pgMatches } from './matches';
+import { leaderboardHttp, pgMatches } from './matches';
+import { pgHistory } from './history';
 import { readFileSync } from 'node:fs';
 import { validateConfig } from '@numerouno/rules';
 import { QUICK_MATCH_SEATS, RoomManager, type QueueMode } from './rooms';
@@ -32,21 +33,30 @@ if (db) {
   const applied = await migrate(db);
   console.log(`postgres: connected, migrations applied: ${applied.length ? applied.join(', ') : 'none (up to date)'}`);
 } else console.log('postgres: DATABASE_URL not set, persistence is off');
+const matches = db ? pgMatches(db) : null;
+// Leaderboard matview refresh (M3-E4-S02): once at start, then every LEADERBOARD_REFRESH_SEC (default 300).
+const refreshSec = Number(process.env.LEADERBOARD_REFRESH_SEC ?? 300);
+if (!(Number.isFinite(refreshSec) && refreshSec > 0)) throw new Error(`bad LEADERBOARD_REFRESH_SEC: ${process.env.LEADERBOARD_REFRESH_SEC}`);
+const refreshLeaderboard = () => void db?.unsafe('REFRESH MATERIALIZED VIEW CONCURRENTLY leaderboard')
+  .catch((e: unknown) => console.error('leaderboard refresh failed:', (e as Error).message));
+const refreshTimer = db ? setInterval(refreshLeaderboard, refreshSec * 1000).unref() : null;
+refreshLeaderboard();
+const leaderboardApi = leaderboardHttp(matches);
 const rooms = new RoomManager({
-  ...(db ? { matches: pgMatches(db) } : {}),
+  ...(matches ? { matches } : {}),
   emotes: { count: chips.length, ...emotes },
   randomBytes: (n) => randomBytes(n),
   ...(process.env.BOT_DELAY_MS ? { botDelayMs: Number(process.env.BOT_DELAY_MS) } : {}), // BOT_DELAY_MS: fast bots for e2e
   quickMatch: { presets, ...(waitMs !== undefined ? { waitMs } : {}) },
 });
 const mailer = mailerFromEnv(process.env); // throws (server refuses to start) for any transport but unset/log
-const auth = createAuthApi({ users: db ? pgUsers(db) : null, secret: jwtSecret, mailer, clientUrl, google: oauthFromEnv(process.env), onMerge: rooms.rebindUser });
+const auth = createAuthApi({ users: db ? pgUsers(db) : null, secret: jwtSecret, mailer, clientUrl, google: oauthFromEnv(process.env), onMerge: rooms.rebindUser, ...(db ? { history: pgHistory(db) } : {}) });
 const codeRe = new RegExp(`^[${ROOM_CODE_ALPHABET}]{${ROOM_CODE_LENGTH}}$`);
 const server = await createServer({
   port, host: process.env.HOST,
   onMessage: rooms.handle,
   onClose: rooms.disconnect,
-  api: auth.http,
+  api: (req, res) => leaderboardApi(req, res) || auth.http(req, res),
   userIdOf: auth.userIdOf,
   allowedOrigin: new URL(clientUrl).origin,
   inviteRedirect: (code) => {
@@ -61,6 +71,7 @@ console.log(`numerouno server listening on ${server.address.address}:${server.ad
 for (const sig of ['SIGTERM', 'SIGINT'] as const) {
   process.once(sig, () => {
     console.log(`${sig}: closing`);
+    if (refreshTimer) clearInterval(refreshTimer);
     void server.close().then(() => db?.end({ timeout: 5 })).then(() => process.exit(0));
   });
 }

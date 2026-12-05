@@ -63,14 +63,16 @@ async function mergeTx(tx: Sql, g: string, t: string): Promise<boolean> {
   if (rows.length !== 2 || !rows.find(r => r.id === g)!.is_guest) return false;
   await tx`UPDATE match_players SET user_id = ${t} WHERE user_id = ${g}`;
   await tx`
-    INSERT INTO mode_stats (user_id, rule_mode, season_id, games, wins, mercy_dealt, mercy_suffered, largest_stack_survived, placement_sum)
-    SELECT ${t}::uuid, rule_mode, season_id, games, wins, mercy_dealt, mercy_suffered, largest_stack_survived, placement_sum
+    INSERT INTO mode_stats (user_id, rule_mode, season_id, games, wins, mercy_dealt, mercy_suffered, largest_stack_survived, placement_sum, ranked_games, ranked_wins, ranked_placement_sum)
+    SELECT ${t}::uuid, rule_mode, season_id, games, wins, mercy_dealt, mercy_suffered, largest_stack_survived, placement_sum, ranked_games, ranked_wins, ranked_placement_sum
     FROM mode_stats WHERE user_id = ${g}
     ON CONFLICT (user_id, rule_mode, season_id) DO UPDATE SET
       games = mode_stats.games + EXCLUDED.games, wins = mode_stats.wins + EXCLUDED.wins,
       mercy_dealt = mode_stats.mercy_dealt + EXCLUDED.mercy_dealt, mercy_suffered = mode_stats.mercy_suffered + EXCLUDED.mercy_suffered,
       largest_stack_survived = GREATEST(mode_stats.largest_stack_survived, EXCLUDED.largest_stack_survived),
-      placement_sum = mode_stats.placement_sum + EXCLUDED.placement_sum`;
+      placement_sum = mode_stats.placement_sum + EXCLUDED.placement_sum,
+      ranked_games = mode_stats.ranked_games + EXCLUDED.ranked_games, ranked_wins = mode_stats.ranked_wins + EXCLUDED.ranked_wins,
+      ranked_placement_sum = mode_stats.ranked_placement_sum + EXCLUDED.ranked_placement_sum`;
   await tx`DELETE FROM mode_stats WHERE user_id = ${g}`;
   // Re-key to (least, greatest); guest<->target is dropped; on a clash the stronger status (blocked > accepted > pending) wins with its requester.
   await tx`
