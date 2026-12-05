@@ -52,5 +52,6 @@ export default defineConfig(({ mode }) => ({
   build: {
     outDir: fileURLToPath(new URL(mode === 'single' ? '../../dist-single' : '../../dist', import.meta.url)),
     emptyOutDir: true,
+    manifest: mode !== 'single', // tools/check-bundle.mjs walks it to size the boot chunks
   },
 }));

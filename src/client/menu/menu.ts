@@ -2,16 +2,12 @@
 import { createCustomEditor } from './customEditor';
 import { createModeSelect } from './modeSelect';
 import { createSettings } from './settings';
-import { reduce, initialState, parseSettings, serializeSettings, startRequest, type MenuEvent, type MenuState, type Mode, type Screen as Name, type Settings, type StartRequest } from './state';
+import { reduce, initialState, startRequest, type MenuEvent, type MenuState, type Mode, type Screen as Name, type Settings, type StartRequest } from './state';
 import type { Screen } from './dom';
 import { createLobby, type LobbyScreen } from './lobby';
 import { setLocale } from '../i18n';
+import { loadSettings, saveSettings } from './store';
 import './menu.css';
-
-const KEY = 'nu62.settings';
-/** Loads saved settings (defaults on any failure: storage may be blocked on file://). */
-export function loadSettings(): Settings { try { return parseSettings(localStorage.getItem(KEY)); } catch { return parseSettings(null); } }
-function saveSettings(s: Settings): void { try { localStorage.setItem(KEY, serializeSettings(s)); } catch { /* ponytail: private mode / blocked storage just forgets; add a toast if it matters */ } }
 
 /** QA door `?menu=modes|custom|settings|customError|lobby|join|room`: opens a screen directly (`room` = canned room, no server). */
 export function parseMenuDebug(q: string | null): 'modes' | 'custom' | 'settings' | 'customError' | 'lobby' | 'join' | 'room' | undefined {

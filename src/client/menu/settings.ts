@@ -17,15 +17,15 @@ export function createSettings(get: () => MenuState, send: (e: MenuEvent) => voi
     s.onchange = () => send({ type: 'setSetting', key, raw: s.value });
     return s;
   };
-  const lang = select('lang', MSTR.langOpt, 'set-lang'), motion = select('motion', MSTR.motionOpt, 'set-motion'), mix = select('botMix', MSTR.botOpt, 'set-mix');
+  const lang = select('lang', MSTR.langOpt, 'set-lang'), motion = select('motion', MSTR.motionOpt, 'set-motion'), mix = select('botMix', MSTR.botOpt, 'set-mix'), quality = select('quality', MSTR.qualityOpt, 'set-quality');
   const arena = select('arena', Object.fromEntries(Object.entries(MSTR.arenaOpt).filter(([id]) => ARENA_BUILT(id))), 'set-arena');
   const players = el('input', 'menu-input', '', { id: 'set-players', type: 'number', min: '2', max: '10', step: '1', inputmode: 'numeric' });
   players.onchange = () => send({ type: 'setSetting', key: 'players', raw: players.value });
   const muted = el('input', 'menu-check', '', { id: 'set-muted', type: 'checkbox' });
   muted.onchange = () => send({ type: 'setSetting', key: 'muted', raw: muted.checked });
-  field(MSTR.language, lang, 'set-lang'); field(MSTR.motion, motion, 'set-motion'); field(MSTR.players, players, 'set-players'); field(MSTR.botMix, mix, 'set-mix'); field(MSTR.muted, muted, 'set-muted');
+  field(MSTR.language, lang, 'set-lang'); field(MSTR.motion, motion, 'set-motion'); field(MSTR.players, players, 'set-players'); field(MSTR.botMix, mix, 'set-mix'); field(MSTR.muted, muted, 'set-muted'); field(MSTR.quality, quality, 'set-quality');
   if (arena.options.length > 1) field(MSTR.arena, arena, 'set-arena'); // the single-file build carries Warung only: no choice to show
   const foot = el('div', 'menu-foot'), b = el('button', 'menu-btn menu-primary', MSTR.back, { type: 'button' }); b.onclick = back; foot.append(b);
   root.append(form, foot);
-  return { root, update() { const s = get().settings; lang.value = s.lang; motion.value = s.motion; mix.value = s.botMix; arena.value = ARENA_BUILT(s.arena) ? s.arena : 'warung'; if (document.activeElement !== players) players.value = String(s.players); muted.checked = s.muted; } };
+  return { root, update() { const s = get().settings; lang.value = s.lang; motion.value = s.motion; mix.value = s.botMix; quality.value = s.quality; arena.value = ARENA_BUILT(s.arena) ? s.arena : 'warung'; if (document.activeElement !== players) players.value = String(s.players); muted.checked = s.muted; } };
 }

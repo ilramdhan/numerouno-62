@@ -10,7 +10,7 @@ import noMercy from '../../data/config/modes/noMercy.json';
 import motionJson from '../../data/config/motion.json';
 import avatarsJson from '../../data/config/avatars.json';
 import { createOfflineClient, type OfflineClient } from './offline/client';
-import { createOnline, type Online } from './net/online';
+import type { Online } from './net/online';
 import type { Net } from './net/net';
 import type { Action } from '@numerouno/rules';
 import type { FromWorker, OfflineView, Seat } from './offline/host';
@@ -23,17 +23,19 @@ import { createAvatarLayer } from './scene/avatars';
 import { createCardLayer, layoutDemo } from './scene/cards';
 import { arenaTuning, cameraPreset, seatAnchors, WARUNG_TUNING, type ArenaTuning } from './scene/layout';
 import { ARENA_BUILT } from './scene/arenaUrls';
+import qualityJson from '../../data/config/quality.json';
+import { loadQuality, resolveTier, type Quality, type QualityTable, type Tier } from './scene/quality';
 import { registerServiceWorker } from './pwa/register';
 import { fetchProfile } from './net/profile';
 import { consumeLoginParam, consumeMagicParam } from './net/magic';
 import { t } from './i18n';
-import { loadSettings } from './menu/menu';
+import { loadSettings } from './menu/store';
 import { createWarungScene } from './scene/warung';
-import { createHud, parseHudDebug } from './hud/hud';
+import type { createHud } from './hud/hud';
 import vfxJson from '../../data/config/vfx.json';
 import { CUE_EFFECT, loadVfx, type EffectName } from './scene/vfxConfig';
 import { showStatic } from './hud/vfxStatic';
-import { createMenu, parseMenuDebug } from './menu/menu';
+import type { createMenu } from './menu/menu';
 
 // ---- Values: data/config.json holds every tuning value ----------------------------------
 const tuning: Tuning = { speed: config.speed.value };
@@ -45,7 +47,20 @@ const CONTROLS = ['Arrows: move', 'P: pause', 'M: mute'];
 // ---- Screen: a 3D view of the field, and an HTML layer for the words ---------------------
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, WARUNG_TUNING.camera.maxPixelRatio)); // DPR cap 1.5 (table-arenas §3)
+// ---- Quality tier (M4-E3-S01): data/config/quality.json; ?quality= > Settings > device. DPR cap (table-arenas §3: 1.5 on high), shadows, post, particle cap.
+const qualityTable = loadQuality(qualityJson, qualityJson as QualityTable);
+const nav = navigator as Navigator & { deviceMemory?: number };
+const deviceSignals = { cores: nav.hardwareConcurrency, ...(nav.deviceMemory !== undefined ? { memGB: nav.deviceMemory } : {}), coarse: matchMedia('(pointer: coarse)').matches };
+let tier: Tier = 'high', q: Quality = qualityTable.high;
+/** Applies a tier to the renderer and lights. Particle cap is read when the VFX pool is created (next match); post: no post pass ships yet, the flag is kept for when one does. */
+function applyQuality(setting?: string): void {
+  tier = resolveTier(location.search, setting, deviceSignals); q = qualityTable[tier];
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, q.dprCap));
+  if (innerWidth) renderer.setSize(innerWidth, innerHeight);
+  renderer.shadowMap.enabled = q.shadows;
+  warung?.scene.traverse(o => { if (o instanceof THREE.DirectionalLight) o.castShadow = q.shadows; }); // ponytail: arena/cards are unlit, so no mesh casts yet; set castShadow on avatar meshes when shadows are authored
+}
+renderer.setPixelRatio(1);
 renderer.toneMapping = { none: THREE.NoToneMapping, neutral: THREE.NeutralToneMapping, aces: THREE.ACESFilmicToneMapping }[WARUNG_TUNING.light.toneMapping];
 renderer.toneMappingExposure = WARUNG_TUNING.light.exposure;
 
@@ -64,6 +79,7 @@ const assets = await loadM1Assets(renderer).catch((err: unknown) => {
 const orientParam = params.get('orient');
 const orient = orientParam === 'portrait' || orientParam === 'landscape' ? orientParam : undefined;
 const warung = createWarungScene(assets);
+applyQuality(loadSettings().quality);
 // ---- Arena (M4-E1-S01): Settings → Arena, or ?arena=<id> (QA, wins). Warung is built above and stays the boot path;
 // another arena loads lazily and swaps in when its files arrive. A failed load is shown like the boot failure.
 const applyTone = (t: ArenaTuning): void => {
@@ -188,11 +204,11 @@ function startMatch(config: unknown, seats: readonly Seat[], seed?: number, pick
   void match.start(config, seats, 1, seed ?? debugSeed).then(take);
 }
 /** Online (M2-E5-S02): the lobby's first snapshot starts the same table; later updates come through the adapter's `take`. */
-function startOnline(snap: Parameters<NonNullable<Parameters<typeof createMenu>[3]>>[0], net: Net, room?: Parameters<NonNullable<Parameters<typeof createMenu>[3]>>[2]): void {
+async function startOnline(snap: Parameters<NonNullable<Parameters<typeof createMenu>[3]>>[0], net: Net, room?: Parameters<NonNullable<Parameters<typeof createMenu>[3]>>[2]): Promise<void> {
   menu?.hide(); playMode = 'offline';
   buildTable(snap.view.players.length, 'auto');
   busy = true;
-  online = createOnline(net, { onMessage: take, idle: () => anim.idle });
+  online = (await import('./net/online')).createOnline(net, { onMessage: take, idle: () => anim.idle });
   if (room) online.handle(room); // the lobby already holds the display names the adapter has not seen
   online.handle(snap);
 }
@@ -206,8 +222,9 @@ function buildTable(players: number, pick: 'auto' | ProfileName): void {
   warung.setSeats(players, loadedAvatars.config.seat0.show ? loadedAvatars.config.seat0.back : 0); // the stool follows a shown local avatar
   avatars.setSeats(players);
   warung.scene.add(avatars.group);
-  if (motion.particles && !vfx) void Promise.all([import('./scene/vfx'), assets.loadVfxAtlas()]).then(([m, tex]) => { vfx = m.createVfx(tex, mobileVfx, vfxCfg as never); warung.scene.add(vfx.group); });
-  hud = createHud(document.body, send, { reduced: motionName === 'reduced', debug: parseHudDebug(params.get('hud')) });
+  if (motion.particles && !vfx) void Promise.all([import('./scene/vfx'), assets.loadVfxAtlas()]).then(([m, tex]) => { vfx = m.createVfx(tex, mobileVfx, { ...vfxCfg, pool: { capMobile: Math.min(vfxCfg.pool.capMobile, q.particleCap), capDesktop: Math.min(vfxCfg.pool.capDesktop, q.particleCap) } } as never); warung.scene.add(vfx.group); });
+  const reduced = motionName === 'reduced';
+  void import('./hud/hud').then(m => { hud = m.createHud(document.body, send, { reduced, debug: m.parseHudDebug(params.get('hud')) }); });
 }
 const pm = new THREE.Matrix4(), pq = new THREE.Quaternion(), pr = new THREE.Quaternion(), pe = new THREE.Euler(), pp = new THREE.Vector3(), ps = new THREE.Vector3();
 function drawTable(): void {
@@ -456,6 +473,13 @@ function tick(): void {
 // for 100 ms on a visible page; a hidden tab stays paused.
 function fallback(): void { if (document.visibilityState === 'visible' && clock.now() - last > 0.1) tick(); }
 
+// QA door ?perf=1 (M4-E3-S01): renderer counters and the active tier for tools/perf-measure.mjs. Not part of the game.
+if (params.has('perf')) (window as unknown as { __perf: unknown }).__perf = {
+  get tier() { return tier; }, get quality() { return q; }, get dpr() { return renderer.getPixelRatio(); }, get shadows() { return renderer.shadowMap.enabled; },
+  get info() { return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries }; },
+  get vfxCap() { return vfx ? Math.min(q.particleCap, mobileVfx ? vfxCfg.pool.capMobile : vfxCfg.pool.capDesktop) : 0; },
+  get phase() { return latest?.phase; },
+};
 let offline: OfflineClient | undefined;
 install({
   get scene() { return scene; },
@@ -471,8 +495,9 @@ install({
 let menu: ReturnType<typeof createMenu> | undefined;
 if (playMode) startMatch({ ...noMercy, players: debugPlayers }, ['human', ...Array.from({ length: debugPlayers - 1 }, (_, i) => (['santai', 'lihai', 'kejam'] as const)[i % 3]!)], debugSeed ?? 1);
 else if (!cardsMode) {
+  const { createMenu, parseMenuDebug } = await import('./menu/menu');
   menu = createMenu(document.body, r => {
-    menu!.hide(); setMuted(menu!.settings.muted);
+    menu!.hide(); setMuted(menu!.settings.muted); applyQuality(menu!.settings.quality);
     if (!arenaParam) useArena(r.arena);
     startMatch(r.config, r.seats, undefined, r.motion);
   }, parseMenuDebug(params.get('menu')), startOnline);

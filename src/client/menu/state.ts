@@ -7,13 +7,14 @@ import allWild from '../../../data/config/modes/allWild.json';
 import { MSTR } from './strings';
 import { LOCALES, type Locale } from '../i18n';
 import { ARENAS, type ArenaId } from '../scene/layout';
+import { TIERS, type Tier } from '../scene/quality';
 
 /** A mode card on the select screen. */
 export type Mode = 'normal' | 'noMercy' | 'expansion' | 'allWild' | 'custom';
 export const MODES: readonly Mode[] = ['normal', 'noMercy', 'expansion', 'allWild', 'custom'];
 export type Screen = 'modes' | 'custom' | 'settings';
 /** Saved player settings. `auto` motion = follow prefers-reduced-motion. */
-export type Settings = { motion: 'auto' | 'normal' | 'fast' | 'reduced'; muted: boolean; players: number; botMix: 'mix' | 'santai' | 'lihai' | 'kejam'; arena: ArenaId; lang: Locale };
+export type Settings = { motion: 'auto' | 'normal' | 'fast' | 'reduced'; muted: boolean; players: number; botMix: 'mix' | 'santai' | 'lihai' | 'kejam'; arena: ArenaId; lang: Locale; quality: 'auto' | Tier };
 /** The Custom editor's working copy: typed knob values (may be invalid mid-edit), per-type count overrides, enabled card types. */
 export type Draft = { knobs: Record<string, unknown>; counts: Record<string, number>; enabled: string[] };
 export type MenuState = { screen: Screen; selected: Mode; settings: Settings; draft: Draft };
@@ -39,7 +40,7 @@ const clamp = (n: number, a: number, b: number) => Math.min(b, Math.max(a, Math.
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 /** Settings defaults: 4 players, mixed bots, motion follows the device, Warung Kopi table. */
-export const defaultSettings = (): Settings => ({ motion: 'auto', muted: false, players: 4, botMix: 'mix', arena: 'warung', lang: 'id' });
+export const defaultSettings = (): Settings => ({ motion: 'auto', muted: false, players: 4, botMix: 'mix', arena: 'warung', lang: 'id', quality: 'auto' });
 
 /** Defensive: keeps each valid field of untrusted input, defaults and clamps the rest. */
 function cleanSettings(raw: unknown): Settings {
@@ -51,6 +52,7 @@ function cleanSettings(raw: unknown): Settings {
     botMix: BOTS.find(b => b === o.botMix) ?? d.botMix,
     arena: ARENAS.find(a => a === o.arena) ?? d.arena,
     lang: LOCALES.find(l => l === o.lang) ?? d.lang,
+    quality: TIERS.find(q => q === o.quality) ?? d.quality,
   };
 }
 /** Parses a stored settings string (localStorage value or null); any garbage gives defaults. */

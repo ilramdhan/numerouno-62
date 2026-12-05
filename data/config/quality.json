@@ -1,0 +1,5 @@
+{
+  "low": { "dprCap": 1, "shadows": false, "post": false, "particleCap": 120 },
+  "medium": { "dprCap": 1.25, "shadows": false, "post": false, "particleCap": 300 },
+  "high": { "dprCap": 1.5, "shadows": true, "post": true, "particleCap": 800 }
+}
