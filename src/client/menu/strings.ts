@@ -4,7 +4,7 @@ import { KNOBS } from './rulesConfig';
 
 export const MSTR = {
   get title() { return t('menu.title'); }, get pick() { return t('menu.pick'); }, get start() { return t('menu.start'); },
-  get back() { return t('menu.back'); }, get settings() { return t('menu.settings'); }, get reset() { return t('menu.reset'); },
+  get online() { return t('menu.online'); }, get back() { return t('menu.back'); }, get settings() { return t('menu.settings'); }, get reset() { return t('menu.reset'); },
   get deckTypes() { return t('menu.deckTypes'); }, get perColour() { return t('menu.perColour'); },
   defaultIs: (d: string) => t('menu.defaultIs', { d }),
   summaryInvalid: (n: number) => t('menu.summaryInvalid', { n }), get summaryOk() { return t('menu.summaryOk'); },

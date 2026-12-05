@@ -10,7 +10,7 @@ import { MSTR } from './strings';
 const ART: Record<Mode, string> = { normal: normalArt, noMercy: noMercyArt, expansion: expansionArt, allWild: allWildArt, custom: customArt };
 
 /** Mode select: five mode cards (radio-style buttons), Start, and a link to Settings. */
-export function createModeSelect(get: () => MenuState, pick: (m: Mode) => void, start: () => void, settings: () => void): Screen {
+export function createModeSelect(get: () => MenuState, pick: (m: Mode) => void, start: () => void, settings: () => void, online: () => void): Screen {
   const root = el('section', 'menu-screen menu-modes', '', { 'aria-labelledby': 'menu-modes-h' });
   root.append(el('h1', 'menu-title', MSTR.title), el('h2', 'menu-sub', MSTR.pick, { id: 'menu-modes-h' }));
   const list = el('div', 'menu-cards', '', { role: 'radiogroup', 'aria-labelledby': 'menu-modes-h' });
@@ -26,6 +26,7 @@ export function createModeSelect(get: () => MenuState, pick: (m: Mode) => void, 
   const foot = el('div', 'menu-foot');
   const go = el('button', 'menu-btn menu-primary', MSTR.start, { type: 'button' }); go.onclick = start;
   const set = el('button', 'menu-btn', MSTR.settings, { type: 'button' }); set.onclick = settings;
-  foot.append(go, set); root.append(list, foot);
+  const on = el('button', 'menu-btn', MSTR.online, { type: 'button', id: 'menu-online' }); on.onclick = online;
+  foot.append(go, on, set); root.append(list, foot);
   return { root, update() { const sel = get().selected; for (const c of cards) c.setAttribute('aria-checked', String(c.dataset.mode === sel)); } };
 }
