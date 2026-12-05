@@ -407,5 +407,7 @@
   "cap.crowdAmpun": "Penonton: AMPUUUN!",
   "cap.waduh": "Penonton: WADUH!",
   "cap.cheer": "Penonton bersorak!",
-  "cap.laugh": "Penonton tertawa"
+  "cap.laugh": "Penonton tertawa",
+  "vfx.static.eliminated": "TERELIMINASI",
+  "vfx.static.spotlight": "Juara!"
 }

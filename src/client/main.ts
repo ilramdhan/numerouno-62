@@ -30,6 +30,9 @@ import { t } from './i18n';
 import { loadSettings } from './menu/menu';
 import { createWarungScene } from './scene/warung';
 import { createHud, parseHudDebug } from './hud/hud';
+import vfxJson from '../../data/config/vfx.json';
+import { CUE_EFFECT, loadVfx, type EffectName } from './scene/vfxConfig';
+import { showStatic } from './hud/vfxStatic';
 import { createMenu, parseMenuDebug } from './menu/menu';
 
 // ---- Values: data/config.json holds every tuning value ----------------------------------
@@ -139,7 +142,7 @@ let match: OfflineClient | undefined, online: Online | undefined, busy = false, 
 // Cues fire on the card motion's own beat (play_card at arc start, recoil when the stream lands, collapse at the
 // elimination beat start, win at the win beat): the animator times them, this only routes them.
 const makeAnim = (m: Profile) => createAnimator(m, (cue, shot) => {
-  if (cue.type === 'sound') playCue(cue.cue, { player: cue.player, total: cue.total });
+  if (cue.type === 'sound') { playCue(cue.cue, { player: cue.player, total: cue.total }); vfxCue(cue.cue, cue.player, cue.total); }
   else if (cue.type === 'avatar') avatars?.onEvent(avatarEventFor(cue), latest?.me ?? 0);
   else if (!shot) return;
   else {
@@ -203,6 +206,7 @@ function buildTable(players: number, pick: 'auto' | ProfileName): void {
   warung.setSeats(players, loadedAvatars.config.seat0.show ? loadedAvatars.config.seat0.back : 0); // the stool follows a shown local avatar
   avatars.setSeats(players);
   warung.scene.add(avatars.group);
+  if (motion.particles && !vfx) void Promise.all([import('./scene/vfx'), assets.loadVfxAtlas()]).then(([m, tex]) => { vfx = m.createVfx(tex, mobileVfx, vfxCfg as never); warung.scene.add(vfx.group); });
   hud = createHud(document.body, send, { reduced: motionName === 'reduced', debug: parseHudDebug(params.get('hud')) });
 }
 const pm = new THREE.Matrix4(), pq = new THREE.Quaternion(), pr = new THREE.Quaternion(), pe = new THREE.Euler(), pp = new THREE.Vector3(), ps = new THREE.Vector3();
@@ -288,6 +292,24 @@ addEventListener('keyup', e => down.delete(e.code));
 addEventListener('pointerup', () => startAudio()); // a touch's pointerdown does not count as a gesture
 addEventListener('blur', () => down.clear());
 
+// ---- Particle VFX (M4-E2-S03, vfx-audio-cues.md §1/§2/§3): rides the animator's sound cue (no second event path).
+// Lazy chunk, created only when the profile allows particles; reduced motion draws each effect's static equivalent instead.
+const vfxCfg = loadVfx(vfxJson, vfxJson).vfx;
+const mobileVfx = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 600;
+let vfx: import('./scene/vfx').Vfx | undefined;
+function seatXZ(p: number, reach = 0.56): { x: number; z: number } {
+  const n = latest?.players.length ?? 2, a = seatAnchors(n)[(p - (latest?.me ?? 0) + n) % n]!;
+  return { x: a.x * reach, z: a.z * reach };
+}
+function vfxEffect(e: EffectName, player: number, total: number): void {
+  if (motion.particles) { vfx?.play(e, e === 'confetti' || e === 'suddenDeath' ? { x: 0, z: 0 } : e === 'scatter' ? seatXZ(player) : { x: 0.3, z: -0.05 }, total); return; }
+  const kind = vfxCfg.static[e];
+  if (kind === 'label' || kind === 'spotlight') showStatic(document.body, kind, vfxCfg.static.hold, null);
+}
+function vfxCue(cue: Parameters<AudioLayer['cue']>[0], player: number, total: number): void {
+  const e = CUE_EFFECT[cue];
+  if (e) vfxEffect(e, player, total);
+}
 // ---- Sound: started on the first gesture, scheduled on the audio clock, mute on M --------
 let audio: { ac: AudioContext; out: GainNode } | null = null, muted = false;
 // M4-E2-S02 audio layer: a dynamic import after the first gesture (or the first cue, for its caption), so it stays out of the boot chunk.
@@ -334,13 +356,17 @@ const motionBeat = { step: '', idle: true, phase: '' };
  * Returns false when the key is unknown, the seat has no avatar or the avatar is eliminated.
  */
 const avatarReact = (seat: number, key: string): boolean => avatars?.playReaction(seat, 0, key) ?? false;
-Object.assign(window, { renderInfo, renderInfoMax, motionBeat, avatarReact, arenaState }); // + the peak since boot
+/** Debug / QA door: window.vfxPlay('puff'|'sparks'|'confetti'|'scatter'|'suddenDeath', seat, stackTotal) starts an effect (static equivalent in reduced motion); window.vfxStats() = live particles. */
+const vfxPlay = (e: EffectName, player = 1, total = 6): void => vfxEffect(e, player, total);
+const vfxStats = (): unknown => vfx?.stats ?? null;
+Object.assign(window, { renderInfo, renderInfoMax, motionBeat, avatarReact, arenaState, vfxPlay, vfxStats }); // + the peak since boot
 let lastDraw = clock.now();
 function render(): void { // the field's x and y are three.js's x and z
   if (scene === 'title') { // the Warung Kopi table is the title backdrop (M1-E4-S01)
     drawTable();
     const now = clock.now();
     avatars?.update(Math.min(now - lastDraw, 0.25)); // throttled to 30 Hz inside
+    if (motion.particles) vfx?.update(Math.min(now - lastDraw, 0.25)); // reduced motion: the pool is not even updated
     warung.update(Math.min(now - lastDraw, 0.25), motionName === 'reduced'); // ferris wheel etc.; static in reduced motion
     lastDraw = now;
     renderer.render(warung.scene, warung.camera);

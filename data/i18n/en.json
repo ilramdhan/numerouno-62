@@ -407,5 +407,7 @@
   "cap.crowdAmpun": "Crowd: MEEERCY!",
   "cap.waduh": "Crowd: WHOA!",
   "cap.cheer": "The crowd cheers!",
-  "cap.laugh": "The crowd laughs"
+  "cap.laugh": "The crowd laughs",
+  "vfx.static.eliminated": "TERELIMINASI",
+  "vfx.static.spotlight": "Winner!"
 }

@@ -1,0 +1,69 @@
+{
+  "pool": {
+    "capMobile": { "value": 300, "min": 50, "max": 300 },
+    "capDesktop": { "value": 800, "min": 100, "max": 800 }
+  },
+  "puff": {
+    "count": { "value": 4, "min": 1, "max": 8 },
+    "life": { "value": 0.35, "min": 0.2, "max": 0.6 },
+    "size": { "value": 0.26, "min": 0.1, "max": 0.45 },
+    "rise": { "value": 0.25, "min": 0, "max": 0.6 },
+    "spread": { "value": 0.35, "min": 0, "max": 0.8 }
+  },
+  "sparks": {
+    "perTier": { "value": 6, "min": 1, "max": 8 },
+    "perTotal": { "value": 2, "min": 1, "max": 4 },
+    "maxTier": { "value": 5, "min": 1, "max": 5 },
+    "maxLive": { "value": 40, "min": 10, "max": 40 },
+    "life": { "value": 0.9, "min": 0.4, "max": 1.5 },
+    "size": { "value": 0.09, "min": 0.03, "max": 0.18 },
+    "rise": { "value": 0.7, "min": 0.2, "max": 1.5 },
+    "spread": { "value": 0.25, "min": 0, "max": 0.6 },
+    "color": "#E8A33D"
+  },
+  "confetti": {
+    "countMobile": { "value": 150, "min": 20, "max": 150 },
+    "countDesktop": { "value": 400, "min": 50, "max": 400 },
+    "life": { "value": 3, "min": 1.5, "max": 3 },
+    "size": { "value": 0.075, "min": 0.03, "max": 0.15 },
+    "speed": { "value": 1.6, "min": 0.5, "max": 3 },
+    "gravity": { "value": 1.1, "min": 0.3, "max": 3 }
+  },
+  "scatter": {
+    "count": { "value": 20, "min": 4, "max": 40 },
+    "life": { "value": 1.2, "min": 0.6, "max": 2 },
+    "size": { "value": 0.1, "min": 0.04, "max": 0.2 },
+    "speed": { "value": 1.2, "min": 0.4, "max": 2.5 },
+    "color": "#A89F94"
+  },
+  "suddenDeath": {
+    "crackSize": { "value": 1.7, "min": 0.8, "max": 3 },
+    "crackAlpha": { "value": 0.8, "min": 0.3, "max": 1 },
+    "hold": { "value": 1, "min": 0.5, "max": 1.5 },
+    "rimAlpha": { "value": 0.4, "min": 0.1, "max": 0.55 },
+    "rimInner": { "value": 0.5, "min": 0.3, "max": 0.9 },
+    "rimColor": "#D95959"
+  },
+  "static": {
+    "hold": { "value": 1.6, "min": 0.5, "max": 3 },
+    "puff": { "kind": "none" },
+    "sparks": { "kind": "counter" },
+    "confetti": { "kind": "spotlight" },
+    "scatter": { "kind": "label" },
+    "suddenDeath": { "kind": "tint" }
+  },
+  "atlas": {
+    "dust_0": [0.0, 0.0, 0.21875, 0.21875],
+    "dust_1": [0.21875, 0.0, 0.4375, 0.21875],
+    "dust_2": [0.4375, 0.0, 0.65625, 0.21875],
+    "dust_3": [0.65625, 0.0, 0.875, 0.21875],
+    "spark": [0.875, 0.0, 1.0, 0.125],
+    "confetti_red": [0.0, 0.21875, 0.09375, 0.3125],
+    "confetti_yellow": [0.09375, 0.21875, 0.1875, 0.3125],
+    "confetti_green": [0.1875, 0.21875, 0.28125, 0.3125],
+    "confetti_blue": [0.28125, 0.21875, 0.375, 0.3125],
+    "confetti_gold_strip": [0.375, 0.21875, 0.46875, 0.3125],
+    "confetti_gold_dot": [0.46875, 0.21875, 0.5625, 0.3125],
+    "crack": [0.375, 0.5, 0.75, 0.875]
+  }
+}

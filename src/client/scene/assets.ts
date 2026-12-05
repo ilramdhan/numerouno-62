@@ -16,6 +16,7 @@ import { arenaTuning } from './layout';
 // at build time, so the 4k atlas is tree-shaken out of the single file.
 import atlas4kUrl from '../../../assets/m1/cards/card_atlas_4k.ktx2?url';
 import atlas2kUrl from '../../../assets/m1/cards/card_atlas_2k.ktx2?url';
+import vfxAtlasUrl from '../../../assets/m1/vfx/vfx_atlas.ktx2?url';
 import cardMeshUrl from '../../../assets/m1/cards/card_mesh_std.glb?url';
 import warungUrl from '../../../assets/m1/env/warung_kopi.glb?url';
 import tableUrl from '../../../assets/m1/env/table_base.glb?url';
@@ -58,6 +59,8 @@ export interface M1Assets {
   body: GLTF;
   anims: GLTF;
   /** Hair/top/accessory GLBs by preset path ("avatars/hair_peci.glb", "avatars/acc_glasses.glb"). */
+  /** M4-E2-S03: the VFX atlas, decoded on first call (lazy: not needed in reduced motion). */
+  loadVfxAtlas(): Promise<THREE.CompressedTexture>;
   wardrobe: Map<string, GLTF>;
   /** flair.glb: the table props, four unskinned named meshes on one `avatar_flair` material (palette strip). */
   flair: GLTF;
@@ -172,5 +175,7 @@ export async function loadM1Assets(renderer: THREE.WebGLRenderer): Promise<M1Ass
     }
     return p;
   };
-  return { cardAtlas, cardGeometry, warung, table, stool, lightmap, blobShadow, body, anims, wardrobe, flair, loadArena };
+  let vfxAtlas: Promise<THREE.CompressedTexture> | undefined;
+  const loadVfxAtlas = (): Promise<THREE.CompressedTexture> => (vfxAtlas ??= srgb(vfxAtlasUrl));
+  return { cardAtlas, cardGeometry, warung, table, stool, lightmap, blobShadow, body, anims, wardrobe, flair, loadArena, loadVfxAtlas };
 }
