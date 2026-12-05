@@ -10,6 +10,7 @@ import { cleanNick, inviteUrl, isValidCode, normalizeCode, resolveWsUrl } from '
 import { createNet, type Net } from '../net/net';
 import { ensureGuest } from '../net/guest';
 import { accountsOn } from '../net/history';
+import { fetchFriends } from '../net/friends';
 import { createHistoryView } from './history';
 import { createFriendsView } from './friends';
 import { fetchProviders, googleStartUrl, requestMagicLink } from '../net/magic';
@@ -61,12 +62,13 @@ export function createLobby(parent: HTMLElement, opts: { onBack(): void; onMatch
   const histFoot = el('div', 'menu-foot'); histFoot.append(btn(MSTR.back, () => show('entry')));
   hist.append(hv.root, histFoot);
   const frBtn = btn(t('friends.btn'), () => { show('friends'); void fv.load(); }); frBtn.hidden = true;
-  const fv = createFriendsView(() => { frBtn.hidden = true; show('entry'); });
+  const frBtn2 = btn(t('friends.btn'), () => { show('friends'); void fv.load(); }); frBtn2.hidden = true; // room screen: the Undang buttons live there
+  const fv = createFriendsView(() => { frBtn.hidden = frBtn2.hidden = true; show('entry'); }, () => code);
   const fr = sec('friends', t('friends.title'));
   fr.querySelector('h1')!.tabIndex = -1;
-  const frFoot = el('div', 'menu-foot'); frFoot.append(btn(MSTR.back, () => { fv.stop(); show('entry'); }));
+  const frFoot = el('div', 'menu-foot'); frFoot.append(btn(MSTR.back, () => { fv.stop(); show(code ? 'room' : 'entry'); }));
   fr.append(fv.root, frFoot);
-  void accountsOn().then(on => { histBtn.hidden = frBtn.hidden = !on; });
+  void accountsOn().then(on => { histBtn.hidden = frBtn.hidden = frBtn2.hidden = !on; });
   const entryFoot = el('div', 'menu-foot');
   entryFoot.append(btn(t('lobby.quick'), () => nickOk() && show('quick'), 'menu-primary'), btn(t('lobby.create'), () => nickOk() && show('create'), 'menu-primary'), btn(t('lobby.join'), () => nickOk() && show('join')), histBtn, frBtn, btn(MSTR.back, () => opts.onBack()));
   entry.append(entryFoot);
@@ -143,15 +145,24 @@ export function createLobby(parent: HTMLElement, opts: { onBack(): void; onMatch
   host.append(privL, hostRow, startBtn, el('p', 'menu-default lobby-need', t('lobby.needTwo')));
   const readyBtn = btn(t('lobby.ready'), () => net?.send({ type: 'ready' }));
   const leave = btn(t('lobby.leave'), () => { net?.send({ type: 'leave' }); reset(); show('entry'); });
-  const roomFoot = el('div', 'menu-foot'); roomFoot.append(readyBtn, leave);
+  const roomFoot = el('div', 'menu-foot'); roomFoot.append(readyBtn, frBtn2, leave);
   rm.append(codeBig, meta, inviteRow, copyMsg, seats, host, roomFoot);
 
   // Started placeholder (S02 replaces it with the table)
   const st = sec('started', t('lobby.started'));
   st.append(el('p', 'menu-summary', t('lobby.startedNote')), btn(t('lobby.leave'), () => { net?.send({ type: 'leave' }); reset(); show('entry'); }));
 
+  // Invite from a friend (M3-E3-S02): non-modal alertdialog; "Gabung" runs the normal join.
+  const dlgText = el('p', 'menu-summary', '', { id: 'lb-invite-t' });
+  let inviteCode = '';
+  const dlgGo = btn(t('invite.join'), () => { dlg.hidden = true; if (nickOk()) { busy(true); hello(); net!.send({ type: 'join', code: inviteCode }); } }, 'menu-primary');
+  const dlgNo = btn(t('invite.decline'), () => { dlg.hidden = true; });
+  const dlg = el('div', 'menu-group lobby-invite-dlg', '', { role: 'alertdialog', 'aria-labelledby': 'lb-invite-t' }); dlg.hidden = true;
+  dlg.onkeydown = (e) => { if (e.key === 'Escape') dlgNo.click(); };
+  dlg.append(dlgText, dlgGo, dlgNo);
+
   const screens: Record<LobbyScreen, HTMLElement> = { entry, quick, create, join, room: rm, started: st, history: hist, friends: fr };
-  root.append(...Object.values(screens), err);
+  root.append(...Object.values(screens), dlg, err);
 
   function busy(on: boolean): void { pending = on; createGo.disabled = joinGo.disabled = qGo.disabled = qMode.disabled = on; }
   function reset(): void { seat = -1; room = undefined; code = ''; busy(false); }
@@ -171,8 +182,9 @@ export function createLobby(parent: HTMLElement, opts: { onBack(): void; onMatch
   }
   function onMsg(m: ServerMessage): void {
     if (m.type === 'error') { busy(false); if (screen === 'room' || screen === 'started') { if (m.code === 'kicked') { reset(); show('entry'); } } setErr(t(`lobby.err.${m.code}`)); return; }
+    if (m.type === 'invite') { if (code || pending) return; inviteCode = m.code; dlgText.textContent = t('invite.text', { n: m.from, c: m.code }); dlg.hidden = false; dlgGo.focus(); return; }
     if (m.type === 'queueStatus') { if (m.mode) qStatus.textContent = t('lobby.queueStatus', { n: m.size, s: Math.max(0, Math.ceil((m.backfillAt! - Date.now()) / 1000)) }); return; }
-    if (m.type === 'joined') { seat = m.seat; code = m.code; busy(false); if (screen !== 'started') show('room'); }
+    if (m.type === 'joined') { dlg.hidden = true; seat = m.seat; code = m.code; busy(false); if (screen !== 'started') show('room'); }
     else if (m.type === 'roomUpdate') { room = m; renderRoom(); if (m.started && screen === 'room' && !opts.onMatch) show('started'); else if (!m.started && screen === 'started') show('room'); }
     else if (m.type === 'snapshot') {
       if (!opts.onMatch) { if (screen !== 'started') show('started'); return; }
@@ -210,7 +222,9 @@ export function createLobby(parent: HTMLElement, opts: { onBack(): void; onMatch
   parent.append(root);
   return {
     /** Opens a screen; `join` prefilled with `c` (`?room=`). Leaves the socket alone until an action needs it. */
-    open(s: LobbyScreen = 'entry', c?: string) { root.hidden = false; ensureNet(); if (c) codeIn.value = normalizeCode(c); show(s); },
+    open(s: LobbyScreen = 'entry', c?: string) { root.hidden = false; ensureNet();
+      // Signed in: open the socket now so friends see us online and invites reach the lobby (M3-E3-S02). No session = stay lazy (no guest is minted).
+      void fetchFriends().then(r => { if (r.kind === 'ok') net?.connect?.(); }); if (c) codeIn.value = normalizeCode(c); show(s); },
     /** QA only: the room screen from a canned update, no server. */
     debugRoom(u: RoomUpdate, mySeat: number) { root.hidden = false; seat = mySeat; room = u; show('room'); renderRoom(); },
     destroy, get screen() { return screen; }, get pending() { return pending; }, get code() { return code; },

@@ -7,7 +7,7 @@ import { fetchFriends, friendAction, type FriendProfile } from '../net/friends';
 const POLL_MS = 15_000;
 
 /** The friends view; `load()` starts (and polls), `stop()` ends polling. `onOff` runs when the server has no accounts. */
-export function createFriendsView(onOff?: () => void) {
+export function createFriendsView(onOff?: () => void, roomCode?: () => string) {
   const root = el('div', 'friends');
   const status = el('p', 'menu-summary', '', { role: 'status' });
   const mine = el('p', 'menu-default'), copy = el('button', 'menu-btn', t('friends.copy'), { type: 'button' });
@@ -32,6 +32,7 @@ export function createFriendsView(onOff?: () => void) {
     }
     return [el('h2', 'menu-legend', t(key)), ul];
   };
+  const invite = async (p: FriendProfile) => { const s = await friendAction('invite', { userId: p.id }); say(s === 200 ? '' : s === 409 ? 'friends.inviteFail' : s === 429 ? 'friends.rate' : 'friends.err', s !== 200); if (s === 200) status.textContent = t('friends.invited', { n: p.displayName }); };
   async function refresh(): Promise<void> {
     const r = await fetchFriends();
     if (r.kind === 'off') { stop(); return onOff?.(); }
@@ -40,7 +41,7 @@ export function createFriendsView(onOff?: () => void) {
     const l = r.list; handle = l.handle; mine.textContent = `${t('friends.mine')}: @${handle}`;
     lists.replaceChildren(
       ...section('friends.incoming', l.incoming, p => [b('friends.accept', act('accept', p.id), p.displayName), b('friends.decline', act('remove', p.id), p.displayName)]),
-      ...section('friends.list', l.friends, p => [b('friends.block', () => { if (confirm(t('friends.blockConfirm', { n: p.displayName }))) void act('block', p.id)(); }, p.displayName), b('friends.remove', act('remove', p.id), p.displayName)], true),
+      ...section('friends.list', l.friends, p => [...(roomCode?.() && p.online ? [b('friends.invite', () => void invite(p), p.displayName)] : []), b('friends.block', () => { if (confirm(t('friends.blockConfirm', { n: p.displayName }))) void act('block', p.id)(); }, p.displayName), b('friends.remove', act('remove', p.id), p.displayName)], true),
       ...section('friends.outgoing', l.outgoing, p => [b('friends.cancel', act('remove', p.id), p.displayName)]),
       ...section('friends.blocked', l.blocked, p => [b('friends.unblock', act('remove', p.id), p.displayName)]),
     );

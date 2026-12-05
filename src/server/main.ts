@@ -1,6 +1,6 @@
 // Process entry: reads PORT/HOST from env, starts the server, shuts down gracefully on SIGTERM/SIGINT.
 import { randomBytes } from 'node:crypto';
-import { ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH } from '@numerouno/protocol';
+import { PROTOCOL_VERSION, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH } from '@numerouno/protocol';
 import { createServer } from './index';
 import { connect, migrate } from './db';
 import { createAuthApi, loadJwtSecret } from './auth';
@@ -9,6 +9,7 @@ import { mailerFromEnv } from './mailer';
 import { oauthFromEnv } from './oauth';
 import { leaderboardHttp, pgMatches } from './matches';
 import { pgHistory } from './history';
+import { ipHasher, scanAbuse, type AbuseConfig } from './abuse';
 import { createPresence, pgFriends } from './friends';
 import { readFileSync } from 'node:fs';
 import { validateConfig } from '@numerouno/rules';
@@ -42,6 +43,17 @@ const refreshLeaderboard = () => void db?.unsafe('REFRESH MATERIALIZED VIEW CONC
   .catch((e: unknown) => console.error('leaderboard refresh failed:', (e as Error).message));
 const refreshTimer = db ? setInterval(refreshLeaderboard, refreshSec * 1000).unref() : null;
 refreshLeaderboard();
+// Anti-abuse scan (M3-E4-S03): once at start, then every ABUSE_SCAN_SEC (default 3600). Flags queue for review only.
+// IP pseudonyms are HMAC(ABUSE_SALT or JWT_SECRET, ip); off without persistence.
+const abuseCfg = JSON.parse(readFileSync(new URL('../../data/config/abuse.json', import.meta.url), 'utf8')) as AbuseConfig;
+const scanSec = Number(process.env.ABUSE_SCAN_SEC ?? 3600);
+if (!(Number.isFinite(scanSec) && scanSec > 0)) throw new Error(`bad ABUSE_SCAN_SEC: ${process.env.ABUSE_SCAN_SEC}`);
+const runAbuseScan = () => void (db && scanAbuse(db, abuseCfg)
+  .then(n => { if (n) console.log(`abuse scan: ${n} new flag(s) queued for review`); })
+  .catch((e: unknown) => console.error('abuse scan failed:', (e as Error).message)));
+const abuseTimer = db ? setInterval(runAbuseScan, scanSec * 1000).unref() : null;
+runAbuseScan();
+const ipHashOf = db && jwtSecret ? ipHasher(process.env.ABUSE_SALT || jwtSecret) : undefined;
 const leaderboardApi = leaderboardHttp(matches);
 const rooms = new RoomManager({
   ...(matches ? { matches } : {}),
@@ -52,15 +64,19 @@ const rooms = new RoomManager({
 });
 const presence = createPresence(rooms.inGame.bind(rooms));
 const mailer = mailerFromEnv(process.env); // throws (server refuses to start) for any transport but unset/log
-const auth = createAuthApi({ users: db ? pgUsers(db) : null, secret: jwtSecret, mailer, clientUrl, google: oauthFromEnv(process.env), onMerge: rooms.rebindUser, ...(db ? { history: pgHistory(db), friends: pgFriends(db), presence: presence.get } : {}) });
+const auth = createAuthApi({ users: db ? pgUsers(db) : null, secret: jwtSecret, mailer, clientUrl, google: oauthFromEnv(process.env), onMerge: rooms.rebindUser, ...(db ? { history: pgHistory(db), friends: pgFriends(db), presence: presence.get, invite: (from, to) => {
+  const code = rooms.lobbyCodeOf(from.id);
+  return !code ? 'noRoom' : presence.push(to, { v: PROTOCOL_VERSION, type: 'invite', code, from: from.displayName }) ? 'ok' : 'offline';
+} } : {}) });
 const codeRe = new RegExp(`^[${ROOM_CODE_ALPHABET}]{${ROOM_CODE_LENGTH}}$`);
 const server = await createServer({
   port, host: process.env.HOST,
   onMessage: rooms.handle,
-  onOpen: (c) => { if (c.userId) presence.up(c.userId); },
-  onClose: (c) => { if (c.userId) presence.down(c.userId); rooms.disconnect(c); },
+  onOpen: (c) => { if (c.userId) presence.up(c.userId, c); },
+  onClose: (c) => { if (c.userId) presence.down(c.userId, c); rooms.disconnect(c); },
   api: (req, res) => leaderboardApi(req, res) || auth.http(req, res),
   userIdOf: auth.userIdOf,
+  ...(ipHashOf ? { ipHashOf } : {}),
   allowedOrigin: new URL(clientUrl).origin,
   inviteRedirect: (code) => {
     if (!codeRe.test(code) || !rooms.get(code)) return null;
@@ -75,6 +91,7 @@ for (const sig of ['SIGTERM', 'SIGINT'] as const) {
   process.once(sig, () => {
     console.log(`${sig}: closing`);
     if (refreshTimer) clearInterval(refreshTimer);
+    if (abuseTimer) clearInterval(abuseTimer);
     void server.close().then(() => db?.end({ timeout: 5 })).then(() => process.exit(0));
   });
 }

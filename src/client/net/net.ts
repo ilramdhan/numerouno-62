@@ -7,7 +7,7 @@ export type NetEvent = { kind: 'status'; status: Status } | { kind: 'msg'; msg: 
 type DistOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 /** A client message without its `v` (added on send). */
 export type Outgoing = DistOmit<ClientMessage, 'v'>;
-export type Net = { send(m: Outgoing): void; on(fn: (e: NetEvent) => void): () => void; close(): void; readonly status: Status };
+export type Net = { send(m: Outgoing): void; /** Opens the socket without sending (presence + invites, M3-E3-S02). */ connect?(): void; on(fn: (e: NetEvent) => void): () => void; close(): void; readonly status: Status };
 
 const TOKEN_KEY = 'nu62.resume';
 /** The stored `{token, code}` from the last `joined` (sessionStorage; null if blocked or empty). Used by S02's resume. */
@@ -49,6 +49,7 @@ export function createNet(url: string, beforeConnect?: () => Promise<unknown>): 
       const raw = encodeClientMessage({ v: PROTOCOL_VERSION, ...m } as ClientMessage);
       if (ws?.readyState === WebSocket.OPEN) ws.send(raw); else if (status === 'connecting') queue.push(raw);
     },
+    connect,
     on(fn) { subs.add(fn); return () => { subs.delete(fn); }; },
     close() { if (ws) ws.close(); else if (status === 'connecting') { queue.length = 0; setStatus('closed'); } },
     get status() { return status; },

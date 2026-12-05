@@ -317,5 +317,11 @@
   "friends.online": "online",
   "friends.offline": "offline",
   "friends.inGame": "in a game",
-  "friends.blockConfirm": "Block {n}? They will not see you or be able to send requests."
+  "friends.blockConfirm": "Block {n}? They will not see you or be able to send requests.",
+  "friends.invite": "Invite",
+  "friends.invited": "Invite sent to {n}.",
+  "friends.inviteFail": "Could not invite: they are offline or you are not in a room.",
+  "invite.text": "{n} invited you to room {c}",
+  "invite.join": "Join",
+  "invite.decline": "Decline"
 }

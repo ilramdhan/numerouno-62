@@ -208,6 +208,8 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
    * the usual `joined` + `roomUpdate` + `snapshot`, with no final `queueStatus`.
    */
   msg('queueStatus', { mode: mode.nullable(), position: count, size: count, backfillAt: z.number().finite().nullable() }),
+  /** A friend invites you to their lobby (M3-E3-S02); `code` joins through the normal `join`. Additive, server → client only. */
+  msg('invite', { code: roomCode, from: name }),
   msg('error', { code: z.enum(ERROR_CODES), id: count.optional(), message: z.string().max(200).optional() }),
   msg('pong', { t: z.number().finite() }),
 ]);

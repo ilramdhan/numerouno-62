@@ -18,7 +18,7 @@ export async function fetchFriends(): Promise<FriendsResult> {
 }
 
 /** POSTs an action; returns the HTTP status (0 = unreachable). */
-export async function friendAction(action: 'request' | 'accept' | 'remove' | 'block', body: { handle: string } | { userId: string }): Promise<number> {
+export async function friendAction(action: 'request' | 'accept' | 'remove' | 'block' | 'invite', body: { handle: string } | { userId: string }): Promise<number> {
   const url = apiUrl(`/api/friends/${action}`);
   if (!url) return 0;
   try { return (await fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })).status; } catch { return 0; }

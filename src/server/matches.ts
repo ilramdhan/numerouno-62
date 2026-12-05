@@ -11,6 +11,8 @@ export interface FinishedPlayer {
   placement: number; score: number; eliminationsDealt: number; eliminatedByMercy: boolean; leftEarly: boolean;
   /** Largest stacked draw this seat took and survived (M3-E4-S01). */
   largestStackSurvived: number;
+  /** Keyed IP hash at match end (M3-E4-S03); stored for ranked matches only, null otherwise. */
+  ipHash?: string | null;
 }
 
 /** A completed match. `rounds` holds every round's ADR-003 record (rulesVersion, config, seed, firstPlayer, actions), oldest first. */
@@ -127,8 +129,9 @@ export function pgMatches(sql: Sql, now: () => Date = () => new Date()): Matches
           RETURNING id`;
         for (const p of m.players) {
           await tx`
-            INSERT INTO match_players (match_id, seat, user_id, placement, score, eliminations_dealt, eliminated_by_mercy, left_early, display_name, bot_level)
-            VALUES (${row!.id}, ${p.seat}, ${p.userId}, ${p.placement}, ${p.score}, ${p.eliminationsDealt}, ${p.eliminatedByMercy}, ${p.leftEarly}, ${p.displayName}, ${p.botLevel})`;
+            INSERT INTO match_players (match_id, seat, user_id, placement, score, eliminations_dealt, eliminated_by_mercy, left_early, display_name, bot_level, ip_hash)
+            VALUES (${row!.id}, ${p.seat}, ${p.userId}, ${p.placement}, ${p.score}, ${p.eliminationsDealt}, ${p.eliminatedByMercy}, ${p.leftEarly}, ${p.displayName}, ${p.botLevel},
+                    ${m.ranked && p.userId ? p.ipHash ?? null : null})`;
           if (p.userId) for (const sid of seasonId ? [null, seasonId] : [null]) {
             const d = delta(p, m.ranked);
             await tx`

@@ -1,5 +1,6 @@
 // Friends (M3-E3-S01, PRD §3): request/accept/block over `friendships` (user_a < user_b) + in-memory presence (ADR-007).
 // One rules implementation (`friendsOver`) on a tiny row store; Postgres and memory differ only in the store.
+import type { ServerMessage } from '@numerouno/protocol';
 import type { Sql } from './db';
 
 export type FriendStatus = 'pending' | 'accepted' | 'blocked';
@@ -21,6 +22,8 @@ export interface Friends {
   /** Blocks `other` (replacing any friendship/request). No-op when `other` already blocked `me`. False for self/unknown. */
   block(me: string, other: string): Promise<boolean>;
   /** `presence` decorates accepted friends only; blocked users never get it. */
+  /** True only for an accepted friendship (pending/blocked/none = false). */
+  areFriends(a: string, b: string): Promise<boolean>;
   list(me: string, presence?: (id: string) => Presence): Promise<FriendList | null>;
 }
 
@@ -71,6 +74,7 @@ export function friendsOver(s: FriendStore): Friends {
       await s.put(me, other, { status: 'blocked', requestedBy: me });
       return true;
     },
+    async areFriends(a, b) { return (await s.get(a, b))?.status === 'accepted'; },
     async list(me, presence) {
       const self = await s.profile(me);
       if (!self) return null;
@@ -142,9 +146,18 @@ export function memoryFriends(dir: MemoryDirectory): Friends {
 /** Live-socket counts per user (ADR-007: one process, no Redis). `inGame` is asked of the rooms on read. */
 export function createPresence(inGame: (userId: string) => boolean = () => false) {
   const live = new Map<string, number>();
+  const socks = new Map<string, Set<{ send(m: ServerMessage): void }>>(); // sockets by user, for invite pushes
   return {
-    up(id: string) { live.set(id, (live.get(id) ?? 0) + 1); },
-    down(id: string) { const n = (live.get(id) ?? 0) - 1; if (n > 0) live.set(id, n); else live.delete(id); },
+    up(id: string, conn?: { send(m: ServerMessage): void }) {
+      live.set(id, (live.get(id) ?? 0) + 1);
+      if (conn) { const s = socks.get(id) ?? new Set(); s.add(conn); socks.set(id, s); }
+    },
+    down(id: string, conn?: { send(m: ServerMessage): void }) {
+      const n = (live.get(id) ?? 0) - 1; if (n > 0) live.set(id, n); else live.delete(id);
+      if (conn) { const s = socks.get(id); s?.delete(conn); if (!s?.size) socks.delete(id); }
+    },
+    /** Sends `m` to every live socket of the user; returns how many got it. */
+    push(id: string, m: ServerMessage): number { const s = socks.get(id); s?.forEach(c => c.send(m)); return s?.size ?? 0; },
     get: (id: string): Presence => { const online = live.has(id); return { online, inGame: online && inGame(id) }; },
   };
 }

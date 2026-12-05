@@ -33,6 +33,9 @@ services:
       DATABASE_URL: ${DATABASE_URL:-postgres://numerouno:numerouno@postgres:5432/numerouno}
       # Session signing key (ADR-009), 32+ chars; the game refuses to start without it. Never baked into the image.
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET (32+ chars), see deploy/env/*.env.example}
+      # Anti-abuse IP pseudonym key (M3-E4-S03); empty falls back to JWT_SECRET.
+      ABUSE_SALT: ${ABUSE_SALT:-}
+      ABUSE_SCAN_SEC: ${ABUSE_SCAN_SEC:-3600}
       # Magic-link mail: log (default) or smtp (+ SMTP_*, MAIL_FROM). Local uses the `mailpit` service.
       MAIL_TRANSPORT: ${MAIL_TRANSPORT:-log}
       SMTP_HOST: ${SMTP_HOST:-}

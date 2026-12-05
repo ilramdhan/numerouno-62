@@ -1,0 +1,5 @@
+{
+  "windowDays": 30,
+  "winTrading": { "minMatches": 5, "firstLastRatio": 0.8, "alternatingRun": 6 },
+  "sharedIp": { "minUsers": 2, "minMatches": 3 }
+}

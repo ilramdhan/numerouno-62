@@ -79,10 +79,12 @@ export function loadJwtSecret(env: Record<string, string | undefined>): string |
   return s;
 }
 
+/** Room invites per user per minute. */
+export const INVITE_LIMIT = 10;
 /** Friend requests per user per hour. */
 export const FRIEND_REQUEST_LIMIT = 20;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const FRIEND_POSTS = new Set(['/api/friends/request', '/api/friends/accept', '/api/friends/remove', '/api/friends/block']);
+const FRIEND_POSTS = new Set(['/api/friends/request', '/api/friends/accept', '/api/friends/remove', '/api/friends/block', '/api/friends/invite']);
 
 /** Magic-link token lifetime. */
 export const MAGIC_TTL_MS = 15 * 60_000;
@@ -134,6 +136,8 @@ export interface AuthDeps {
   history?: History;
   /** Friends (M3-E3-S01); absent = /api/friends* answers 503. */
   friends?: Friends;
+  /** Delivers a room invite from `from` to friend `to` (M3-E3-S02). */
+  invite?: (from: User, to: string) => 'ok' | 'noRoom' | 'offline';
   /** Live presence of a user id, for the friend list. */
   presence?: (userId: string) => Presence;
 }
@@ -159,6 +163,7 @@ export function createAuthApi(d: AuthDeps): AuthApi {
     res.end(JSON.stringify(body));
   };
   const friendLimit = limiter(FRIEND_REQUEST_LIMIT, 3600_000);
+  const inviteLimit = limiter(INVITE_LIMIT, 60_000);
   const emailLimit = limiter(MAGIC_EMAIL_LIMIT, 15 * 60_000), ipLimit = limiter(MAGIC_IP_LIMIT, 3600_000);
   // Behind Caddy the socket peer is Caddy; Caddy overwrites X-Forwarded-For with the real client. ponytail: if the
   // server is ever exposed directly the header is spoofable; then trust it only from known proxy addresses.
@@ -206,10 +211,11 @@ export function createAuthApi(d: AuthDeps): AuthApi {
         const limit = Math.min(50, Math.max(1, Number.isFinite(raw) ? Math.floor(raw) : 50));
         return reply(res, 200, { matches: await d.history.recent(claims.sub, limit) });
       }
-      case '/api/friends': case '/api/friends/request': case '/api/friends/accept': case '/api/friends/remove': case '/api/friends/block': {
+      case '/api/friends': case '/api/friends/request': case '/api/friends/accept': case '/api/friends/remove': case '/api/friends/block': case '/api/friends/invite': {
         const f = d.friends;
         if (!f) throw new HttpError(503, 'friends unavailable');
-        if (!claims || !await users.getUser(claims.sub)) throw new HttpError(401, 'not signed in');
+        const meUser = claims && await users.getUser(claims.sub);
+        if (!claims || !meUser) throw new HttpError(401, 'not signed in');
         const me = claims.sub;
         if (path === '/api/friends') return reply(res, 200, await f.list(me, d.presence));
         const body = await readJson(req) as { handle?: unknown; userId?: unknown };
@@ -224,6 +230,14 @@ export function createAuthApi(d: AuthDeps): AuthApi {
         }
         const other = body?.userId;
         if (typeof other !== 'string' || !UUID_RE.test(other)) throw new HttpError(400, 'bad userId');
+        if (path === '/api/friends/invite') {
+          if (!d.invite) throw new HttpError(503, 'invites unavailable');
+          if (!inviteLimit(me, (d.now ?? Date.now)())) throw new HttpError(429, 'too many invites');
+          if (!await f.areFriends(me, other)) throw new HttpError(404, 'no such friend');
+          const r = d.invite(meUser, other);
+          if (r !== 'ok') throw new HttpError(409, r === 'offline' ? 'offline' : 'not in a room');
+          return reply(res, 200, { ok: true });
+        }
         if (path === '/api/friends/accept') { if (!await f.accept(me, other)) throw new HttpError(404, 'no such request'); }
         else if (path === '/api/friends/remove') await f.remove(me, other);
         else if (!await f.block(me, other)) throw new HttpError(404, 'no such user');

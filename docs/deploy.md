@@ -74,6 +74,26 @@ Games in progress are cut when containers are recreated. The game container has 
 - `MAIL_TRANSPORT`: unset or `log` prints magic links in the game log (`docker compose ... logs game | grep 'magic link'`; never for real users). `smtp` sends real mail through `nodemailer` and needs `SMTP_HOST`, `MAIL_FROM` (the server refuses to start without them), optional `SMTP_PORT` (default 587, 465 with `SMTP_SECURE=true`), `SMTP_USER`/`SMTP_PASS`. Any other value stops the server at start. The staging/prod provider is chosen with the server setup; any SMTP provider works.
 - Database backups (nightly `pg_dump`, 14-day offsite) arrive with M4-E4-S01.
 
+## Abuse review
+
+Ranked anomaly flags (M3-E4-S03) are a review queue only: nothing bans, blocks or changes stats automatically. There is no admin role, so review happens in psql (`docker compose ... exec postgres psql -U "$POSTGRES_USER" "$POSTGRES_DB"`).
+
+- The game scans once at start and every `ABUSE_SCAN_SEC` (default 3600) over the last `windowDays` of ranked matches. Thresholds live in `data/config/abuse.json`: `win_trading` = a pair in `winTrading.minMatches`+ ranked matches together where one is 1st and the other last in `firstLastRatio`+ of them, or wins alternate `alternatingRun`+ times in a row; `shared_ip` = `sharedIp.minUsers`+ users on one IP hash in the same match, `sharedIp.minMatches`+ times. Shared IPs are weak evidence (mobile carrier NAT, families, net cafes), so judge them together with play patterns.
+- IPs are never stored. Each ranked human seat keeps `match_players.ip_hash` = HMAC-SHA256 of the client IP keyed with `ABUSE_SALT` (falls back to `JWT_SECRET`; set a separate 32+ char value with `openssl rand -base64 48` so rotating sessions does not reset IP grouping). The scan nulls hashes older than `windowDays`. Changing the key only splits old and new hashes.
+- One open flag per kind + user set. A dismissed or confirmed flag is raised again only when a ranked match newer than the review adds evidence.
+
+```sql
+-- Open queue, with names
+SELECT f.id, f.kind, f.created_at, f.evidence, array_agg(u.display_name ORDER BY u.id) AS players
+FROM abuse_flags f JOIN users u ON u.id = ANY (f.user_ids)
+WHERE f.status = 'open' GROUP BY f.id ORDER BY f.created_at;
+-- Matches behind a flag (replayable: matches.seed + action_log_json)
+SELECT m.id, m.ended_at, mp.user_id, mp.placement FROM matches m JOIN match_players mp ON mp.match_id = m.id
+WHERE m.id::text IN (SELECT jsonb_array_elements_text(evidence->'matchIds') FROM abuse_flags WHERE id = '<flag id>') ORDER BY m.ended_at, mp.placement;
+-- Close it
+UPDATE abuse_flags SET status = 'dismissed', reviewed_at = now(), note = '<why>' WHERE id = '<flag id>'; -- or 'confirmed'
+```
+
 ## Google sign-in
 
 Off until you create an OAuth client yourself (Google Cloud console, APIs and Services, Credentials, "OAuth client ID", type Web application). Register the redirect URI `${CLIENT_URL}api/auth/google/callback` (for example `https://example.com/api/auth/google/callback`; `CLIENT_URL` must end in `/`). Then set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in the env file and recreate the game container. With either empty the routes answer 503 and the lobby hides the button (`GET /api/auth/providers`). Scope is `openid email`; a Google account with a verified email that matches an email sign-in account is linked to it.

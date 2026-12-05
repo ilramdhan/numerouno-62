@@ -56,6 +56,8 @@ export interface Conn {
   readonly id: number;
   /** Session user id bound at connect (ADR-009); null/absent = anonymous. */
   readonly userId?: string | null;
+  /** Keyed hash of the client IP at connect (abuse.ts `ipHasher`); absent when no hasher is configured. Never the raw IP. */
+  readonly ipHash?: string | null;
   send(m: ServerMessage): void;
   close(code: number, reason: string): void;
 }
@@ -77,6 +79,8 @@ export interface ServerOptions {
   api?: (req: IncomingMessage, res: ServerResponse) => boolean;
   /** Session user id of a WS upgrade request (cookie), or null. */
   userIdOf?: (req: IncomingMessage) => string | null;
+  /** Pseudonymous IP key of a WS upgrade request (M3-E4-S03 shared-IP flags), or null. */
+  ipHashOf?: (req: IncomingMessage) => string | null;
   /** The client's origin. A socket whose `Origin` differs connects anonymously (no cookie binding). Unset = any. */
   allowedOrigin?: string;
   /** Milliseconds clock for the rate limiter; defaults to Date.now. */
@@ -124,6 +128,7 @@ export async function createServer(opts: ServerOptions): Promise<RunningServer> 
     const conn: Conn = {
       id: nextId++,
       userId,
+      ipHash: opts.ipHashOf?.(req) ?? null,
       send: (m) => { if (ws.readyState === ws.OPEN) ws.send(encodeServerMessage(m)); },
       close: (code, reason) => ws.close(code, reason),
     };

@@ -43,6 +43,7 @@ const serverSamples: ServerMessage[] = [
   { v, type: 'queueStatus', mode: 'noMercy', position: 1, size: 3, backfillAt: 1_030_000 },
   { v, type: 'queueStatus', mode: null, position: 0, size: 0, backfillAt: null },
   { v, type: 'error', code: 'illegalAction', id: 7 },
+  { v, type: 'invite', code: 'ABCDEF', from: 'Ana' },
   { v, type: 'pong', t: 1 },
 ];
 

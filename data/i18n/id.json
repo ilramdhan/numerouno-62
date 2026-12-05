@@ -317,5 +317,11 @@
   "friends.online": "online",
   "friends.offline": "offline",
   "friends.inGame": "sedang main",
-  "friends.blockConfirm": "Blokir {n}? Dia tidak bisa melihatmu atau mengirim permintaan."
+  "friends.blockConfirm": "Blokir {n}? Dia tidak bisa melihatmu atau mengirim permintaan.",
+  "friends.invite": "Undang",
+  "friends.invited": "Undangan terkirim ke {n}.",
+  "friends.inviteFail": "Gagal mengundang: dia offline atau kamu tidak sedang di room.",
+  "invite.text": "{n} mengundangmu ke room {c}",
+  "invite.join": "Gabung",
+  "invite.decline": "Tolak"
 }

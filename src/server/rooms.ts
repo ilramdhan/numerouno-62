@@ -272,6 +272,11 @@ export class RoomManager {
   }
 
   get(code: string): Room | undefined { return this.rooms.get(code); }
+  /** Code of the non-ranked lobby this user sits in (invite-to-room, M3-E3-S02), or null. */
+  lobbyCodeOf(userId: string): string | null {
+    for (const r of this.rooms.values()) if (!r.ranked && r.phase === 'lobby' && r.seats.some(s => s?.userId === userId)) return r.code;
+    return null;
+  }
   roomFor(conn: Conn): Room | undefined { return this.roomOf.get(conn); }
   /** Non-private lobbies with a free seat (quick-match backfill / spectate listing read this). */
   publicRooms(): Room[] { return [...this.rooms.values()].filter(r => !r.private && r.phase === 'lobby' && r.seats.includes(null)); }
@@ -461,6 +466,7 @@ export class RoomManager {
         players: seated.map((s, i) => ({
           seat: i, userId: s.userId, displayName: s.name, botLevel: s.bot, placement: places.find(p => p.player === i)!.place,
           score: s.points, eliminationsDealt: dealt[i]!, eliminatedByMercy: mercy[i]!, leftEarly: s.leftEarly, largestStackSurvived: stack[i]!,
+          ipHash: s.conn?.ipHash ?? null, // current socket; a seat left early has none
         })),
       };
       store.record(m).catch(e => console.error('match persist failed:', (e as Error).message));
