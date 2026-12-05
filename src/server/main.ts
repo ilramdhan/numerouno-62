@@ -5,6 +5,7 @@ import { createServer } from './index';
 import { connect, migrate } from './db';
 import { createAuthApi, loadJwtSecret } from './auth';
 import { pgUsers } from './users';
+import { pgMatches } from './matches';
 import { readFileSync } from 'node:fs';
 import { validateConfig } from '@numerouno/rules';
 import { QUICK_MATCH_SEATS, RoomManager, type QueueMode } from './rooms';
@@ -22,12 +23,6 @@ const presets = Object.fromEntries(QUEUE_MODES.map(m => [m, validateConfig({
 const waitMs = process.env.QUICK_MATCH_WAIT_MS ? Number(process.env.QUICK_MATCH_WAIT_MS) : undefined;
 if (waitMs !== undefined && !(Number.isFinite(waitMs) && waitMs >= 0)) throw new Error(`bad QUICK_MATCH_WAIT_MS: ${process.env.QUICK_MATCH_WAIT_MS}`);
 const { chips, ...emotes } = JSON.parse(readFileSync(new URL('../../data/config/emotes.json', import.meta.url), 'utf8')) as { chips: string[]; burst: number; perSec: number; maxSpectators: number };
-const rooms = new RoomManager({
-  emotes: { count: chips.length, ...emotes },
-  randomBytes: (n) => randomBytes(n),
-  ...(process.env.BOT_DELAY_MS ? { botDelayMs: Number(process.env.BOT_DELAY_MS) } : {}), // BOT_DELAY_MS: fast bots for e2e
-  quickMatch: { presets, ...(waitMs !== undefined ? { waitMs } : {}) },
-});
 // Persistence is optional: without DATABASE_URL (unit tests, e2e, bare dev) the server runs in-memory as before.
 const jwtSecret = loadJwtSecret(process.env); // throws before any DB work when DATABASE_URL lacks a JWT_SECRET
 const db = process.env.DATABASE_URL ? connect(process.env.DATABASE_URL) : null;
@@ -35,6 +30,13 @@ if (db) {
   const applied = await migrate(db);
   console.log(`postgres: connected, migrations applied: ${applied.length ? applied.join(', ') : 'none (up to date)'}`);
 } else console.log('postgres: DATABASE_URL not set, persistence is off');
+const rooms = new RoomManager({
+  ...(db ? { matches: pgMatches(db) } : {}),
+  emotes: { count: chips.length, ...emotes },
+  randomBytes: (n) => randomBytes(n),
+  ...(process.env.BOT_DELAY_MS ? { botDelayMs: Number(process.env.BOT_DELAY_MS) } : {}), // BOT_DELAY_MS: fast bots for e2e
+  quickMatch: { presets, ...(waitMs !== undefined ? { waitMs } : {}) },
+});
 const auth = createAuthApi({ users: db ? pgUsers(db) : null, secret: jwtSecret });
 const codeRe = new RegExp(`^[${ROOM_CODE_ALPHABET}]{${ROOM_CODE_LENGTH}}$`);
 const server = await createServer({

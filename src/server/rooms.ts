@@ -43,9 +43,10 @@
 //   are. Ranked rooms are private, closed to join-by-code and have no host controls (no kick/bot farming).
 import { MAX_NAME_LENGTH, PROTOCOL_VERSION, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH, redactEvents, viewFor, type Viewer, type ClientMessage, type ServerMessage } from '@numerouno/protocol';
 import {
-  KNOBS, RULES_VERSION, applyAction, forcedAction, legalActions, matchWinner, roundScore, standings, startRound, targetPoints, validateConfig,
+  KNOBS, RULES_VERSION, applyAction, forcedAction, legalActions, matchWinner, replay, roundScore, standings, startRound, targetPoints, validateConfig,
   type Action, type GameEvent, type GameState, type RoomConfig, type RoundRecord,
 } from '@numerouno/rules';
+import type { FinishedMatch, Matches } from './matches';
 import { botDecide, botOffTurn, kejamMemory, kejamObserve, type BotTier, type KejamMemory } from '@numerouno/bots';
 
 import { newBucket, takeToken, type Bucket, type Conn } from './index';
@@ -102,6 +103,8 @@ export interface Room {
   catchTimer: { window: object; deadline: number } | null;
   /** Counts for the M3 leaderboard. Only quick match sets it (ADR-007); cleared at a match start with < 2 humans. */
   ranked: boolean;
+  /** Epoch ms of the current match's first deal (persistence). */
+  matchStartedAt: number;
   /** Late joiners to a started, non-ranked room (M2-E4-S02): see the all-hands-hidden view, may emote, never act. No resume. */
   readonly spectators: Map<Conn, string>;
 }
@@ -148,6 +151,8 @@ export interface RoomDeps {
   quickMatch?: QuickMatchOptions;
   /** Emote chip count, rate limit and spectator cap; defaults to `DEFAULT_EMOTES`. */
   emotes?: Partial<EmoteOptions>;
+  /** Finished-match store (M3-E2-S02). Absent ⇒ nothing is persisted and anonymous players may queue (M2 behaviour). */
+  matches?: Matches;
 }
 
 /** Default bot pacing: under Santai's ~1.2 s (arch §5) since the client animation adds its own beat. */
@@ -409,14 +414,41 @@ export class RoomManager {
     const re: ServerMessage = { v, type: 'roundEnd', winner, score, totals, target, matchWinner: champ, standings: places };
     for (const s of seated) s.conn?.send(re);
     for (const c of room.spectators.keys()) c.send(re);
-    if (champ !== null) room.matchPlayers = 0;
+    // ponytail: a match abandoned before it finishes (all humans gone, room closed) is never persisted; add an
+    // `ended_at null` partial row if history should show abandoned games.
+    if (champ !== null) { this.persist(room, seated, places!); room.matchPlayers = 0; }
     this.roundOver(room);
+  }
+
+  /** Fire-and-forget: builds the FinishedMatch and records it; a failure is logged, never thrown into the room. */
+  private persist(room: Room, seated: Seat[], places: { player: number; place: number }[]): void {
+    const store = this.deps.matches;
+    if (!store) return;
+    try {
+      const rounds = structuredClone(room.rounds.map(r => ({ ...r }))) as RoundRecord[];
+      // Mercy knockouts per player, from a replay of each round (forfeits are not mercy). ponytail: eliminations_dealt stays 0
+      // (attribution of a knockout to a dealer needs stack tracking); add when the stats story needs it.
+      const mercy = seated.map(() => false);
+      for (const rec of rounds) {
+        const { state, events } = replay(rec);
+        for (const e of events) if (e.type === 'PlayerEliminated' && !state.players[e.player]!.forfeited) mercy[e.player] = true;
+      }
+      const m: FinishedMatch = {
+        ruleMode: room.config.mode, config: room.config, ranked: room.ranked, startedAt: new Date(room.matchStartedAt), endedAt: new Date(this.now()),
+        seed: String(rounds[0]!.seed), rounds,
+        players: seated.map((s, i) => ({
+          seat: i, userId: s.userId, displayName: s.name, botLevel: s.bot, placement: places.find(p => p.player === i)!.place,
+          score: s.points, eliminationsDealt: 0, eliminatedByMercy: mercy[i]!, leftEarly: s.leftEarly,
+        })),
+      };
+      store.record(m).catch(e => console.error('match persist failed:', (e as Error).message));
+    } catch (e) { console.error('match persist failed:', (e as Error).message); }
   }
 
   private create(conn: Conn, config: RoomConfig, isPrivate: boolean): Room {
     this.notInRoom(conn);
     const room: Room = {
-      code: this.freshCode(), config, private: isPrivate, host: 0, phase: 'lobby', game: null, banned: new Set(), log: [], rounds: [], matchPlayers: 0, memo: null, turnTimer: null, catchTimer: null, ranked: false, spectators: new Map(),
+      code: this.freshCode(), config, private: isPrivate, host: 0, phase: 'lobby', game: null, banned: new Set(), log: [], rounds: [], matchPlayers: 0, memo: null, turnTimer: null, catchTimer: null, ranked: false, matchStartedAt: 0, spectators: new Map(),
       seats: Array.from({ length: Math.min(config.players, KNOBS.players.max) }, () => null),
     };
     this.rooms.set(room.code, room);
@@ -426,6 +458,7 @@ export class RoomManager {
 
   private enqueue(conn: Conn, mode: QueueMode | 'custom'): void {
     this.notInRoom(conn);
+    if (this.deps.matches && !conn.userId) throw new RoomError('sessionRequired', 'sign in to queue'); // ADR-009: ranked needs a session
     const preset = mode === 'custom' ? undefined : this.qm.presets[mode];
     if (!preset) throw new RoomError('invalidRequest', `no quick match for mode ${mode}`);
     const q = this.queues.get(mode as QueueMode) ?? [];
@@ -603,6 +636,7 @@ export class RoomManager {
       room.matchPlayers = n;
       if (seated.filter(s => !s.bot).length < 2) room.ranked = false; // a bot game never ranks (PRD §3)
       room.rounds = [];
+      room.matchStartedAt = this.now();
       for (const s of seated) Object.assign(s, freshStanding);
     }
     const config = validateConfig({ ...room.config, players: n });

@@ -176,7 +176,9 @@ const placeRow = z.strictObject({ player: seat, place: z.int().min(1).max(KNOBS.
 const seatInfo = z.strictObject({ name, bot: z.boolean(), connected: z.boolean(), reconnecting: z.boolean(), ready: z.boolean() });
 export const ERROR_CODES = ['badMessage', 'badVersion', 'rateLimited', 'roomNotFound', 'roomFull', 'notHost', 'illegalAction', 'resumeExpired', 'internal',
   // Room layer (M2-E2-S02).
-  'notInRoom', 'roomStarted', 'kicked', 'invalidRequest', 'notImplemented'] as const;
+  'notInRoom', 'roomStarted', 'kicked', 'invalidRequest', 'notImplemented',
+  // Ranked queue needs a session (M3-E2-S02, ADR-009).
+  'sessionRequired'] as const;
 
 /** Server → client. */
 export const serverMessageSchema = z.discriminatedUnion('type', [

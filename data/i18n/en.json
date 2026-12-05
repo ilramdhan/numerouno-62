@@ -244,6 +244,7 @@
   "lobby.err.kicked": "The host removed you.",
   "lobby.err.invalidRequest": "Invalid request.",
   "lobby.err.notImplemented": "Not available yet.",
+  "lobby.err.sessionRequired": "Sign in (guest is fine) to play quick match.",
   "online.reconnecting": "reconnecting…",
   "online.lost": "Connection lost.",
   "online.reload": "Reload",

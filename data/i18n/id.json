@@ -244,6 +244,7 @@
   "lobby.err.kicked": "Kamu dikeluarkan oleh host.",
   "lobby.err.invalidRequest": "Permintaan tidak valid.",
   "lobby.err.notImplemented": "Fitur ini belum tersedia.",
+  "lobby.err.sessionRequired": "Masuk (tamu juga boleh) untuk main cepat.",
   "online.reconnecting": "menyambung ulang…",
   "online.lost": "Koneksi terputus.",
   "online.reload": "Muat ulang",
