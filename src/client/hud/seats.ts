@@ -25,7 +25,8 @@ export function winnerState(view: OfflineView, fx: Readonly<Fx>): { seat: number
   return view.phase === 'roundOver' && view.winner !== null ? { seat: view.winner, pop: 1 } : null;
 }
 
-export const seatName = (view: Pick<OfflineView, 'me'>, seat: number): string => seat === view.me ? STR.you : STR.seat(seat);
+/** Own seat is "you"; `names` (online room display names) beats the "Pemain N" fallback. */
+export const seatName = (view: Pick<OfflineView, 'me'> & { names?: readonly (string | undefined)[] }, seat: number): string => seat === view.me ? STR.you : view.names?.[seat] || STR.seat(seat);
 
 /** Top bar of opponent nameplates: name, card count, mini mercy meter, turn ring (gold + marker), tags as words. */
 export function createSeats(): { el: HTMLElement; update(v: OfflineView, s: SeatState[]): void } {
@@ -45,7 +46,7 @@ export function createSeats(): { el: HTMLElement; update(v: OfflineView, s: Seat
         root.append(name, info, meter.el, tag, ticker); el.append(root);
         plates.set(s.seat, p = { root, name, info, tag, ticker, meter });
       }
-      const k = JSON.stringify(s);
+      const k = JSON.stringify(s) + (v.names?.[s.seat] ?? "");
       if (keys.get(s.seat) === k) continue;
       keys.set(s.seat, k);
       p.root.classList.toggle('turn', s.turn); p.root.classList.toggle('out', s.eliminated); p.root.classList.toggle('offender', s.offender);

@@ -71,7 +71,7 @@ export function createOnline(net: Net, deps: OnlineDeps, opts: { ui?: boolean } 
       if (p.dataset.seat !== String(i)) p.dataset.seat = String(i);
       if (emotes && !p.querySelector('.hud-seat-mute')) { const b = document.createElement('button'); b.type = 'button'; b.className = 'hud-seat-mute'; p.append(b); paintMute(p); }
       let rc = p.querySelector<HTMLElement>('.hud-seat-rc');
-      if (!rc) { rc = document.createElement('span'); rc.className = 'hud-seat-rc'; rc.textContent = t('online.reconnecting'); p.append(rc); }
+      if (!rc) { rc = document.createElement('span'); rc.className = 'hud-seat-rc'; rc.textContent = t('online.reconnecting'); rc.title = rc.textContent; p.append(rc); }
       rc.hidden = !s.reconnecting;
     });
   }
@@ -90,6 +90,7 @@ export function createOnline(net: Net, deps: OnlineDeps, opts: { ui?: boolean } 
   const timerId = ui ? setInterval(tick, 250) : undefined;
 
   // ---- snapshot -> OfflineView ----
+  const names: (string | undefined)[] = []; // one array shared by every view, refilled in place on roomUpdate
   function flush(m: Msg<'snapshot'>): void {
     const v = m.view, prev = view;
     if (m.deadlines) { dl = m.deadlines; offset = m.deadlines.now - Date.now(); }
@@ -108,7 +109,7 @@ export function createOnline(net: Net, deps: OnlineDeps, opts: { ui?: boolean } 
     const me = v.seat ?? -1; // a spectator owns no seat: me = -1 puts every seat on the table, none as "you"
     const events = evs.map((e): OfflineEvent => e.type === 'RoundStarted' || e.type === 'HandsRotated' || (e.type === 'HandsSwapped' && (e.a === me || e.b === me))
       ? { ...e, hand: [...v.hand] } as OfflineEvent : e as OfflineEvent);
-    const ov = { ...v, me, cards, discardPile: [...pile], outOfPlay: [], hand: [...v.hand] } as unknown as OfflineView;
+    const ov = { ...v, me, names, cards, discardPile: [...pile], outOfPlay: [], hand: [...v.hand] } as unknown as OfflineView;
     if (prev?.phase === 'roundOver' && v.phase === 'playing' && ui) { ui.end.hidden = true; end = undefined; }
     view = v; lastSeq = Math.max(lastSeq, v.seq); dbg.act = act;
     deps.onMessage({ type: 'update', view: ov, events });
@@ -136,7 +137,7 @@ export function createOnline(net: Net, deps: OnlineDeps, opts: { ui?: boolean } 
       case 'snapshot': flush(m); break;
       case 'roundEnd': end = m; break;
       case 'emote': emotes?.show(m); break;
-      case 'roomUpdate': room = m; break;
+      case 'roomUpdate': room = m; names.splice(0, names.length, ...m.seats.map(s => s?.name)); break;
       case 'joined': if (down) { down = false; attempts = 0; showBanner(null); } break;
       case 'error':
         if (FATAL.has(m.code)) fatal(); else deps.onMessage({ type: 'error', message: m.message ?? m.code });

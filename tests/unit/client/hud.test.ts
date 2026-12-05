@@ -119,3 +119,14 @@ describe('seats and winner', () => {
     expect(winnerState(mk(), fx())).toBeNull();
   });
 });
+
+describe('seatName', () => {
+  it('own seat is "you", names win, falls back to Pemain N', async () => {
+    const { seatName } = await import('../../../src/client/hud/seats');
+    const { STR } = await import('../../../src/client/hud/strings');
+    expect(seatName({ me: 0 }, 0)).toBe(STR.you);
+    expect(seatName({ me: 0 }, 2)).toBe(STR.seat(2));
+    expect(seatName({ me: 0, names: ['A', 'Budi', undefined] }, 1)).toBe('Budi');
+    expect(seatName({ me: 0, names: ['A', 'Budi', undefined] }, 2)).toBe(STR.seat(2));
+  });
+});

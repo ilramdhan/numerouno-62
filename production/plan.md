@@ -140,6 +140,7 @@ All stories are **Logic** type, evidence in `tests/unit/rules/`. Engine is pure:
 | M2-E5-S01 | Lobby UI: create/join, room code entry, invite link, host panel | UI | M | sonnet | E2-S02 | screenshots per screen; join ≤2 s after click |
 | M2-E5-S02 | Online events → animator + Playwright reconnect test | Integration | M | sonnet | E3-S01, M1-E4-S03 | same animation queue online/offline; automated reconnect flow against local server |
 | M2-E5-S03 | Staging deploy: Docker Compose (caddy + game-server) | Config | M | haiku | E5-S02 | two real devices finish a match over TLS; smoke check |
+| M2-E5-S04 | Real player names on HUD seats + reconnect badge fit | UI | S | sonnet | E5-S02 | online HUD plates, turn label and win banner use room names (offline keeps "Pemain N"/bot names); badge fits at 390 px; screenshots |
 
 ---
 

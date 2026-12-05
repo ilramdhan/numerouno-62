@@ -19,7 +19,7 @@ const PRESET_MODES = MODES.filter(m => m !== 'custom'); // ponytail: Custom knob
  * Mounts the lobby. `onBack` returns to the mode select; `onMatch` is the hook S02 fills (gets each `snapshot`).
  * `open(screen, code?)` is also the QA/`?room=` door; `room` seeds the room screen without a server (QA only).
  */
-export function createLobby(parent: HTMLElement, opts: { onBack(): void; onMatch?(s: Snapshot, net: Net): void; net?: Net }) {
+export function createLobby(parent: HTMLElement, opts: { onBack(): void; onMatch?(s: Snapshot, net: Net, room?: RoomUpdate): void; net?: Net }) {
   const wsUrl = resolveWsUrl(location.search, import.meta.env.VITE_WS_URL as string | undefined);
   let net = opts.net, unsub: (() => void) | undefined;
   let screen: LobbyScreen = 'entry', seat = -1, room: RoomUpdate | undefined, code = '', pending = false;
@@ -144,7 +144,7 @@ export function createLobby(parent: HTMLElement, opts: { onBack(): void; onMatch
     else if (m.type === 'snapshot') {
       if (!opts.onMatch) { if (screen !== 'started') show('started'); return; }
       root.hidden = true; unsub?.(); unsub = undefined; // the table (online.ts) owns the socket from here: resume, errors, rounds
-      opts.onMatch(m, net!);
+      opts.onMatch(m, net!, room);
     }
   }
   function renderRoom(): void {

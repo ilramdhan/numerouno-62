@@ -18,7 +18,8 @@ export type OfflineEvent =
  * plus the human's legal actions right now.
  * ponytail: reuses Kejam's `observe` as the redaction; replaced by ADR-004's PlayerView in M2-E1-S02.
  */
-export type OfflineView = KejamView & { readonly legal: readonly Action[] };
+/** `names`: online room display names by seat (undefined offline); the HUD falls back to "Pemain N". */
+export type OfflineView = KejamView & { readonly legal: readonly Action[]; names?: readonly (string | undefined)[] };
 
 /** Worker → main thread. Every `ToWorker` message gets exactly one reply. */
 export type FromWorker =

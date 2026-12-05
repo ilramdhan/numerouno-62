@@ -181,11 +181,12 @@ function startMatch(config: unknown, seats: readonly Seat[], seed?: number, pick
   void match.start(config, seats, 1, seed ?? debugSeed).then(take);
 }
 /** Online (M2-E5-S02): the lobby's first snapshot starts the same table; later updates come through the adapter's `take`. */
-function startOnline(snap: Parameters<NonNullable<Parameters<typeof createMenu>[3]>>[0], net: Net): void {
+function startOnline(snap: Parameters<NonNullable<Parameters<typeof createMenu>[3]>>[0], net: Net, room?: Parameters<NonNullable<Parameters<typeof createMenu>[3]>>[2]): void {
   menu?.hide(); playMode = 'offline';
   buildTable(snap.view.players.length, 'auto');
   busy = true;
   online = createOnline(net, { onMessage: take, idle: () => anim.idle });
+  if (room) online.handle(room); // the lobby already holds the display names the adapter has not seen
   online.handle(snap);
 }
 function buildTable(players: number, pick: 'auto' | ProfileName): void {
