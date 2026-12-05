@@ -188,3 +188,6 @@ assets/m1/preview/
 assets/m4/preview/
 assets/m4/arenas/*/src/
 tools/tmp/
+
+# Deployment env files: examples are tracked, real values are not.
+deploy/env/*.env

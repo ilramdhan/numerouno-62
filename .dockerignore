@@ -1,0 +1,15 @@
+**/node_modules
+.git
+.github
+.claude
+.env*
+dist
+dist-single
+production
+design
+docs
+prototypes
+studio-tests
+tests
+tools
+**/*.md

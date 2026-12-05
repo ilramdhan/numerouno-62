@@ -1,0 +1,46 @@
+# Site address, ACME CA and HSTS come from env (see compose*.yml and deploy/env/*.env.example).
+# DOMAIN=localhost makes Caddy use its internal CA (browsers warn; use curl -k locally).
+{
+	acme_ca {$ACME_CA:https://acme-v02.api.letsencrypt.org/directory}
+}
+
+{$DOMAIN:localhost} {
+	encode zstd gzip
+	root * /srv
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		Content-Security-Policy "frame-ancestors 'none'"
+		Strict-Transport-Security {$HSTS_HEADER:max-age=0}
+		-Server
+	}
+
+	# The client connects to the root URL, so WebSocket upgrades go to the game on `/`.
+	@ws header Connection *Upgrade*
+	handle @ws {
+		reverse_proxy game:8080 {
+			# Caddy does not time out upgraded connections by default. These cap leaked
+			# sockets and keep config reloads from cutting live games instantly.
+			stream_timeout 24h
+			stream_close_delay 60s
+		}
+	}
+
+	@game path /healthz /r/*
+	handle @game {
+		reverse_proxy game:8080
+	}
+
+	# Vite hashes everything under assets/, so it can be cached forever.
+	handle /assets/* {
+		header Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+
+	# index.html, sw.js and manifest must always be revalidated.
+	handle {
+		header Cache-Control "no-cache"
+		file_server
+	}
+}

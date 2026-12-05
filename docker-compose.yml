@@ -1,0 +1,70 @@
+# Base stack for every environment. Local: `docker compose up -d` (DOMAIN=localhost).
+# Staging/prod: add -f compose.<env>.yml and --env-file deploy/env/<env>.env (see docs/deploy.md).
+x-build: &build
+  context: .
+  args:
+    VITE_WS_URL: ${VITE_WS_URL:-wss://localhost}
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+
+services:
+  game:
+    <<: *hardening
+    build:
+      <<: *build
+      target: game
+    image: numerouno-game:${IMAGE_TAG:-local}
+    # Not published to the host: only caddy reaches it on the compose network.
+    expose: ["8080"]
+    tmpfs: ["/tmp"]
+    environment:
+      NODE_ENV: production
+      PORT: "8080"
+      HOST: "0.0.0.0"
+      CLIENT_URL: ${CLIENT_URL:-https://localhost/}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    # Above the 30 s heartbeat, so in-flight games get time to end or players to reconnect.
+    stop_grace_period: 60s
+    logging: *logging
+
+  caddy:
+    <<: *hardening
+    build:
+      <<: *build
+      target: caddy
+    image: numerouno-caddy:${IMAGE_TAG:-local}
+    ports: ["80:80", "443:443"]
+    cap_add: [NET_BIND_SERVICE]
+    tmpfs: ["/tmp"]
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    depends_on:
+      game:
+        condition: service_healthy
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:2019/config/"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+    stop_grace_period: 30s
+    logging: *logging
+
+volumes:
+  caddy_data:
+  caddy_config:

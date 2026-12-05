@@ -1,0 +1,11 @@
+# Production: real Let's Encrypt CA, HSTS, resource limits. DOMAIN is required (no localhost fallback).
+services:
+  game:
+    mem_limit: 512m
+    cpus: 1.0
+  caddy:
+    mem_limit: 256m
+    cpus: 0.5
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in deploy/env/prod.env}
+      HSTS_HEADER: max-age=31536000

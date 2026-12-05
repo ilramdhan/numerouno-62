@@ -1,0 +1,73 @@
+# Deploying NumeroUno
+
+One Docker Compose stack runs everywhere: `game` (the WebSocket and HTTP server, internal only) and `caddy` (serves the client, terminates TLS, proxies to `game`). Files:
+
+- `docker-compose.yml`: base stack
+- `compose.staging.yml`, `compose.prod.yml`: per-environment overrides
+- `deploy/Caddyfile`: routing, headers, caching
+- `deploy/env/<env>.env.example`: placeholders, tracked. The real `deploy/env/<env>.env` is gitignored and never committed.
+- `deploy/deploy.sh`: wrapper for every command below
+
+## Local
+
+Needs Docker with Compose v2.
+
+```sh
+cp deploy/env/local.env.example deploy/env/local.env
+deploy/deploy.sh local update      # build and start
+deploy/deploy.sh local logs
+deploy/deploy.sh local down
+```
+
+Caddy uses its internal CA for `localhost`, so browsers warn. Use `curl -k` or trust the Caddy root.
+
+## Staging and prod
+
+Prerequisites on the VPS:
+
+- Docker with the Compose plugin, and a non-root deploy user in the `docker` group.
+- Firewall open on 22 (SSH), 80 and 443 only. Everything else closed, and game port 8080 is never published.
+- An A record for the domain pointing at the VPS IP. Let's Encrypt needs port 80 or 443 reachable to issue a certificate.
+- Your own values in `deploy/env/staging.env` or `deploy/env/prod.env` (copy from the `.example` file). `DOMAIN` is required in prod.
+
+First deploy:
+
+```sh
+git clone <repo> && cd <repo>
+cp deploy/env/staging.env.example deploy/env/staging.env   # edit the domain
+deploy/deploy.sh staging update
+```
+
+Staging uses the Let's Encrypt staging CA (certificates are untrusted, but no rate limits). Switch to prod only after staging works: `deploy/deploy.sh prod update`.
+
+## Update and rollback
+
+`update` tags images with the current git short SHA, rebuilds, and recreates the containers:
+
+```sh
+git pull
+deploy/deploy.sh prod update
+```
+
+Rollback recreates the stack from an earlier tag. Its images must still exist on the VPS, so keep the last few builds:
+
+```sh
+docker images | grep numerouno        # find the tag to return to
+deploy/deploy.sh prod rollback <tag>
+```
+
+Games in progress are cut when containers are recreated. The game container has a 60 s stop grace period, so players get time to finish or reconnect.
+
+## Backup
+
+TLS certificates and ACME account keys live in the `caddy_data` volume. Back it up so a rebuilt VPS does not hit Let's Encrypt rate limits:
+
+```sh
+docker run --rm -v <project>_caddy_data:/data -v "$PWD":/backup alpine tar czf /backup/caddy_data.tgz -C /data .
+```
+
+## Notes
+
+- The server runs TypeScript directly with `tsx`, because the workspace packages are TypeScript-only. A `tsc` build of those packages would remove the dependency (see the `ponytail:` comment in `Dockerfile`).
+- The image build uses `pnpm install --ignore-scripts`. pnpm 12 blocks esbuild's postinstall (`ERR_PNPM_IGNORED_BUILDS`). Its native binary comes from optional dependencies. Confirm this still holds after any esbuild upgrade by running a client build in the image.
+- Image digests are not pinned. Tags are pinned (`node:22.23.2-alpine`, `caddy:2.10.2-alpine`). To pin digests, copy them from `docker buildx imagetools inspect`.

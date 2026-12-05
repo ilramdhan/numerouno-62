@@ -1,0 +1,5 @@
+# Staging: Let's Encrypt staging CA (no production rate limits). Set DOMAIN in deploy/env/staging.env.
+services:
+  caddy:
+    environment:
+      ACME_CA: https://acme-staging-v02.api.letsencrypt.org/directory
