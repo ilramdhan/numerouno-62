@@ -4,6 +4,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { MAX_NAME_LENGTH } from '@numerouno/protocol';
 import type { User, Users } from './users';
 import type { Mailer } from './mailer';
+import type { History } from './history';
 import { pkceChallenge, type OAuthProvider } from './oauth';
 
 export const SESSION_COOKIE = 'nu_session';
@@ -123,6 +124,8 @@ export interface AuthDeps {
   google?: OAuthProvider;
   /** Called after a guest was merged into an account (M3-E1-S04) so live rooms rebind the guest's seats. */
   onMerge?: (guestId: string, targetId: string) => void;
+  /** Match history (M3-E2-S03); absent = GET /api/history answers 503. */
+  history?: History;
 }
 
 export interface AuthApi {
@@ -160,7 +163,7 @@ export function createAuthApi(d: AuthDeps): AuthApi {
     if ((path === '/api/guest' || path === '/api/logout') && !post) throw new HttpError(405, 'POST only');
     if (path.startsWith('/api/auth/magic/') && !post) throw new HttpError(405, 'POST only');
     if ((path.startsWith('/api/auth/google/') || path === '/api/auth/providers') && req.method !== 'GET') throw new HttpError(405, 'GET only');
-    if (path === '/api/me' && req.method !== 'GET') throw new HttpError(405, 'GET only');
+    if ((path === '/api/me' || path === '/api/history') && req.method !== 'GET') throw new HttpError(405, 'GET only');
     // CSRF (ADR-009): POSTs must be JSON, which a cross-site form cannot send without a CORS preflight.
     if (post && !/^application\/json\s*(?:;|$)/i.test(req.headers['content-type'] ?? '')) throw new HttpError(415, 'application/json required');
     const claims = claimsOf(req);
@@ -182,6 +185,13 @@ export function createAuthApi(d: AuthDeps): AuthApi {
         if (!user) return reply(res, 401, { error: 'not signed in' });
         const stale = nowSec() - claims!.iat > SESSION_TTL_SEC / 2;
         return reply(res, 200, { user }, stale ? issue(user) : undefined);
+      }
+      case '/api/history': {
+        if (!d.history) throw new HttpError(503, 'history unavailable');
+        if (!claims || !await users.getUser(claims.sub)) throw new HttpError(401, 'not signed in');
+        const raw = Number(new URL(req.url!, 'http://x').searchParams.get('limit') ?? 50);
+        const limit = Math.min(50, Math.max(1, Number.isFinite(raw) ? Math.floor(raw) : 50));
+        return reply(res, 200, { matches: await d.history.recent(claims.sub, limit) });
       }
       case '/api/auth/magic/request': {
         if (!d.mailer || !d.clientUrl) throw new HttpError(503, 'email sign-in unavailable');

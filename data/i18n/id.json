@@ -276,5 +276,17 @@
   "magic.err": "Gagal mengirim. Periksa alamat lalu coba lagi.",
   "magic.ok": "Berhasil masuk.",
   "magic.fail": "Link masuk tidak valid atau sudah kedaluwarsa.",
-  "google.btn": "Masuk dengan Google"
+  "google.btn": "Masuk dengan Google",
+  "history.btn": "Riwayat",
+  "history.title": "Riwayat",
+  "history.loading": "Memuat riwayat...",
+  "history.error": "Gagal memuat riwayat.",
+  "history.retry": "Coba lagi",
+  "history.empty": "Belum ada pertandingan selesai.",
+  "history.win": "Juara 1",
+  "history.place": "#{p} dari {n}",
+  "history.ranked": "Ranked",
+  "history.score": "Skor",
+  "history.duration": "Durasi",
+  "history.vs": "Lawan"
 }

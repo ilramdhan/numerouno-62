@@ -276,5 +276,17 @@
   "magic.err": "Could not send. Check the address and try again.",
   "magic.ok": "Signed in.",
   "magic.fail": "That sign-in link is invalid or expired.",
-  "google.btn": "Sign in with Google"
+  "google.btn": "Sign in with Google",
+  "history.btn": "History",
+  "history.title": "History",
+  "history.loading": "Loading history...",
+  "history.error": "Could not load history.",
+  "history.retry": "Try again",
+  "history.empty": "No finished matches yet.",
+  "history.win": "1st place",
+  "history.place": "#{p} of {n}",
+  "history.ranked": "Ranked",
+  "history.score": "Score",
+  "history.duration": "Duration",
+  "history.vs": "Opponents"
 }

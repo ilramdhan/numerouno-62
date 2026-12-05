@@ -9,11 +9,13 @@ import { t } from '../i18n';
 import { cleanNick, inviteUrl, isValidCode, normalizeCode, resolveWsUrl } from '../net/helpers';
 import { createNet, type Net } from '../net/net';
 import { ensureGuest } from '../net/guest';
+import { accountsOn } from '../net/history';
+import { createHistoryView } from './history';
 import { fetchProviders, googleStartUrl, requestMagicLink } from '../net/magic';
 
 type RoomUpdate = Extract<ServerMessage, { type: 'roomUpdate' }>;
 type Snapshot = Extract<ServerMessage, { type: 'snapshot' }>;
-export type LobbyScreen = 'entry' | 'quick' | 'create' | 'join' | 'room' | 'started';
+export type LobbyScreen = 'entry' | 'quick' | 'create' | 'join' | 'room' | 'started' | 'history';
 const NICK_KEY = 'nu62.nick', LEVELS = ['santai', 'lihai', 'kejam'] as const;
 const PRESET_MODES = MODES.filter(m => m !== 'custom'); // ponytail: Custom knob editor reuse for online rooms later
 
@@ -50,8 +52,16 @@ export function createLobby(parent: HTMLElement, opts: { onBack(): void; onMatch
   void fetchProviders().then(p => { googleBtn.hidden = !p.google; });
   mailBox.append(googleBtn);
   entry.append(mailBox);
+  // Match history (M3-E2-S03): the button only appears when the server has accounts.
+  const histBtn = btn(t('history.btn'), () => { show('history'); void hv.load(); }); histBtn.hidden = true;
+  const hv = createHistoryView(() => { histBtn.hidden = true; show('entry'); });
+  const hist = sec('history', t('history.title'));
+  hist.querySelector('h1')!.tabIndex = -1;
+  const histFoot = el('div', 'menu-foot'); histFoot.append(btn(MSTR.back, () => show('entry')));
+  hist.append(hv.root, histFoot);
+  void accountsOn().then(on => { histBtn.hidden = !on; });
   const entryFoot = el('div', 'menu-foot');
-  entryFoot.append(btn(t('lobby.quick'), () => nickOk() && show('quick'), 'menu-primary'), btn(t('lobby.create'), () => nickOk() && show('create'), 'menu-primary'), btn(t('lobby.join'), () => nickOk() && show('join')), btn(MSTR.back, () => opts.onBack()));
+  entryFoot.append(btn(t('lobby.quick'), () => nickOk() && show('quick'), 'menu-primary'), btn(t('lobby.create'), () => nickOk() && show('create'), 'menu-primary'), btn(t('lobby.join'), () => nickOk() && show('join')), histBtn, btn(MSTR.back, () => opts.onBack()));
   entry.append(entryFoot);
   function nickOk(): boolean {
     const n = cleanNick(nick.value); setErr(n ? '' : t('lobby.err.nick'));
@@ -133,7 +143,7 @@ export function createLobby(parent: HTMLElement, opts: { onBack(): void; onMatch
   const st = sec('started', t('lobby.started'));
   st.append(el('p', 'menu-summary', t('lobby.startedNote')), btn(t('lobby.leave'), () => { net?.send({ type: 'leave' }); reset(); show('entry'); }));
 
-  const screens: Record<LobbyScreen, HTMLElement> = { entry, quick, create, join, room: rm, started: st };
+  const screens: Record<LobbyScreen, HTMLElement> = { entry, quick, create, join, room: rm, started: st, history: hist };
   root.append(...Object.values(screens), err);
 
   function busy(on: boolean): void { pending = on; createGo.disabled = joinGo.disabled = qGo.disabled = qMode.disabled = on; }
@@ -142,7 +152,7 @@ export function createLobby(parent: HTMLElement, opts: { onBack(): void; onMatch
   function show(s: LobbyScreen): void {
     screen = s; setErr(); copyMsg.textContent = '';
     for (const [n, e] of Object.entries(screens)) e.hidden = n !== s;
-    screens[s].querySelector<HTMLElement>('input, select, button')?.focus({ preventScroll: true });
+    screens[s].querySelector<HTMLElement>(s === 'history' ? 'h1' : 'input, select, button')?.focus({ preventScroll: true });
   }
   function ensureNet(): void {
     if (net) { unsub?.(); } else net = createNet(wsUrl, () => ensureGuest(wsUrl, cleanNick(nick.value)));

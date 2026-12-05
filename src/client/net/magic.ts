@@ -2,7 +2,7 @@
 // (a POST, so an email scanner that prefetches the link cannot burn the token). Same-origin only, like ensureGuest.
 import { resolveWsUrl } from './helpers';
 
-const apiUrl = (path: string): string | null => {
+export const apiUrl = (path: string): string | null => {
   const u = new URL(resolveWsUrl(location.search, import.meta.env.VITE_WS_URL as string | undefined));
   u.protocol = u.protocol === 'wss:' ? 'https:' : 'http:';
   return u.origin === location.origin ? u.origin + path : null; // dev (vite vs :8080): the cookie would not stick
