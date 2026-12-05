@@ -1,6 +1,6 @@
 // WebSocket server skeleton (M2-E2-S01, ADR-002): connections, per-connection rate limit,
 // frame size cap, strike-based disconnect, heartbeat, /healthz. No rooms — callers plug in via onMessage.
-import { createServer as createHttpServer } from 'node:http';
+import { createServer as createHttpServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { WebSocketServer, type RawData, type WebSocket } from 'ws';
 import {
@@ -54,6 +54,8 @@ export function takeToken(b: Bucket, now: number, perSec: number, capacity: numb
 /** One client connection as seen by the message hook. */
 export interface Conn {
   readonly id: number;
+  /** Session user id bound at connect (ADR-009); null/absent = anonymous. */
+  readonly userId?: string | null;
   send(m: ServerMessage): void;
   close(code: number, reason: string): void;
 }
@@ -69,6 +71,12 @@ export interface ServerOptions {
   onClose?: (conn: Conn) => void;
   /** `GET /r/{code}` → 302 to the returned URL, or 404 when it returns null (unknown code). Unset ⇒ 404. */
   inviteRedirect?: (code: string) => string | null;
+  /** HTTP hook tried first (the /api/* routes); returns true when it handled the request. */
+  api?: (req: IncomingMessage, res: ServerResponse) => boolean;
+  /** Session user id of a WS upgrade request (cookie), or null. */
+  userIdOf?: (req: IncomingMessage) => string | null;
+  /** The client's origin. A socket whose `Origin` differs connects anonymously (no cookie binding). Unset = any. */
+  allowedOrigin?: string;
   /** Milliseconds clock for the rate limiter; defaults to Date.now. */
   clock?: () => number;
 }
@@ -86,6 +94,7 @@ export async function createServer(opts: ServerOptions): Promise<RunningServer> 
   const onMessage = opts.onMessage ?? (() => {});
 
   const http = createHttpServer((req, res) => {
+    if (opts.api?.(req, res)) return;
     const invite = req.method === 'GET' ? /^\/r\/([A-Za-z0-9]{1,16})\/?(?:\?.*)?$/.exec(req.url ?? '') : null;
     const location = invite ? opts.inviteRedirect?.(invite[1]!.toUpperCase()) : null;
     if (req.method === 'GET' && req.url === '/healthz') {
@@ -100,7 +109,11 @@ export async function createServer(opts: ServerOptions): Promise<RunningServer> 
   const alive = new WeakMap<WebSocket, boolean>();
   let nextId = 1;
 
-  wss.on('connection', (ws) => {
+  wss.on('connection', (ws, req) => {
+    // Cross-site WebSocket hijacking guard: a foreign page may open a socket, but never as the cookie's user.
+    // A missing Origin is a non-browser client, which holds any cookie it sends anyway.
+    const origin = req.headers.origin;
+    const userId = !origin || !opts.allowedOrigin || origin === opts.allowedOrigin ? opts.userIdOf?.(req) ?? null : null;
     const bucket = newBucket(limits.burst, clock());
     let strikes = 0;
     alive.set(ws, true);
@@ -108,6 +121,7 @@ export async function createServer(opts: ServerOptions): Promise<RunningServer> 
     ws.on('error', () => ws.terminate()); // 1009 oversize and protocol errors land here; ws already closes.
     const conn: Conn = {
       id: nextId++,
+      userId,
       send: (m) => { if (ws.readyState === ws.OPEN) ws.send(encodeServerMessage(m)); },
       close: (code, reason) => ws.close(code, reason),
     };

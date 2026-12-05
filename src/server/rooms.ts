@@ -58,6 +58,8 @@ export interface Seat {
   name: string;
   bot: BotLevel | null;
   conn: Conn | null;
+  /** Session user id of the human who took the seat (ADR-009); null = anonymous seat or bot. */
+  userId: string | null;
   ready: boolean;
   /** Opaque 128-bit resume token (humans only); rotated on every resume, null once the seat can no longer resume. */
   token: string | null;
@@ -476,7 +478,7 @@ export class RoomManager {
     room.ranked = true;
     taken.slice(1).forEach((e, i) => this.seatHuman(room, e.conn, i + 1));
     for (let i = taken.length; i < room.seats.length; i++) {
-      room.seats[i] = { name: BOT_NAMES[this.qm.backfillBot], bot: this.qm.backfillBot, conn: null, ready: true, token: null, grace: null, ...freshStanding };
+      room.seats[i] = { name: BOT_NAMES[this.qm.backfillBot], bot: this.qm.backfillBot, conn: null, userId: null, ready: true, token: null, grace: null, ...freshStanding };
     }
     this.start(room);
   }
@@ -518,7 +520,7 @@ export class RoomManager {
 
   private seatHuman(room: Room, conn: Conn, i: number): void {
     const token = this.token();
-    room.seats[i] = { name: this.names.get(conn) ?? DEFAULT_NAME, bot: null, conn, ready: false, token, grace: null, ...freshStanding };
+    room.seats[i] = { name: this.names.get(conn) ?? DEFAULT_NAME, bot: null, conn, userId: conn.userId ?? null, ready: false, token, grace: null, ...freshStanding };
     this.tokens.set(token, room);
     this.roomOf.set(conn, room);
     conn.send({ v, type: 'joined', code: room.code, seat: i, resumeToken: token });
@@ -565,7 +567,7 @@ export class RoomManager {
     if (room.phase === 'playing') throw new RoomError('roomStarted');
     const free = room.seats.indexOf(null);
     if (free < 0) throw new RoomError('roomFull');
-    room.seats[free] = { name: BOT_NAMES[level], bot: level, conn: null, ready: true, token: null, grace: null, ...freshStanding };
+    room.seats[free] = { name: BOT_NAMES[level], bot: level, conn: null, userId: null, ready: true, token: null, grace: null, ...freshStanding };
     this.broadcast(room);
   }
 
@@ -662,6 +664,8 @@ export class RoomManager {
     const i = room ? room.seats.findIndex(s => s?.token === token) : -1;
     if (!room || i < 0) throw new RoomError('resumeExpired');
     const seat = room.seats[i]!;
+    // ADR-009: a signed-in seat resumes only on a socket of the same user; the token alone is not enough.
+    if (seat.userId && seat.userId !== (conn.userId ?? null)) throw new RoomError('resumeExpired');
     if (seat.conn) { // half-open old socket: the new one wins
       this.roomOf.delete(seat.conn);
       seat.conn.close(4000, 'resumed elsewhere');

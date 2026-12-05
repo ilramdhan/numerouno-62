@@ -8,6 +8,7 @@ import { MSTR } from './strings';
 import { t } from '../i18n';
 import { cleanNick, inviteUrl, isValidCode, normalizeCode, resolveWsUrl } from '../net/helpers';
 import { createNet, type Net } from '../net/net';
+import { ensureGuest } from '../net/guest';
 
 type RoomUpdate = Extract<ServerMessage, { type: 'roomUpdate' }>;
 type Snapshot = Extract<ServerMessage, { type: 'snapshot' }>;
@@ -130,7 +131,7 @@ export function createLobby(parent: HTMLElement, opts: { onBack(): void; onMatch
     screens[s].querySelector<HTMLElement>('input, select, button')?.focus({ preventScroll: true });
   }
   function ensureNet(): void {
-    if (net) { unsub?.(); } else net = createNet(wsUrl);
+    if (net) { unsub?.(); } else net = createNet(wsUrl, () => ensureGuest(wsUrl, cleanNick(nick.value)));
     unsub = net.on(e => {
       if (e.kind === 'status') { if (e.status === 'closed' && screen !== 'entry') { reset(); show('entry'); setErr(t('lobby.err.closed')); } return; }
       onMsg(e.msg);

@@ -31,6 +31,8 @@ services:
       HOST: "0.0.0.0"
       CLIENT_URL: ${CLIENT_URL:-https://localhost/}
       DATABASE_URL: ${DATABASE_URL:-postgres://numerouno:numerouno@postgres:5432/numerouno}
+      # Session signing key (ADR-009), 32+ chars; the game refuses to start without it. Never baked into the image.
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET (32+ chars), see deploy/env/*.env.example}
     networks: [default, db]
     depends_on:
       postgres:

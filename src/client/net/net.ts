@@ -15,15 +15,23 @@ export function loadResume(): { token: string; code: string } | null {
   try { return JSON.parse(sessionStorage.getItem(TOKEN_KEY) ?? 'null'); } catch { return null; }
 }
 
-/** Opens lazily on the first `send`; sends made before the socket is open are queued. */
-export function createNet(url: string): Net {
+/**
+ * Opens lazily on the first `send`; sends made before the socket is open are queued.
+ * `beforeConnect` (e.g. the guest sign-in that sets the session cookie) is awaited before each socket opens; its
+ * failure is ignored.
+ */
+export function createNet(url: string, beforeConnect?: () => Promise<unknown>): Net {
   let ws: WebSocket | undefined, status: Status = 'closed';
   const subs = new Set<(e: NetEvent) => void>(), queue: string[] = [];
   const emit = (e: NetEvent): void => subs.forEach(f => f(e));
   const setStatus = (s: Status): void => { status = s; emit({ kind: 'status', status: s }); };
   function connect(): void {
-    if (ws && ws.readyState <= WebSocket.OPEN) return;
-    setStatus('connecting');
+    if (status === 'connecting' || (ws && ws.readyState <= WebSocket.OPEN)) return;
+    ws = undefined; setStatus('connecting');
+    if (beforeConnect) void beforeConnect().catch(() => {}).then(open); else open();
+  }
+  function open(): void {
+    if (status !== 'connecting') return; // closed while beforeConnect ran
     let w: WebSocket;
     try { w = ws = new WebSocket(url); } catch { queue.length = 0; setStatus('closed'); return; }
     w.onopen = () => { setStatus('open'); for (const m of queue.splice(0)) w.send(m); };
@@ -39,10 +47,10 @@ export function createNet(url: string): Net {
     send(m) {
       connect();
       const raw = encodeClientMessage({ v: PROTOCOL_VERSION, ...m } as ClientMessage);
-      if (ws?.readyState === WebSocket.OPEN) ws.send(raw); else if (ws) queue.push(raw);
+      if (ws?.readyState === WebSocket.OPEN) ws.send(raw); else if (status === 'connecting') queue.push(raw);
     },
     on(fn) { subs.add(fn); return () => { subs.delete(fn); }; },
-    close() { ws?.close(); },
+    close() { if (ws) ws.close(); else if (status === 'connecting') { queue.length = 0; setStatus('closed'); } },
     get status() { return status; },
   };
 }

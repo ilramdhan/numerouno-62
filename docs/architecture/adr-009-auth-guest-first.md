@@ -14,7 +14,7 @@ WebSocket reconnect (M2, `rooms.ts`). Accounts must not weaken that seat-binding
 
 - **Guest first.** The client generates a random device key (128-bit, kept in `localStorage`). `POST /api/guest`
   with that key finds or creates a `users` row (`is_guest = true`, `guest_device_key` unique, generated
-  display name). No PII is collected.
+  display name). The server stores SHA-256 of the device key, so a database leak cannot be replayed. No PII is collected.
 - **One user id for life.** Upgrading (magic link or Google) inserts an `auth_identities` row pointing at the
   *current* user id and sets `is_guest = false`. History, stats and friends hang off `users.id`, so nothing moves.
   If the identity already belongs to another user, the guest's rows merge into that account (M3-E1-S04) and the

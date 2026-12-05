@@ -27,7 +27,7 @@
 		}
 	}
 
-	@game path /healthz /r/*
+	@game path /healthz /r/* /api/*
 	handle @game {
 		reverse_proxy game:8080
 	}

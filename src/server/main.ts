@@ -3,6 +3,8 @@ import { randomBytes } from 'node:crypto';
 import { ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH } from '@numerouno/protocol';
 import { createServer } from './index';
 import { connect, migrate } from './db';
+import { createAuthApi, loadJwtSecret } from './auth';
+import { pgUsers } from './users';
 import { readFileSync } from 'node:fs';
 import { validateConfig } from '@numerouno/rules';
 import { QUICK_MATCH_SEATS, RoomManager, type QueueMode } from './rooms';
@@ -27,16 +29,21 @@ const rooms = new RoomManager({
   quickMatch: { presets, ...(waitMs !== undefined ? { waitMs } : {}) },
 });
 // Persistence is optional: without DATABASE_URL (unit tests, e2e, bare dev) the server runs in-memory as before.
+const jwtSecret = loadJwtSecret(process.env); // throws before any DB work when DATABASE_URL lacks a JWT_SECRET
 const db = process.env.DATABASE_URL ? connect(process.env.DATABASE_URL) : null;
 if (db) {
   const applied = await migrate(db);
   console.log(`postgres: connected, migrations applied: ${applied.length ? applied.join(', ') : 'none (up to date)'}`);
 } else console.log('postgres: DATABASE_URL not set, persistence is off');
+const auth = createAuthApi({ users: db ? pgUsers(db) : null, secret: jwtSecret });
 const codeRe = new RegExp(`^[${ROOM_CODE_ALPHABET}]{${ROOM_CODE_LENGTH}}$`);
 const server = await createServer({
   port, host: process.env.HOST,
   onMessage: rooms.handle,
   onClose: rooms.disconnect,
+  api: auth.http,
+  userIdOf: auth.userIdOf,
+  allowedOrigin: new URL(clientUrl).origin,
   inviteRedirect: (code) => {
     if (!codeRe.test(code) || !rooms.get(code)) return null;
     const url = new URL(clientUrl);
