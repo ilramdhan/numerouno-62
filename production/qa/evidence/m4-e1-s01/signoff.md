@@ -38,3 +38,28 @@ Pasar Malam adds 2 calls over warung (cutout + opaque + bulbs as before, plus th
 - Ferris wheel spin was not verified frame to frame on screen: it is 0.06 rad/s, set in code and static under the reduced profile. Untested: on device, and table wood still uses `warung_atlas`, which is allowed.
 - Switching arena mid-match only applies at the next Start; no in-match switch.
 - Lead sign-off: pending (art-director).
+
+## Registry refactor (2026-12-05)
+Arena tuning moved from code (`layout.ts` ARENA_TUNING) to data: `data/config/arenas.json` (id → light, animated glbs, spin nodes). `ARENAS`, the
+loader's animated-glb list (`assets.ts`) and the Settings labels (`strings.ts`, i18n key `arena.<id>`) all derive from it. Adding an arena
+(S02/S03) = one JSON entry + `arena.<id>` in `data/i18n/{id,en}.json` + files in `assets/m4/arenas/<id>/`; a non-spin motion (kites, kentongan)
+still needs its animator in `warung.ts` `update()`.
+`loadArenas()` validates the file (hex colours, numbers ≥ 0, sun position [x,y,z], tone mapping enum, glb names, spin nodes, id format and
+duplicates); the unit test runs it on the shipped file and checks the runtime's read equals the validated one. The runtime itself does not
+validate (kept out of the boot JS, see Bundle).
+
+Re-captured from `dist/` via `vite preview`, Chrome + SwiftShader, after the refactor:
+| File | renderer.info | Notes |
+|---|---|---|
+| 10-match4p-landscape.png | 35 calls / 38.6k tris | |
+| 11-match10p-landscape.png | 71 calls / 59.0k tris | ≤100 / ≤150k: PASS |
+| 12-match4p-portrait.png | 35 calls / 38.5k tris | |
+| 13-title-landscape.png | 9 calls / 24.2k tris | arena only: ≤25 / 35k PASS |
+| 14-reduced-landscape.png | 9 calls / 24.2k tris | `?motion=reduced`: wheel held at rest pose |
+Same numbers and look as the 2026-12-04 shots: lavender sky and fog, pastel stalls, lightmap AO, wheel readable, as in 05-blender-preview.
+
+Bundle: `tools/check-bundle.mjs` boot JS 300.8 KB gz at HEAD (already FAIL against the 300 KB budget before this change) → 301.2 KB gz
+(+0.4 KB). dist-single 7,244,582 → 7,245,159 B. The over-budget is pre-existing; flagged for M4-E3-S01/S03.
+
+Verified: lint, test:unit (852 pass), `tsc -p src/client`, build, build:single, `playwright --grep @boot`.
+Lead sign-off: pending (art-director).

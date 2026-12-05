@@ -1,6 +1,9 @@
 // M1-E4-S01: seat anchors (table-arenas.md §2) and camera presets (§3). Pure math, no three.js.
 import { describe, expect, it } from 'vitest';
-import { arenaTuning, ARENAS, cameraPreset, seatAnchors, WARUNG_TUNING as T } from '../../../src/client/scene/layout';
+import { arenaTuning, ARENAS, cameraPreset, loadArenas, seatAnchors, WARUNG_TUNING as T } from '../../../src/client/scene/layout';
+import arenasJson from '../../../data/config/arenas.json';
+import en from '../../../data/i18n/en.json';
+import idLocale from '../../../data/i18n/id.json';
 
 const deg = (rad: number) => (rad * 180) / Math.PI;
 // Clock hour of an anchor as seen on screen: 12 at the far side (−z), 3 screen-right (+x),
@@ -124,6 +127,7 @@ describe('arena tuning', () => {
     expect(p.light.sky).toBe('#D9CDE6');
     expect(p.light.lightMapIntensity).toBe(Math.PI);
     expect(p.light.toneMapping).toBe('none');
+    expect(p.animated).toEqual(['ferris_wheel.glb']);
     expect(p.spin).toHaveLength(1);
     expect(p.spin[0]!.node).toBe('ferris_wheel');
     expect(p.spin[0]!.radPerSec).toBeGreaterThanOrEqual(0.05);
@@ -131,5 +135,49 @@ describe('arena tuning', () => {
   });
   it('unknown or inherited ids give undefined', () => {
     for (const id of ['mars', '', 'toString', '__proto__', null, 3]) expect(arenaTuning(id)).toBeUndefined();
+  });
+});
+
+// M4-E1-S01: data/config/arenas.json validation (the registry S02/S03 extend).
+describe('arena registry (arenas.json)', () => {
+  const good = () => structuredClone(arenasJson) as Record<string, any>;
+  it('the shipped file loads, warung first, and every arena has an i18n label in id and en', () => {
+    const v = loadArenas(arenasJson);
+    expect([...v.keys()]).toEqual(ARENAS);
+    for (const a of ARENAS) expect(arenaTuning(a)).toEqual(v.get(a)); // the runtime's unvalidated read matches
+    for (const a of ARENAS) {
+      expect((en as Record<string, string>)[`arena.${a}`]).toBeTruthy();
+      expect((idLocale as Record<string, string>)[`arena.${a}`]).toBeTruthy();
+    }
+  });
+  it('every spin node is driven at a gentle rate (<= 0.1 rad/s) and every arena has animated glbs for its spins', () => {
+    for (const a of ARENAS) {
+      const t = arenaTuning(a)!;
+      for (const sp of t.spin) expect(Math.abs(sp.radPerSec)).toBeLessThanOrEqual(0.1);
+      if (t.spin.length) expect(t.animated.length).toBeGreaterThan(0);
+    }
+  });
+  it('adding an arena is a data entry', () => {
+    const raw = good();
+    raw.rooftop = { ...raw.pasarmalam, animated: undefined, spin: undefined };
+    const m = loadArenas(raw);
+    expect([...m.keys()]).toEqual([...ARENAS, 'rooftop']);
+    expect(m.get('rooftop')!.spin).toEqual([]);
+    expect(m.get('rooftop')!.animated).toEqual([]);
+  });
+  it('rejects malformed entries with the failing path', () => {
+    const cases: [(r: Record<string, any>) => void, RegExp][] = [
+      [r => { r.pasarmalam.light.sky = 'lavender'; }, /pasarmalam\.light\.sky/],
+      [r => { r.pasarmalam.light.sun.intensity = -1; }, /light\.sun\.intensity/],
+      [r => { r.pasarmalam.light.sun.position = [1, 2]; }, /sun\.position/],
+      [r => { r.pasarmalam.light.toneMapping = 'filmic'; }, /toneMapping/],
+      [r => { r.pasarmalam.light.fog.depth = 0; }, /light\.fog/],
+      [r => { r.pasarmalam.spin = [{ node: '', radPerSec: 0.06 }]; }, /pasarmalam\.spin/],
+      [r => { r.pasarmalam.animated = ['../x.glb']; }, /pasarmalam\.animated/],
+      [r => { r.warung = r.pasarmalam; }, /duplicate id "warung"/],
+      [r => { r['Bad-Id'] = r.pasarmalam; }, /duplicate id "Bad-Id"/],
+    ];
+    for (const [edit, msg] of cases) { const r = good(); edit(r); expect(() => loadArenas(r)).toThrow(msg); }
+    expect(() => loadArenas(null)).toThrow(/root/);
   });
 });

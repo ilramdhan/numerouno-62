@@ -1,5 +1,6 @@
 // M1-E4-S01 pure layout math: seat anchors (table-arenas.md §2) and camera presets (§3).
 // No three.js here, so tests/unit/client/layout.test.ts runs it in Node as-is.
+import arenasJson from '../../../data/config/arenas.json';
 
 /** Every tunable of the Warung Kopi scene in one place (table-arenas.md §3 tuning table + lighting note). */
 export const WARUNG_TUNING = {
@@ -143,11 +144,9 @@ export function cameraPreset(aspect: number): CameraPreset {
   };
 }
 
-// ---- M4-E1-S01 per-arena tuning (assets/m4/README.md "Integration tuning"). Same unlit bake path for every
-// arena: lightMapIntensity π, no tone mapping, exposure 1; the lights shade the avatars, stools and bulbs only.
-/** Arena ids, the default (and boot path) first. Rooftop / Pos Ronda join here in M4-E1-S02/S03. */
-export const ARENAS = ['warung', 'pasarmalam'] as const;
-export type ArenaId = (typeof ARENAS)[number];
+// ---- M4-E1-S01 arena registry: data/config/arenas.json (one entry per arena beyond warung, whose tuning is
+// WARUNG_TUNING.light). Adding an arena = a JSON entry + its i18n label `arena.<id>` + its files in assets/m4/arenas/<id>/.
+
 /** Lights, sky / fog and bake gain of one arena (WARUNG_TUNING.light's shape). */
 export interface ArenaLight {
   sun: { color: string; intensity: number; position: readonly [number, number, number] };
@@ -160,27 +159,49 @@ export interface ArenaLight {
 }
 /** A named node of the arena's animated glbs that spins about its local Z (empty at the pivot). Static under reduced motion. */
 export interface ArenaSpin { node: string; radPerSec: number }
-export interface ArenaTuning { light: ArenaLight; spin: readonly ArenaSpin[] }
+/** One arena: lights, animated glb file names (in assets/m4/arenas/<id>/) and the nodes they spin. */
+export interface ArenaTuning { light: ArenaLight; animated: readonly string[]; spin: readonly ArenaSpin[] }
 
-const ARENA_TUNING: Record<ArenaId, ArenaTuning> = {
-  warung: { light: WARUNG_TUNING.light, spin: [] },
-  pasarmalam: {
-    light: {
-      sun: { color: '#FFE2C8', intensity: 1.2, position: [-3, 4, 5] },
-      hemi: { sky: '#E2D8F0', ground: '#EBCDB4', intensity: 1.9 },
-      /** Soft dusty lavender (table-arenas A2: "never black"). */
-      sky: '#D9CDE6',
-      /** Starts further back than warung: the ferris wheel at z -9.4 must stay a readable silhouette. */
-      fog: { start: 9, depth: 26 },
-      lightMapIntensity: Math.PI,
-      toneMapping: 'none',
-      exposure: 1.0,
-    },
-    spin: [{ node: 'ferris_wheel', radPerSec: 0.06 }],
-  },
-};
+/**
+ * Validates a parsed arenas.json into id → tuning, warung (from WARUNG_TUNING) first. Throws on a malformed entry,
+ * naming its path: the file ships in the bundle, so a bad edit must fail the unit test, not render a black arena.
+ */
+export function loadArenas(raw: unknown): Map<string, ArenaTuning> {
+  const out = new Map<string, ArenaTuning>([['warung', { light: WARUNG_TUNING.light, animated: [], spin: [] }]]);
+  const need = (ok: unknown, at: string): void => { if (!ok) throw new Error(`arenas.json: bad ${at}`); };
+  const isObj = (v: unknown): v is Record<string, any> => typeof v === 'object' && v !== null && !Array.isArray(v);
+  const n = (v: unknown, min = -Infinity): boolean => typeof v === 'number' && Number.isFinite(v) && v >= min;
+  const hex = (v: unknown): boolean => typeof v === 'string' && /^#[0-9A-Fa-f]{6}$/.test(v);
+  need(isObj(raw), 'root');
+  for (const [id, e] of Object.entries(raw as Record<string, any>)) {
+    if (id.startsWith('_')) continue; // _doc
+    need(/^[a-z]+$/.test(id) && !out.has(id), `or duplicate id "${id}"`);
+    const L = e?.light, at = (k: string): string => `${id}.${k}`;
+    need(isObj(L) && isObj(L.sun) && isObj(L.hemi) && isObj(L.fog), at('light'));
+    for (const k of ['sky', 'sun.color', 'hemi.sky', 'hemi.ground']) need(hex(k.split('.').reduce((o, p) => o[p], L)), at(`light.${k}`));
+    need(n(L.sun.intensity, 0), at('light.sun.intensity'));
+    need(n(L.hemi.intensity, 0), at('light.hemi.intensity'));
+    need(Array.isArray(L.sun.position) && L.sun.position.length === 3 && L.sun.position.every((v: unknown) => n(v)), at('light.sun.position'));
+    need(n(L.fog.start) && n(L.fog.depth, 0.001), at('light.fog'));
+    need(n(L.lightMapIntensity, 0) && n(L.exposure, 0), at('light.lightMapIntensity/exposure'));
+    need(['none', 'neutral', 'aces'].includes(L.toneMapping), at('light.toneMapping'));
+    const animated = e.animated ?? [], spin = e.spin ?? [];
+    need(Array.isArray(animated) && animated.every((f: unknown) => typeof f === 'string' && /^[a-z_]+\.glb$/.test(f)), at('animated'));
+    need(Array.isArray(spin) && spin.every((sp: any) => typeof sp?.node === 'string' && sp.node && n(sp.radPerSec)), at('spin'));
+    out.set(id, { light: L as ArenaLight, animated, spin: spin.map(({ node, radPerSec }: ArenaSpin) => ({ node, radPerSec })) });
+  }
+  return out;
+}
+
+// ponytail: the runtime trusts the bundled file (cast, no validator in the boot JS, which sits at its 300 KB gz budget);
+// tests/unit/client/layout.test.ts runs loadArenas on it, so a bad edit fails CI. Call loadArenas here if arenas ever come from a server.
+const ARENA_TUNING = new Map<string, ArenaTuning>([['warung', { light: WARUNG_TUNING.light, animated: [], spin: [] }],
+  ...Object.entries(arenasJson).filter(([id]) => !id.startsWith('_')).map(([id, e]) => [id, { animated: [], spin: [], ...(e as object) } as unknown as ArenaTuning] as const)]);
+/** Arena ids, the default (and boot path) first. */
+export const ARENAS: readonly string[] = [...ARENA_TUNING.keys()];
+export type ArenaId = string;
 
 /** Tuning for an arena id, undefined for anything unknown (untrusted input: settings, ?arena=). */
 export function arenaTuning(id: unknown): ArenaTuning | undefined {
-  return typeof id === 'string' && Object.hasOwn(ARENA_TUNING, id) ? ARENA_TUNING[id as ArenaId] : undefined;
+  return typeof id === 'string' ? ARENA_TUNING.get(id) : undefined;
 }

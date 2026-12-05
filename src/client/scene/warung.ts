@@ -24,7 +24,7 @@ export interface WarungScene {
   setSeatDesaturation(seat: number, amount: number): void;
   /**
    * Swaps the arena around the shared table (M4-E1-S01): arena glb, lightmap on arena + table, felt, lights, sky and
-   * fog from layout.ts's arena tuning. Returns that tuning (main.ts sets the renderer's tone mapping from it).
+   * fog from data/config/arenas.json. Returns that tuning (main.ts sets the renderer's tone mapping from it).
    */
   setArena(arena: ArenaAssets): ArenaTuning;
   /** Advances the arena's animated nodes (ferris wheel spin) by `dt` seconds; `still` (reduced motion) holds the rest pose. */
@@ -60,7 +60,7 @@ export function createWarungScene(assets: M1Assets): WarungScene {
   const spins: { node: THREE.Object3D; rate: number; z0: number }[] = [];
   const setArena = (a: ArenaAssets): ArenaTuning => {
     const t = arenaTuning(a.id);
-    if (!t) throw new Error(`arena ${a.id}: no tuning in layout.ts`);
+    if (!t) throw new Error(`arena ${a.id}: not in data/config/arenas.json`);
     if (arenaRoot) scene.remove(arenaRoot);
     arenaRoot = new THREE.Group();
     arenaRoot.add(a.arena.scene, ...a.animated.map(g => g.scene));

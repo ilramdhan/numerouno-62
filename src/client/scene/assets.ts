@@ -7,6 +7,7 @@ import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { arenaUrl } from './arenaUrls';
+import { arenaTuning } from './layout';
 // The Basis transcoder: KTX2Loader's default (transcoderPath '') resolves it with
 // new URL('../libs/basis/…', import.meta.url), which Vite emits (dist/) or inlines (dist-single/).
 // Card atlas: 4k UASTC for the folder build (2k when the GPU caps textures below 4096),
@@ -74,8 +75,6 @@ export interface ArenaAssets {
   animated: GLTF[];
 }
 
-/** Animated glbs per arena (assets/m4/README.md "Files"). S02/S03 add rooftop / posronda here. */
-const ANIMATED: Record<string, readonly string[]> = { pasarmalam: ['ferris_wheel.glb'] };
 
 /** The lightmap userData binding the pack writes on every unlit arena material (README "Arena"). */
 export function bindLightmap(root: THREE.Object3D, lightmap: THREE.Texture): number {
@@ -157,7 +156,7 @@ export async function loadM1Assets(renderer: THREE.WebGLRenderer): Promise<M1Ass
           gltf.loadAsync(url(id, `${id}.glb`)),
           srgb(url(id, `${id}_lightmap.ktx2`), 1),
           srgb(url(id, `felt_${id}.ktx2`)),
-          ...(ANIMATED[id] ?? []).map(f => gltf.loadAsync(url(id, f))),
+          ...(arenaTuning(id)?.animated ?? []).map(f => gltf.loadAsync(url(id, f))),
         ]);
         // The animated glbs reference the arena atlas again: share the arena's copy, drop the duplicate upload.
         let atlas: THREE.Texture | undefined;

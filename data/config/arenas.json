@@ -1,0 +1,16 @@
+{
+  "_doc": "M4-E1-S01 arena registry. One entry per arena beyond the default warung (its tuning is WARUNG_TUNING.light in src/client/scene/layout.ts). Files load from assets/m4/arenas/<id>/: <id>.glb, <id>_lightmap.ktx2, felt_<id>.ktx2 + `animated`. `spin`: named node of an animated glb, rotated about local Z, still under reduced motion. Values from assets/m4/README.md 'Integration tuning'; fog start 9 (not 8) keeps the wheel readable. Label: i18n key arena.<id>.",
+  "pasarmalam": {
+    "light": {
+      "sun": { "color": "#FFE2C8", "intensity": 1.2, "position": [-3, 4, 5] },
+      "hemi": { "sky": "#E2D8F0", "ground": "#EBCDB4", "intensity": 1.9 },
+      "sky": "#D9CDE6",
+      "fog": { "start": 9, "depth": 26 },
+      "lightMapIntensity": 3.141592653589793,
+      "toneMapping": "none",
+      "exposure": 1.0
+    },
+    "animated": ["ferris_wheel.glb"],
+    "spin": [{ "node": "ferris_wheel", "radPerSec": 0.06 }]
+  }
+}
