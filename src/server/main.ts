@@ -9,6 +9,7 @@ import { mailerFromEnv } from './mailer';
 import { oauthFromEnv } from './oauth';
 import { leaderboardHttp, pgMatches } from './matches';
 import { pgHistory } from './history';
+import { createPresence, pgFriends } from './friends';
 import { readFileSync } from 'node:fs';
 import { validateConfig } from '@numerouno/rules';
 import { QUICK_MATCH_SEATS, RoomManager, type QueueMode } from './rooms';
@@ -49,13 +50,15 @@ const rooms = new RoomManager({
   ...(process.env.BOT_DELAY_MS ? { botDelayMs: Number(process.env.BOT_DELAY_MS) } : {}), // BOT_DELAY_MS: fast bots for e2e
   quickMatch: { presets, ...(waitMs !== undefined ? { waitMs } : {}) },
 });
+const presence = createPresence(rooms.inGame.bind(rooms));
 const mailer = mailerFromEnv(process.env); // throws (server refuses to start) for any transport but unset/log
-const auth = createAuthApi({ users: db ? pgUsers(db) : null, secret: jwtSecret, mailer, clientUrl, google: oauthFromEnv(process.env), onMerge: rooms.rebindUser, ...(db ? { history: pgHistory(db) } : {}) });
+const auth = createAuthApi({ users: db ? pgUsers(db) : null, secret: jwtSecret, mailer, clientUrl, google: oauthFromEnv(process.env), onMerge: rooms.rebindUser, ...(db ? { history: pgHistory(db), friends: pgFriends(db), presence: presence.get } : {}) });
 const codeRe = new RegExp(`^[${ROOM_CODE_ALPHABET}]{${ROOM_CODE_LENGTH}}$`);
 const server = await createServer({
   port, host: process.env.HOST,
   onMessage: rooms.handle,
-  onClose: rooms.disconnect,
+  onOpen: (c) => { if (c.userId) presence.up(c.userId); },
+  onClose: (c) => { if (c.userId) presence.down(c.userId); rooms.disconnect(c); },
   api: (req, res) => leaderboardApi(req, res) || auth.http(req, res),
   userIdOf: auth.userIdOf,
   allowedOrigin: new URL(clientUrl).origin,

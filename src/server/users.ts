@@ -176,8 +176,8 @@ export interface MemoryTables {
 const RANK = { pending: 0, accepted: 1, blocked: 2 } as const;
 
 /** In-memory users, for tests. `tables` holds the merge-only tables; `identities` maps email -> user id. */
-export function memoryUsers(): Users & { tables: MemoryTables; identities: Map<string, string> } {
-  const byId = new Map<string, User>(), byKey = new Map<string, string>();
+export function memoryUsers(): Users & { tables: MemoryTables; identities: Map<string, string>; profile(id: string): { id: string; handle: string; displayName: string } | null; byHandle(h: string): { id: string; handle: string; displayName: string } | null } {
+  const byId = new Map<string, User>(), byKey = new Map<string, string>(), handles = new Map<string, string>(); // handles: lazy, friends tests only
   const toks = new Map<string, Tok>(), idents = new Map<string, string>(); // email -> user id
   const gids = new Map<string, string>(); // google subject -> user id
   const tables: MemoryTables = { matchPlayers: [], modeStats: [], friendships: [] };
@@ -207,8 +207,15 @@ export function memoryUsers(): Users & { tables: MemoryTables; identities: Map<s
     byId.delete(g);
     return true;
   };
+  const profile = (id: string) => {
+    const u = byId.get(id);
+    if (!u) return null;
+    if (!handles.has(id)) handles.set(id, guestHandle());
+    return { id, handle: handles.get(id)!, displayName: u.displayName };
+  };
   return {
-    tables, identities: idents,
+    tables, identities: idents, profile,
+    byHandle: (h) => { for (const id of byId.keys()) if (profile(id)!.handle.toLowerCase() === h.toLowerCase()) return profile(id); return null; },
     async mergeGuestInto(g, t) { return merge(g, t); },
     async signInGoogle(g, req) {
       let exId = gids.get(g.subject), link = false;

@@ -5,6 +5,7 @@ import { MAX_NAME_LENGTH } from '@numerouno/protocol';
 import type { User, Users } from './users';
 import type { Mailer } from './mailer';
 import type { History } from './history';
+import type { Friends, Presence } from './friends';
 import { pkceChallenge, type OAuthProvider } from './oauth';
 
 export const SESSION_COOKIE = 'nu_session';
@@ -78,6 +79,11 @@ export function loadJwtSecret(env: Record<string, string | undefined>): string |
   return s;
 }
 
+/** Friend requests per user per hour. */
+export const FRIEND_REQUEST_LIMIT = 20;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const FRIEND_POSTS = new Set(['/api/friends/request', '/api/friends/accept', '/api/friends/remove', '/api/friends/block']);
+
 /** Magic-link token lifetime. */
 export const MAGIC_TTL_MS = 15 * 60_000;
 /** Rate limits: requests per email per 15 min, per IP per hour. */
@@ -126,6 +132,10 @@ export interface AuthDeps {
   onMerge?: (guestId: string, targetId: string) => void;
   /** Match history (M3-E2-S03); absent = GET /api/history answers 503. */
   history?: History;
+  /** Friends (M3-E3-S01); absent = /api/friends* answers 503. */
+  friends?: Friends;
+  /** Live presence of a user id, for the friend list. */
+  presence?: (userId: string) => Presence;
 }
 
 export interface AuthApi {
@@ -148,6 +158,7 @@ export function createAuthApi(d: AuthDeps): AuthApi {
     res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store', ...(cookie ? { 'set-cookie': cookie } : {}) });
     res.end(JSON.stringify(body));
   };
+  const friendLimit = limiter(FRIEND_REQUEST_LIMIT, 3600_000);
   const emailLimit = limiter(MAGIC_EMAIL_LIMIT, 15 * 60_000), ipLimit = limiter(MAGIC_IP_LIMIT, 3600_000);
   // Behind Caddy the socket peer is Caddy; Caddy overwrites X-Forwarded-For with the real client. ponytail: if the
   // server is ever exposed directly the header is spoofable; then trust it only from known proxy addresses.
@@ -164,6 +175,8 @@ export function createAuthApi(d: AuthDeps): AuthApi {
     if (path.startsWith('/api/auth/magic/') && !post) throw new HttpError(405, 'POST only');
     if ((path.startsWith('/api/auth/google/') || path === '/api/auth/providers') && req.method !== 'GET') throw new HttpError(405, 'GET only');
     if ((path === '/api/me' || path === '/api/history') && req.method !== 'GET') throw new HttpError(405, 'GET only');
+    if (path === '/api/friends' && req.method !== 'GET') throw new HttpError(405, 'GET only');
+    if (FRIEND_POSTS.has(path) && !post) throw new HttpError(405, 'POST only');
     // CSRF (ADR-009): POSTs must be JSON, which a cross-site form cannot send without a CORS preflight.
     if (post && !/^application\/json\s*(?:;|$)/i.test(req.headers['content-type'] ?? '')) throw new HttpError(415, 'application/json required');
     const claims = claimsOf(req);
@@ -192,6 +205,29 @@ export function createAuthApi(d: AuthDeps): AuthApi {
         const raw = Number(new URL(req.url!, 'http://x').searchParams.get('limit') ?? 50);
         const limit = Math.min(50, Math.max(1, Number.isFinite(raw) ? Math.floor(raw) : 50));
         return reply(res, 200, { matches: await d.history.recent(claims.sub, limit) });
+      }
+      case '/api/friends': case '/api/friends/request': case '/api/friends/accept': case '/api/friends/remove': case '/api/friends/block': {
+        const f = d.friends;
+        if (!f) throw new HttpError(503, 'friends unavailable');
+        if (!claims || !await users.getUser(claims.sub)) throw new HttpError(401, 'not signed in');
+        const me = claims.sub;
+        if (path === '/api/friends') return reply(res, 200, await f.list(me, d.presence));
+        const body = await readJson(req) as { handle?: unknown; userId?: unknown };
+        if (path === '/api/friends/request') {
+          if (typeof body?.handle !== 'string') throw new HttpError(400, 'bad handle');
+          if (!friendLimit(me, (d.now ?? Date.now)())) throw new HttpError(429, 'too many requests');
+          const r = await f.request(me, body.handle);
+          // A block (either way) looks exactly like an unknown handle.
+          if (r === 'unknown') throw new HttpError(404, 'no such user');
+          if (r === 'self') throw new HttpError(400, 'that is you');
+          return reply(res, 200, { result: r });
+        }
+        const other = body?.userId;
+        if (typeof other !== 'string' || !UUID_RE.test(other)) throw new HttpError(400, 'bad userId');
+        if (path === '/api/friends/accept') { if (!await f.accept(me, other)) throw new HttpError(404, 'no such request'); }
+        else if (path === '/api/friends/remove') await f.remove(me, other);
+        else if (!await f.block(me, other)) throw new HttpError(404, 'no such user');
+        return reply(res, 200, { ok: true });
       }
       case '/api/auth/magic/request': {
         if (!d.mailer || !d.clientUrl) throw new HttpError(503, 'email sign-in unavailable');

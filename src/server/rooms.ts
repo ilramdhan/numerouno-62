@@ -265,6 +265,12 @@ export class RoomManager {
     return id && (this.mergedInto.get(id) ?? id);
   }
 
+  /** True when the user holds a seat in a room whose match is under way (friend presence). */
+  inGame(userId: string): boolean {
+    for (const r of this.rooms.values()) if (r.phase !== 'lobby' && r.seats.some(s => s?.userId === userId)) return true;
+    return false;
+  }
+
   get(code: string): Room | undefined { return this.rooms.get(code); }
   roomFor(conn: Conn): Room | undefined { return this.roomOf.get(conn); }
   /** Non-private lobbies with a free seat (quick-match backfill / spectate listing read this). */

@@ -67,6 +67,8 @@ export interface ServerOptions {
   limits?: Partial<Limits>;
   /** Called for every valid, rate-allowed message except `ping` (answered here). */
   onMessage?: (conn: Conn, msg: ClientMessage) => void;
+  /** Called once when a connection opens (presence). */
+  onOpen?: (conn: Conn) => void;
   /** Called once when a connection's socket closes (after its last onMessage). */
   onClose?: (conn: Conn) => void;
   /** `GET /r/{code}` → 302 to the returned URL, or 404 when it returns null (unknown code). Unset ⇒ 404. */
@@ -134,6 +136,7 @@ export async function createServer(opts: ServerOptions): Promise<RunningServer> 
       conn.send({ v: PROTOCOL_VERSION, type: 'error', code, message: message.slice(0, 200) });
     };
 
+    opts.onOpen?.(conn);
     ws.on('close', () => opts.onClose?.(conn));
 
     ws.on('message', (data: RawData, isBinary: boolean) => {

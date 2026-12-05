@@ -68,3 +68,7 @@
 .history-meta, .history-opps { font-size: 14px; }
 .history-place { font-weight: 600; }
 #lb-history-h:focus { outline: none; }
+.friends { display: grid; gap: 8px; justify-items: center; width: 100%; }
+.friends-lists { display: grid; gap: 8px; width: 100%; }
+.friends-lists .history-row .menu-btn { min-height: 48px; justify-self: start; }
+#lb-friends-h:focus { outline: none; }
