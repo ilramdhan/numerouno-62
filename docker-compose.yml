@@ -33,6 +33,14 @@ services:
       DATABASE_URL: ${DATABASE_URL:-postgres://numerouno:numerouno@postgres:5432/numerouno}
       # Session signing key (ADR-009), 32+ chars; the game refuses to start without it. Never baked into the image.
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET (32+ chars), see deploy/env/*.env.example}
+      # Magic-link mail: log (default) or smtp (+ SMTP_*, MAIL_FROM). Local uses the `mailpit` service.
+      MAIL_TRANSPORT: ${MAIL_TRANSPORT:-log}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_SECURE: ${SMTP_SECURE:-}
+      MAIL_FROM: ${MAIL_FROM:-}
     networks: [default, db]
     depends_on:
       postgres:
@@ -91,6 +99,25 @@ services:
       timeout: 3s
       retries: 3
     stop_grace_period: 30s
+    logging: *logging
+
+  # Local only (`--profile local`): catches outgoing mail, UI at http://localhost:8025. The game never depends on it.
+  mailpit:
+    profiles: ["local"]
+    <<: *hardening
+    image: axllent/mailpit:v1.34.0
+    # SMTP 1025 stays on the compose network; only the UI is published, on loopback.
+    expose: ["1025"]
+    ports: ["127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"]
+    tmpfs: ["/tmp"]
+    environment:
+      MP_MAX_MESSAGES: "500"
+      MP_DATABASE: /tmp/mailpit.db
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
     logging: *logging
 
 networks:

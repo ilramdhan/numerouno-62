@@ -100,7 +100,7 @@ describe('MAIL_TRANSPORT', () => {
   it('unset or log is the dev logger; anything else refuses', () => {
     expect(mailerFromEnv({})).toBe(logMailer);
     expect(mailerFromEnv({ MAIL_TRANSPORT: 'log' })).toBe(logMailer);
-    expect(() => mailerFromEnv({ MAIL_TRANSPORT: 'smtp' })).toThrow(/no email provider/);
+    expect(() => mailerFromEnv({ MAIL_TRANSPORT: 'resend' })).toThrow(/not supported/);
   });
   it('logMailer prints the link marked DEV', async () => {
     const spy = vi.spyOn(console, 'log').mockImplementation(() => {});

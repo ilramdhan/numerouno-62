@@ -11,7 +11,7 @@ env=${1:?env: local|staging|prod}; cmd=${2:?command}
 root=$(cd "$(dirname "$0")/.." && pwd)
 envfile="$root/deploy/env/$env.env"
 case $env in
-  local)         files="-f docker-compose.yml" ;;
+  local)         files="-f docker-compose.yml --profile local" ;; # local also runs Mailpit
   staging|prod)  files="-f docker-compose.yml -f compose.$env.yml" ;;
   *) echo "unknown env: $env" >&2; exit 2 ;;
 esac

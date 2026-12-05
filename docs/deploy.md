@@ -19,6 +19,10 @@ deploy/deploy.sh local logs
 deploy/deploy.sh local down
 ```
 
+Or directly: `docker compose --env-file deploy/env/local.env.example --profile local up -d --wait`.
+
+Local mail goes to Mailpit (`mailpit` service, profile `local`, never in staging/prod): open http://localhost:8025 to read magic-link emails. Its UI is published on 127.0.0.1 only; SMTP (1025) is reachable from the compose network only. If 8025 is taken on your machine, set `MAILPIT_UI_PORT` (for example `MAILPIT_UI_PORT=18025`).
+
 Caddy uses its internal CA for `localhost`, so browsers warn. Use `curl -k` or trust the Caddy root.
 
 ## Staging and prod
@@ -67,7 +71,7 @@ Games in progress are cut when containers are recreated. The game container has 
   `services: {postgres: {networks: [db, default], ports: ["127.0.0.1:55432:5432"]}}`, `up -d --wait` with both `-f docker-compose.yml -f <override>`, then
   `DATABASE_URL=postgres://numerouno:numerouno@127.0.0.1:55432/numerouno pnpm exec vitest run db.migrate`. It works in a throwaway `mig_test` schema.
 - `JWT_SECRET` (32+ chars, `openssl rand -base64 48`) is required: compose refuses to start without it, and the server refuses to start with `DATABASE_URL` but no valid secret. Rotating it logs everyone out.
-- `MAIL_TRANSPORT=log` (the only option until an email provider is chosen) prints magic links in the game log: `docker compose ... logs game | grep 'magic link'`. Any other value stops the server at start.
+- `MAIL_TRANSPORT`: unset or `log` prints magic links in the game log (`docker compose ... logs game | grep 'magic link'`; never for real users). `smtp` sends real mail through `nodemailer` and needs `SMTP_HOST`, `MAIL_FROM` (the server refuses to start without them), optional `SMTP_PORT` (default 587, 465 with `SMTP_SECURE=true`), `SMTP_USER`/`SMTP_PASS`. Any other value stops the server at start. The staging/prod provider is chosen with the server setup; any SMTP provider works.
 - Database backups (nightly `pg_dump`, 14-day offsite) arrive with M4-E4-S01.
 
 ## Google sign-in
