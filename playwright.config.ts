@@ -32,6 +32,10 @@ export default defineConfig({
   testDir: 'tests/integration',
   testMatch: '**/*.spec.ts', // *.test.ts there are Vitest DB tests
   forbidOnly: !!process.env.CI,
+  // CI runners render WebGL in software (SwiftShader, ~2 fps per page): parallel workers starve each other
+  // and the 3D specs time out. One worker plus one retry there; local runs keep full parallelism.
+  workers: process.env.CI ? 1 : undefined,
+  retries: process.env.CI ? 1 : 0,
   use: {
     viewport: { width: 1280, height: 720 },
     launchOptions: {
