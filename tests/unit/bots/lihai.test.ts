@@ -51,8 +51,13 @@ describe('Lihai priorities', () => {
   });
 
   it('names the color most frequent in the rest of the hand', () => {
-    const { s, legal } = setup({ hand: s => [find(s, 'wildRoulette'), find(s, 'n1', 'red'), find(s, 'n2', 'red'), find(s, 'n0', 'green')] });
-    expect(lihai(s, legal)).toMatchObject({ card: find(s, 'wildRoulette'), color: 'red' });
+    const { s, legal } = setup({ hand: s => [find(s, 'wildDraw6'), find(s, 'n1', 'red'), find(s, 'n2', 'red'), find(s, 'n0', 'green')] });
+    expect(lihai(s, legal)).toMatchObject({ card: find(s, 'wildDraw6'), color: 'red' });
+  });
+
+  it('as the Roulette victim it names the color it holds most of [HWV18 "The next player chooses a color."]', () => {
+    const { s } = setup({ hand: s => [find(s, 'n1', 'green'), find(s, 'n2', 'green'), find(s, 'n3', 'red')], extra: { pendingChoice: { kind: 'rouletteColor', player: 0 } } });
+    expect(lihai(s, legalActions(s, 0))).toEqual({ type: 'chooseColor', player: 0, color: 'green' });
   });
 
   it('Wild Discard All dumps the costliest color, then names the most frequent survivor', () => {

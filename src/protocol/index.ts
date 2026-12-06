@@ -50,6 +50,7 @@ export const actionSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('draw'), player: seat }),
   z.strictObject({ type: z.literal('pass'), player: seat }),
   z.strictObject({ type: z.literal('coin'), player: seat }),
+  z.strictObject({ type: z.literal('chooseColor'), player: seat, color }),
   z.strictObject({ type: z.literal('call'), player: seat }),
   z.strictObject({ type: z.literal('catch'), player: seat }),
   // Host-only (timers); never in `legal`, and the server rejects them as intents (not in `legalActions`).
@@ -70,6 +71,8 @@ export const gameEventSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('CardsDiscarded'), player: seat, cards }),
   z.strictObject({ type: z.literal('HandsSwapped'), a: seat, b: seat }),
   z.strictObject({ type: z.literal('HandsRotated'), direction: z.union([z.literal(1), z.literal(-1)]) }),
+  z.strictObject({ type: z.literal('HandsShuffled'), player: seat }),
+  z.strictObject({ type: z.literal('ColorChosen'), player: seat, color }),
   z.strictObject({ type: z.literal('CardsDrawn'), player: seat, count, cards: cards.optional() }),
   z.strictObject({ type: z.literal('StackGrew'), total: count }),
   z.strictObject({ type: z.literal('StackResolved'), player: seat, total: count }),
@@ -97,6 +100,8 @@ export const playerViewSchema = z.strictObject({
   activeColor: color.nullable(),
   pendingDraw: z.strictObject({ total: count, lastValue: count }).nullable(),
   catchWindow: z.strictObject({ offender: seat }).nullable(),
+  /** Public: who must answer a blocking choice (Color Roulette victim names the color). */
+  pendingChoice: z.strictObject({ kind: z.literal('rouletteColor'), player: seat }).nullable(),
   winner: seat.nullable(),
   /** Per seat, public facts only. */
   players: z.array(z.strictObject({ count, eliminated: z.boolean(), called: z.boolean() })).max(KNOBS.players.max).readonly(),
@@ -126,6 +131,7 @@ export function viewFor(state: GameState, viewer: Viewer): PlayerView {
     current: state.current, direction: state.direction, activeColor: state.activeColor,
     pendingDraw: state.pendingDraw && { total: state.pendingDraw.total, lastValue: state.pendingDraw.lastValue },
     catchWindow: state.catchWindow && { offender: state.catchWindow.offender },
+    pendingChoice: state.pendingChoice && { kind: state.pendingChoice.kind, player: state.pendingChoice.player },
     winner: state.winner,
     players: state.players.map(p => ({ count: p.hand.length, eliminated: p.eliminated, called: p.called })),
     coins: [...state.coins],

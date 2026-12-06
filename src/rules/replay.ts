@@ -3,7 +3,7 @@ import { validateConfig, type RoomConfig } from './config';
 import { applyAction, startRound, type Action, type CoinSide, type GameEvent, type GameState } from './engine';
 
 /** The rules engine's version; bumps when a rule or RNG consumption order changes (ADR-005). */
-export const RULES_VERSION = 0;
+export const RULES_VERSION = 1;
 
 /** Source of truth for one round (ADR-003): header + every accepted action, in order. */
 export type RoundRecord = {

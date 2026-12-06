@@ -38,9 +38,11 @@ export type TypeDef = {
   readonly finalAttack?: { readonly min: number; readonly others: number };
   /** Wild Sudden Death: every survivor draws up to `mercyLimit - 1`; never eliminates (EC-16). */
   readonly fillTo?: true;
+  /** Classic Wild Shuffle Hands [GDJ85]: every hand is collected, shuffled and dealt out from the player's left. */
+  readonly shuffleHands?: true;
 };
 
-type Fx = Pick<TypeDef, 'draw' | 'skip' | 'reverse' | 'targetDraw' | 'swap' | 'again' | 'discardColor' | 'finalAttack' | 'fillTo'>;
+type Fx = Pick<TypeDef, 'draw' | 'skip' | 'reverse' | 'targetDraw' | 'swap' | 'again' | 'discardColor' | 'finalAttack' | 'fillTo' | 'shuffleHands'>;
 
 const num = (count: number): TypeDef => ({ colored: true, kind: 'number', count });
 const act = (count: number, fx: Fx = {}): TypeDef => ({ colored: true, kind: 'action', count, ...fx });
@@ -55,7 +57,7 @@ export const CARD_TYPES = {
   n5: num(2), n6: num(2), n7: num(2), n8: num(2), n9: num(2), n10: { ...num(2), again: true },
   skip: act(3, { skip: 1 }), reverse: act(3, { reverse: true }), draw2: act(3, { draw: 2 }), draw4: act(2, { draw: 4 }),
   skipAll: act(2), discardAll: act(3),
-  wild: wild(4), wildDraw4: wild(4, { draw: 4 }),
+  wild: wild(4), wildDraw4: wild(4, { draw: 4 }), wildShuffle: wild(1, { shuffleHands: true }),
   wildRevDraw4: wild(8, { draw: 4, reverse: true }), wildDraw6: wild(4, { draw: 6 }), wildDraw10: wild(4, { draw: 10 }),
   wildRoulette: wild(8),
   wildDiscardAll: wild(8, { discardColor: true }), wildRevDraw8: wild(4, { draw: 8, reverse: true }),
@@ -74,9 +76,12 @@ const NO_MERCY: readonly CardType[] = [
   'wildRevDraw4', 'wildDraw6', 'wildDraw10', 'wildRoulette',
 ];
 
-/** Card types in each mode's deck (GDD §3.1). Custom starts from No Mercy. */
+/**
+ * Card types in each mode's deck (GDD §3.1). Custom starts from No Mercy. Normal is the classic 112 deck [GDJ85]
+ * without its 3 Wild Customizable cards (no fixed effect), so 109 cards.
+ */
 export const MODE_TYPES: Record<RoomConfig['mode'], readonly CardType[]> = {
-  normal: ['n0', 'n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'n8', 'n9', 'skip', 'reverse', 'draw2', 'wild', 'wildDraw4'],
+  normal: ['n0', 'n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'n8', 'n9', 'skip', 'reverse', 'draw2', 'wild', 'wildDraw4', 'wildShuffle'],
   noMercy: NO_MERCY,
   expansion: [...NO_MERCY, 'n10', 'wildDiscardAll', 'wildRevDraw8', 'wildFinalAttack', 'wildSuddenDeath'],
   allWild: ['awWild', 'awReverse', 'awSkip', 'awSkipTwo', 'awDraw2', 'awDraw4', 'awTargetDraw2', 'awSwap'],

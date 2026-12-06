@@ -1,4 +1,4 @@
-// GDD AC-1: deck builders produce 108 / 168 / 192 / 112 cards with per-type counts from §3.1.
+// GDD AC-1: deck builders produce 109 / 168 / 192 / 112 cards with per-type counts from §3.1.
 import { describe, expect, it } from 'vitest';
 import { buildDeck, validateConfig, type Card } from '@numerouno/rules';
 import normal from '../../../data/config/modes/normal.json';
@@ -17,15 +17,15 @@ const nums = (from: number, to: number, perColor: number) =>
   Object.fromEntries(Array.from({ length: to - from + 1 }, (_, i) => [`n${from + i}`, perColor * 4]));
 
 describe('buildDeck totals (AC-1)', () => {
-  it.each([[normal, 108], [noMercy, 168], [expansion, 192], [allWild, 112]] as const)('%#: %o builds %i cards', (p, n) => {
+  it.each([[normal, 109], [noMercy, 168], [expansion, 192], [allWild, 112]] as const)('%#: %o builds %i cards', (p, n) => {
     expect(buildDeck(cfg(p))).toHaveLength(n);
   });
 });
 
 describe('buildDeck per-type counts (GDD §3.1)', () => {
-  it('normal matches the standard 108 deck', () => {
+  it('normal matches the classic 112 deck [GDJ85] without the 3 Wild Customizable cards', () => {
     expect(countBy(buildDeck(cfg(normal)))).toEqual({
-      n0: 4, ...nums(1, 9, 2), skip: 8, reverse: 8, draw2: 8, wild: 4, wildDraw4: 4,
+      n0: 4, ...nums(1, 9, 2), skip: 8, reverse: 8, draw2: 8, wild: 4, wildDraw4: 4, wildShuffle: 1,
     });
   });
 

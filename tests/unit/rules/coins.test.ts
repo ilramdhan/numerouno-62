@@ -30,15 +30,15 @@ describe('No Mercy coin (EC-20)', () => {
     expect(plays.some(a => a.type === 'play' && a.card === id('n1:red') && a.coin)).toBe(false);
   });
 
-  it('doubles the stack total; reply legality uses the printed value; the coin is spent', () => {
+  it('doubles the stack total and the reply threshold [JJB29 "applies even when stacking"]; the coin is spent', () => {
     const { state, id } = setup(expansion, base);
     const { state: s, events } = run(state, { type: 'play', player: 0, card: id('wildRevDraw8'), color: 'red', coin: true });
-    expect(s.pendingDraw).toEqual({ total: 16, lastValue: 8 });
+    expect(s.pendingDraw).toEqual({ total: 16, lastValue: 16 });
     expect(s.coins[0]).toBeNull();
     expect(events).toContainEqual({ type: 'CoinUsed', player: 0, side: 'noMercy' });
     expect(s.current).toBe(2); // reverse: the stack travels the new way
     const replies = turn(s, s.current).filter(a => a.type === 'play').map(a => a.type === 'play' && a.card);
-    expect(replies).toContain(id('wildRevDraw8', 'hand', 2));
+    expect(replies).not.toContain(id('wildRevDraw8', 'hand', 2));
     expect(replies).not.toContain(id('wildDraw6', 'hand', 2));
   });
 
@@ -71,13 +71,13 @@ describe('Mercy coin', () => {
     expect([s.players[1]!.eliminated, s.players[1]!.hand.length, s.coins[1], s.pendingDraw, s.current]).toEqual([false, 7, null, null, 2]);
   });
 
-  it('a direct penalty saved by the coin still costs the victim their turn', () => {
+  it('a direct penalty on the attacker\'s turn is not saved: the Mercy coin is "on your turn" only [JJB29] (D5)', () => {
     const { state, id } = setup(expansion, {
       hands: [['draw2:red', 'n1:red'], numbers(23), numbers(5)], top: 'n5:red', pile: numbers(10), coins: [null, 'mercy', null],
       extra: { stackingMode: 'none' },
     });
     const { state: s } = run(state, { type: 'play', player: 0, card: id('draw2:red') });
-    expect([s.players[1]!.eliminated, s.players[1]!.hand.length, s.current]).toEqual([false, 7, 2]);
+    expect([s.players[1]!.eliminated, s.coins[1], s.current]).toEqual([true, 'mercy', 2]);
   });
 
   it('a player without a Mercy coin is still knocked out', () => {
@@ -95,4 +95,13 @@ it('replay carries the coin sides (AC-15)', () => {
   const actions = [{ type: 'coin', player: 0 } as const];
   for (const a of actions) state = applyAction(state, a).state;
   expect(replay({ rulesVersion: RULES_VERSION, config, seed: 5, firstPlayer: 0, coins: [...C3], actions }).state).toEqual(state);
+});
+
+it('a Mercy coin used after drawing clears the drawn card, so it cannot be played from the discard pile', () => {
+  const { state } = setup(expansion, { hands: [['n1:blue', 'n2:blue'], ['n2:green'], ['n3:green']], top: 'n5:red', pile: ['n6:red', ...numbers(10)], coins: ['mercy', null, null] });
+  const drew = run(state, { type: 'draw', player: 0 }).state;
+  expect(drew.drawn).not.toBeNull();
+  const s = run(drew, { type: 'coin', player: 0 }).state;
+  expect(s.drawn).toBeNull();
+  expect(legalActions(s, 0).some(a => a.type === 'play' && s.discardPile.includes(a.card))).toBe(false);
 });

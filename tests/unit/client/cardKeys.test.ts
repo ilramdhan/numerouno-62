@@ -29,13 +29,15 @@ describe('card face → atlas key (card_atlas.json)', () => {
     it(`maps every face of the ${name} deck to an existing key`, () => {
       const faces = facesFor(config);
       expect(faces.length).toBeGreaterThan(0);
-      for (const f of faces) expect(keys.has(cardKey(f)), `${JSON.stringify(f)} → ${cardKey(f)}`).toBe(true);
+      // cellOf, not the raw key: it carries the wildShuffle → wild fallback until that face has atlas art.
+      for (const f of faces) expect(() => cellOf(f), `${JSON.stringify(f)} → ${cardKey(f)}`).not.toThrow();
     });
   }
 
   it('uses every atlas cell: the decks + back + coins cover all 97 keys, so no variant collapses onto its plain face', () => {
     const used = new Set(Object.values(MODES).flatMap(c => facesFor(c).map(cardKey)));
     for (const k of ['back', 'coinNoMercy', 'coinMercy']) used.add(k);
+    used.delete('wildShuffle'); // borrows the wild cell (see cellOf) until it has its own art
     expect([...keys].filter(k => !used.has(k))).toEqual([]);
     expect(used.size).toBe(keys.size);
   });

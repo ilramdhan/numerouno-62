@@ -6,7 +6,7 @@ Research basis: `docs/research/no-mercy-rules.md`, `docs/research/rules-delta-20
 
 ## 1. Overview
 
-One rules engine, five modes selected per room: **Normal** (classic 108-card), **No Mercy** (168-card, mercy elimination), **No Mercy + Expansion** (192 cards + 6 coins), **All Wild** (112 colorless cards), and **Custom** (No Mercy base, every knob host-tunable). A mode is a preset of the `RoomConfig` object defined in Tuning Knobs — the engine implements one state machine parameterized by config, never per-mode code paths. All numeric values live in external data (`data/config/*.json`), never hardcoded.
+One rules engine, five modes selected per room: **Normal** (classic 112-card edition [GDJ85], minus the 3 Wild Customizable cards = 109), **No Mercy** (168-card, mercy elimination), **No Mercy + Expansion** (192 cards + 6 coins), **All Wild** (112 colorless cards), and **Custom** (No Mercy base, every knob host-tunable). A mode is a preset of the `RoomConfig` object defined in Tuning Knobs — the engine implements one state machine parameterized by config, never per-mode code paths. All numeric values live in external data (`data/config/*.json`), never hardcoded.
 
 ## 2. Player Fantasy
 
@@ -16,7 +16,7 @@ Target MDA aesthetics: **Challenge** (survive escalating draw stacks), **Fellows
 
 ### 3.1 Decks per mode
 
-**Normal — 108 cards [std]** (colors R/Y/G/B)
+**Normal — classic 112 [GDJ85/W2087] minus 3 Wild Customizable = 109 cards** (colors R/Y/G/B). Target 500 [W2087].
 
 | Card | Count | Color | Effect | Draw | Points |
 |---|---|---|---|---|---|
@@ -26,7 +26,10 @@ Target MDA aesthetics: **Challenge** (survive escalating draw stacks), **Fellows
 | Reverse | 8 | colored | flip direction; 2p: acts as Skip | 0 | 20 |
 | Draw 2 | 8 | colored | next draws 2, loses turn | 2 | 20 |
 | Wild | 4 | wild | choose color | 0 | 50 |
-| Wild Draw 4 | 4 | wild | choose color; next draws 4, loses turn; playable only with no card of current color in hand (challengeable) | 4 | 50 |
+| Wild Draw 4 | 4 | wild | choose color; next draws 4, loses turn; playable only with no card of current color in hand. Online simplification: an illegal Wild Draw 4 is blocked, so there is no challenge (audit D12) | 4 | 50 |
+| Wild Shuffle Hands | 1 | wild | choose color; collect every surviving hand, shuffle (seeded RNG), deal one at a time starting with the player to your left (next seat in the current direction); a received hand past `mercyLimit - 1` is capped like a swap [GDJ85] | 0 | 50 |
+
+Wild Customizable (3 in the printed deck) is omitted: it has no fixed effect. Custom rooms cover house rules.
 
 **No Mercy — 168 cards**
 
@@ -38,11 +41,11 @@ Target MDA aesthetics: **Challenge** (survive escalating draw stacks), **Fellows
 | Draw 2 | 12 | colored | next draws 2 unless they stack | 2 | 20 |
 | Draw 4 (colored) | 8 (2/color) | colored | next draws 4 unless they stack; matches by color or on another Draw 4 | 4 | 20 |
 | Skip Everyone | 8 (2/color) | colored | all others skipped, you play again | 0 | 20 |
-| Discard All | 12 (3/color) | colored | discard all cards of its color from your hand with it; player chooses which discarded card ends on top and its effect fires [OM] (printed: Discard All itself stays on top — knob `discardAllTop`) | 0 | 20 |
+| Discard All | 12 (3/color) | colored | discard all cards of its color from your hand with it; the extras go UNDER the Discard All, which stays on top and no other effect fires [HWV18] (`discardAllTop: self`). Custom may pick `choose` [OM]: the chosen discarded card ends on top and its effect fires | 0 | 20 |
 | Wild Reverse Draw 4 | 8 | wild | choose color, reverse; next player in NEW direction draws 4, loses turn; stacks as +4. 2p default: you draw 4 yourself unless you stack back (knob) | 4 | 50 |
 | Wild Draw 6 | 4 | wild | choose color; next draws 6, loses turn; stackable | 6 | 50 |
 | Wild Draw 10 | 4 | wild | choose color; next draws 10, loses turn; stackable | 10 | 50 |
-| Wild Color Roulette | 8 | wild | choose color; next draws from deck until that color appears (wilds never match), keeps all, loses turn. Not stackable, not stackable onto | 0 | 50 |
+| Wild Color Roulette | 8 | wild | played with no color; **the next player chooses a color** [HWV18] (turn timeout: the color they hold most of), then draws from deck until that color appears (wilds never match), keeps all, loses turn. Not stackable, not stackable onto | 0 | 50 |
 
 No plain Wild and no Wild Draw 4 exist in this deck. No Wild Draw 4 challenge rule.
 
@@ -55,7 +58,7 @@ No plain Wild and no Wild Draw 4 exist in this deck. No Wild Draw 4 challenge ru
 | Wild Reverse Draw 8 | 4 | wild | choose color, reverse; next player in NEW direction draws 8, loses turn; stacks as +8 | 8 | 50 |
 | Wild Final Attack | 2 | wild | choose color; reveal your WHOLE hand (keep it); next player loses turn and draws 1 per Action/Wild card revealed (numbers don't count); 7+ Action/Wilds → next player draws 25 AND all others draw 5 | var | 50 |
 | Wild Sudden Death | 2 | wild | choose color; all players including you draw until holding 24 | 0 | 50 |
-| Coins (JJB29) | 6 | — | one per player; each player declares the Mercy or No Mercy side at game START; usable once per game, on your own turn, any time during it. **No Mercy coin**: doubles the penalty of a Draw card you play (e.g. Reverse Draw 8 → 16); the doubled value counts in stacks. **Mercy coin**: immediately discard your ENTIRE hand to the BOTTOM of the discard pile and draw 7 fresh — usable even at the moment a mercy knockout would trigger (reaction timing: see Open Items) | — | 0 |
+| Coins (JJB29) | 6 | — | one per player; each player declares the Mercy or No Mercy side at game START; usable once per game, on your own turn, any time during it. **No Mercy coin**: doubles the penalty of a Draw card you play (e.g. Reverse Draw 8 → 16); the doubled value counts in stacks, both in the total and as the value the next reply must meet [JJB29 "the new value of the penalty applies even when stacking"]. **Mercy coin**: immediately discard your ENTIRE hand to the BOTTOM of the discard pile and draw 7 fresh — usable even at the moment a mercy knockout would trigger **on your own turn** (e.g. drawing a stack or draw-until-playable). A knockout on someone else's turn (their Draw card without stacking, Final Attack, Sudden Death) is not saved. The save fires automatically (ponytail: no decline prompt) | — | 0 |
 
 **All Wild — 112 cards** (no colors; everything playable on anything; no stacking). Effects, scoring (Wild 20 / others 50, to 500), call penalty 2 and start-card rule verified against official Mattel sheet HHL33 (docs/research/all-wild.pdf). Per-card counts are not printed on the sheet; counts below from [GH].
 
@@ -77,7 +80,7 @@ No plain Wild and no Wild Draw 4 exist in this deck. No Wild Draw 4 challenge ru
 1. Deal `handSize` (default 7) to each of N players (v1: 2–10). Flip start card (see 3.6).
 2. On your turn: play one legal card, or draw per the mode's draw rule. Resolve effect. Win check: hand = 0 → round over (last-card effects still resolve for Forced Swap only; draw effects on a winning card do not execute).
 3. Matching rule: **Normal/No Mercy/Expansion** — play matches top card's color, or its number/symbol; wilds on anything. While a draw stack is active, only a legal stacking card may be played (color irrelevant). **All Wild** — anything on anything.
-4. Draw rule: **No Mercy/Expansion/Custom** default — draw until you get a playable card, then MUST play it. **Normal [std]** — draw one; MAY play it if legal, else keep. **All Wild [HHL33]** — drawing is voluntary even with playable cards; draw one, then MUST play it or pass.
+4. Draw rule: **No Mercy/Expansion/Custom** default — draw until you get a playable card, then MUST play it. **Normal [W2087]** — you may draw instead of playing, even holding a playable card; draw one; MAY play it if legal, else keep. **All Wild [HHL33]** — drawing is voluntary even with playable cards; draw one, then MUST play it or pass.
 
 ### 3.3 Stacking (No Mercy / Expansion / Custom; room option)
 
@@ -107,7 +110,7 @@ A Draw 2/4/6/8/10 or Wild Reverse Draw 4/8 played onto a pending draw passes the
 
 ### 3.6 Start card
 
-Default (`startCardBehavior: 'redraw'`, printed rule): if the flipped start card is an action or wild, put it at the bottom and flip again until a number appears. Option `'resolve'`: the start card's effect resolves immediately against the first player [OM]. **Normal [std]**: action-card effects resolve, except a flipped Wild Draw 4 is returned into the deck and reflipped; a flipped Wild lets the first player choose the color. **All Wild**: first flipped action card's effect is ignored.
+Default (`startCardBehavior: 'redraw'`, printed rule): if the flipped start card is an action or wild, put it at the bottom and flip again until a number appears. Option `'resolve'`: the start card's effect resolves immediately against the first player [OM] (not implemented). **Normal**: the current classic sheet [W2087 2021] also says to ignore an action start card and flip again, so Normal uses `redraw` (audit D11). **All Wild**: first flipped action card's effect is ignored.
 
 ## 4. Formulas
 
@@ -129,12 +132,12 @@ Example (No Mercy, 4 players, 1 eliminated): hands of 2 survivors score 3+9+20 =
 
 ### 4.2 Match target
 
-`targetPoints = round(baseTarget × N / 6)` where `baseTarget` = 1000 (Normal, No Mercy, Expansion) or 500 (All Wild), N = players at match start.
+`targetPoints = round(baseTarget × N / 6)` where `baseTarget` = 1000 (No Mercy, Expansion) or 500 (Normal [W2087], All Wild). The N/6 scaling is a house choice; the sheets print a fixed target (audit D6), N = players at match start.
 
 | N | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 |---|---|---|---|---|---|---|---|---|---|
 | base 1000 | 333 | 500 | 667 | 833 | 1000 | 1167 | 1333 | 1500 | 1667 |
-| base 500 (All Wild) | 167 | 250 | 333 | 417 | 500 | 583 | 667 | 750 | 833 |
+| base 500 (Normal, All Wild) | 167 | 250 | 333 | 417 | 500 | 583 | 667 | 750 | 833 |
 
 First player to reach `targetPoints` at the end of any round wins the match. If several cross in the same round, the highest cumulative total wins.
 
@@ -151,7 +154,7 @@ Numbered for traceability from unit tests (`tests/unit/rules/`):
 3. Stack directed at an already-eliminated seat: skip to the next survivor.
 4. Wild Reverse Draw 4 onto a +6 stack: illegal in `official`, legal in `house`/`casual`; when legal, direction flips and the stack travels the new way.
 5. Wild Reverse Draw 4/8 with 2 players: default `self` — the player draws unless they stack back; knob `opponent` sends it across.
-6. Color Roulette with empty draw pile: reshuffle discards (keep top); if no card of the chosen color exists anywhere, stop when exhausted. Wilds never satisfy the color. Roulette can never be played in response to a stack.
+6. Color Roulette: the victim names the color before drawing (`pendingChoice`; only `chooseColor` and off-turn call/catch are legal meanwhile). With empty draw pile: reshuffle discards (keep top); if no card of the chosen color exists anywhere, stop when exhausted. Wilds never satisfy the color. Roulette can never be played in response to a stack.
 7. Reshuffle: eliminated players' set-aside hands join the new draw pile (`mercyHandReturns: true`).
 8. Last card is Skip/Reverse/Draw/Discard All/Wild Draw 10: winner wins, no effect executes — **except** All Wild Forced Swap, where the swap resolves and the other player wins.
 9. Reverse with 2 players = Skip. Skip Everyone with 2 players = Skip. Skip Everyone with eliminations counts only survivors in its lap.
@@ -165,7 +168,7 @@ Numbered for traceability from unit tests (`tests/unit/rules/`):
 17. 10 "Play Again" as last card: hand 0 → win; the extra turn is void.
 18. Targeted Draw Two (All Wild): target draws 2 but keeps their turn — turn order unchanged.
 19. Degenerate strategy watch: `casual` stacking plus `actionPointValue: 10` makes draw-hoarding dominant; mitigation is the mercy cap plus default `official` mode. Hoarding Discard All for instant wins is healthy mastery (Sirlin), not an exploit — no mitigation.
-20. Coins (JJB29): side declared at game start; one use per game, on your own turn. No Mercy coin doubles only the Draw card played with it; the doubled amount adds to the accumulated stack total, while stack-reply legality still compares against the card's printed value (interpretation — see Open Items). Only one coin may apply per penalty event. Mercy coin at the knockout moment: discard-and-draw-7 resolves instead of elimination (reaction timing — see Open Items).
+20. Coins (JJB29): side declared at game start; one use per game, on your own turn. No Mercy coin doubles only the Draw card played with it; the doubled amount adds to the accumulated stack total and becomes the value a reply must meet (a coin-doubled Draw 4 needs an 8+ reply) [JJB29]. Only one coin may apply per penalty event. Mercy coin at a knockout on your own turn: discard-and-draw-7 resolves instead of elimination; on another player's turn it does not [JJB29 "on your turn"].
 
 ## 6. Dependencies
 
@@ -197,38 +200,43 @@ All values data-driven; defaults shown are the No Mercy preset unless noted. Cat
 | `mercyHandReturns` | bool | — | true | C |
 | `sevenZeroEnabled` | bool | — | true (false: Normal [std]) | C |
 | `sevenSwapMandatory` | bool | — | true | F |
-| `drawRule` | enum | untilPlayable / drawOne | untilPlayable (drawOne: Normal, All Wild) | C |
+| `drawRule` | enum | untilPlayable / drawOne | untilPlayable (drawOne: Normal, All Wild). `drawOne` also allows a voluntary draw while holding a playable card [W2087, HHL33] | C |
 | `mustPlayDrawn` | bool | — | true (false: Normal [std]) | F |
 | `turnTimerSec` | int | 15–180 | 60 (PRD; [OM] uses 120); 3 consecutive timeouts eliminate | G |
 | `catchWindowSec` | int | 3–15 | 8 | G |
 | `callPenalty` | int | 0–10 | 2 (printed; [OM] online = 10 — user to confirm) | C |
 | `actionPointValue` | enum | 20 / 10 | 20 | C |
-| `baseTarget` | int | 200–2000 | 1000 (500: All Wild); target = round(base×N/6) | C |
+| `baseTarget` | int | 200–2000 | 1000 (500: Normal, All Wild); target = round(base×N/6) | C |
 | `coinsEnabled` | bool | — | false (true: Expansion) | G |
 | `startCardBehavior` | enum | redraw / resolve | redraw | F |
 | `revDraw4TwoPlayer` | enum | self / opponent | self | F |
-| `discardAllTop` | enum | choose / self | choose [OM] | F |
+| `discardAllTop` | enum | choose / self | self [HWV18] (choose [OM]: Custom only) | F |
 | `disconnectGraceSec` | int | 10–60 | 45 (PRD; [OM] uses 20) | G |
 
 ## 8. Acceptance Criteria
 
 Functional (each becomes a deterministic unit test; seeded RNG):
 
-1. Deck builders produce exactly 108 / 168 / 192 / 112 cards for the four fixed modes, with per-type counts matching §3.1.
+1. Deck builders produce exactly 109 / 168 / 192 / 112 cards for the four fixed modes, with per-type counts matching §3.1.
 2. Given a pending +4 in `official` mode, playing a +2 is rejected; +4/+6/+8/+10 accepted; in `casual`, +2 is accepted.
 3. Given a pending stack of +2,+4,+10 and no reply, the victim's hand grows by exactly 16 and their turn is skipped.
 4. Given a player at 23 cards receiving a +6, they are eliminated after the 2nd drawn card; the remaining 4 are not drawn; stack total is 0 afterward.
 5. Given 2 players and one elimination, the round ends; given 5 players, play continues until one survivor.
 6. Given a 7-swap targeting a 30-card hand (post-penalty impossible by rule, boundary test at 24+k), the receiver's hand is capped at 24 and the excess goes under the discard top.
-7. Given Color Roulette choosing red with no red cards left anywhere, drawing stops when the deck (after one reshuffle) is exhausted; drawn wilds never end it.
+7. Given Color Roulette, the player who played it names no color; the next player names it (red), then draws. With no red cards left anywhere, drawing stops when the deck (after one reshuffle) is exhausted; drawn wilds never end it.
 8. Given a player dropping to 1 card without calling and an opponent catching at t < catchWindow and before the next action, the offender draws `callPenalty`; at t >= window or after the next action, no penalty.
 9. Given Discard All reducing a hand to 0, the round ends with no call penalty.
 10. Given All Wild Forced Swap played as last card, the swap target wins the round.
 11. Given winner W, survivors' hands {3,9,Skip} and {Wild Draw 10, Wild Draw 6} and 1 elimination, W scores 3+9+20+50+50+250 = 382.
-12. Given N=4, `baseTarget` 1000 → target 667; All Wild N=4 → 333.
+12. Given N=4, `baseTarget` 1000 → target 667; Normal or All Wild N=4 → 333.
 13. Given two players tied on cumulative points, the one with more round wins places higher; tied again → higher best round; tied again → shared place.
 14. Given any knob set to a value outside its §7 range, config validation rejects the room.
 15. Given identical seed + config + action log, the engine reproduces the identical final state (purity/determinism).
+16. Given Normal and a playable card in hand, drawing is still legal [W2087]; in No Mercy it is not [HWV18].
+17. Given a No Mercy coin on a Draw 4 (pending +8), only an 8+ draw card may stack on it [JJB29].
+18. Given a Mercy coin holder knocked out on another player's turn, they are eliminated and keep the coin; knocked out while drawing on their own turn, the coin fires [JJB29].
+19. Given Wild Shuffle Hands with hands of 2/1/2 (excluding the played card), the same 5 cards are redealt one at a time starting with the next seat (1, 2, 0, 1, 2), so seat 0 ends with 1 and seats 1 and 2 with 2 each; the chosen color is active [GDJ85].
+20. Given the official No Mercy / Expansion presets, Discard All stays on top and no discarded card's effect fires [HWV18].
 
 Experiential (playtest validation): a 4-player No Mercy round averages 3–7 minutes (bot-sim median 4.1, p90 6.5 min, 2026-12-05 — revised from 8–15, which assumed a full match; human stopwatch check pending); players can always see the pending stack total and why a card is unplayable within 0.5 s of attempting it; eliminations read as dramatic, not confusing (post-round survey).
 
@@ -238,5 +246,6 @@ The three former TBDs (Mercy coin, 10 matching, Final Attack wording) are **reso
 
 | Item | Question | Engine default |
 |---|---|---|
-| Mercy coin reaction timing | JJB29 says usable "even if you would have been knocked out" — strictly on-turn, or as an off-turn reaction at the knockout moment? | reaction allowed exactly at the knockout trigger (and freely on own turn); any other off-turn use disallowed |
-| No Mercy coin in stack-legality | the doubled value adds to the accumulated total, but does stack-reply legality compare against the printed value or the doubled one? | legality uses the printed value (official mode: >= last card's printed draw value); only the total doubles — simplest consistent reading of "value rule = last card's value" |
+| Mercy coin reaction timing | JJB29 says usable "even if you would have been knocked out" — strictly on-turn, or as an off-turn reaction at the knockout moment? | **Superseded 2026-12-06 (audit D5, follow the official sheet):** only on your own turn, including a knockout while drawing on your turn; still automatic (no decline prompt) |
+| No Mercy coin in stack-legality | the doubled value adds to the accumulated total, but does stack-reply legality compare against the printed value or the doubled one? | **Superseded 2026-12-06 (audit D4):** the doubled value; JJB29 "the new value of the penalty applies even when stacking" |
+| Hot-seat (pass-and-play) | one device, hidden hands passed between players? | **Cut from v1 (2026-12-06, audit Q5).** Rooms on separate phones plus bots cover the need; revisit if playtests ask |

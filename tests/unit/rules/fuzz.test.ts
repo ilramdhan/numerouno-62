@@ -31,7 +31,7 @@ function check(s: GameState) {
   }
 }
 
-const RARE = new Set(['call', 'catch', 'coin']);
+const RARE = new Set(['call', 'catch', 'coin', 'chooseColor']);
 
 /**
  * One random legal action from any seat. Uniform picks rarely shrink a hand to ≤ 2 cards, so:
@@ -78,5 +78,5 @@ it('random legal games keep every invariant and replay identically', () => {
     expect(replay({ rulesVersion: RULES_VERSION, config, seed, firstPlayer, coins: seatCoins, actions })).toEqual({ state, events });
   }), { numRuns: 200, seed: 13 });
   // The fuzz must keep reaching the rare paths, or it silently stops testing them.
-  for (const k of ['coin', 'play+coin', 'call', 'call off-turn', 'catch off-turn']) expect(seen.get(k) ?? 0, k).toBeGreaterThan(0);
+  for (const k of ['coin', 'play+coin', 'call', 'call off-turn', 'catch off-turn', 'chooseColor']) expect(seen.get(k) ?? 0, k).toBeGreaterThan(0);
 }, 120_000);

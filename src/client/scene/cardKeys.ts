@@ -42,7 +42,8 @@ export function cardKey(face: CardFace): string {
 
 /** The atlas cell of a face. Throws when the shipped atlas has no such face. */
 export function cellOf(face: CardFace): AtlasCell {
-  const cell = byKey.get(cardKey(face));
+  // ponytail: Wild Shuffle Hands has no atlas art yet, so it borrows the plain wild face; drop when the atlas gains `wildShuffle`.
+  const cell = byKey.get(cardKey(face)) ?? (cardKey(face) === 'wildShuffle' ? byKey.get('wild') : undefined);
   if (!cell) throw new RangeError(`no atlas cell for ${cardKey(face)} (${JSON.stringify(face)})`);
   return cell;
 }

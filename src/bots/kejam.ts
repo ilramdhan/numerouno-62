@@ -96,7 +96,7 @@ function evaluate(s: GameState, me: number): number {
   return strongest - value(mine) - danger;
 }
 
-const isTurn = (a: Action) => a.type === 'play' || a.type === 'draw' || a.type === 'pass' || a.type === 'coin';
+const isTurn = (a: Action) => a.type === 'play' || a.type === 'draw' || a.type === 'pass' || a.type === 'coin' || a.type === 'chooseColor';
 
 /**
  * Kejam: calls MERCY first; off turn it catches like Lihai. On its turn it scores each candidate by the mean over K

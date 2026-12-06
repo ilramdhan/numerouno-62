@@ -38,6 +38,8 @@ export function lihaiScores(state: GameState, legal: readonly Action[]): number[
     if (a.type === 'call') return W.call;
     if (a.type === 'catch') return W.catch;
     if (a.type === 'draw' || a.type === 'pass') return W.draw;
+    // Roulette victim (D1): name the color it holds most of, so the matching card likely comes up soon.
+    if (a.type === 'chooseColor') return hand.filter(h => cards[h]!.color === a.color).length;
     if (a.type === 'coin') return hand.length >= config.mercyLimit - 3 ? W.mercyCoin : W.mercyCoinIdle;
     if (a.type !== 'play') return -Infinity; // host-only forfeit/closeCatch never appear in `legal`
     const card = cards[a.card]!;

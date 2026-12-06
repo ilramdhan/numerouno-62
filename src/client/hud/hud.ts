@@ -52,7 +52,12 @@ export function createHud(parent: HTMLElement, send: (a: Action) => void, opts: 
   const ampun = createAmpun(type => { if (view) { const a = view.legal.find(x => x.type === type); if (a) send(a); } });
   const draw = btn('hud-draw', STR.draw, () => { const a = view?.legal.find(x => x.type === 'draw'); if (a) send(a); });
   const pass = btn('hud-pass', STR.pass, () => { const a = view?.legal.find(x => x.type === 'pass'); if (a) send(a); });
-  const picker = createPicker((f: Field, v) => { chosen = { ...chosen, [f]: v }; tryPlay(); }, () => { pending = -1; chosen = {}; });
+  const picker = createPicker((f: Field, v) => {
+    // Color Roulette victim (D1): the pick is a chooseColor answer, not part of a card play.
+    const answer = pending < 0 && view?.legal.find(a => a.type === 'chooseColor' && a.color === v);
+    if (answer) { send(answer); return; }
+    chosen = { ...chosen, [f]: v }; tryPlay();
+  }, () => { pending = -1; chosen = {}; });
   const dock = document.createElement('div'); dock.className = 'hud-dock';
   const strip = document.createElement('div'); strip.className = 'hud-strip';
   strip.append(ownMeter.el, draw, pass);
@@ -78,7 +83,8 @@ export function createHud(parent: HTMLElement, send: (a: Action) => void, opts: 
     rawView = v; locked_ = locked;
     view = locked ? { ...v, legal: [] } : v;
     const d = opts.debug, lim = v.config.mercyLimit;
-    const ps = pending >= 0 ? pickerState(view.legal, pending, chosen) : { kind: 'closed' as const };
+    const roulette = view.legal.filter(a => a.type === 'chooseColor').map(a => (a as { color: string }).color);
+    const ps = pending >= 0 ? pickerState(view.legal, pending, chosen) : roulette.length ? { kind: 'choose' as const, field: 'color' as const, options: roulette } : { kind: 'closed' as const };
     picker.update(d.picker ? { kind: 'choose', field: 'color', options: ['red', 'yellow', 'green', 'blue'] } : ps, s => seatName(v, s), id => cardLabel(v.cards[id]!.type));
     seats.update(v, seatsState(v, f.fx));
     ownMeter.el.hidden = !v.config.mercyEnabled;

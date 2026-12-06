@@ -85,7 +85,7 @@ describe('catching a missed call (AC-8, EC-12)', () => {
 
   it('Discard All straight to 0 wins with no window (AC-9)', () => {
     const { state, id } = setup(noMercy, { hands: [['discardAll:red', 'n1:red'], ['n4:green'], ['n6:green']], top: 'n5:red' });
-    const s = run(state, { type: 'play', player: 0, card: id('discardAll:red'), top: id('discardAll:red') }).state;
+    const s = run(state, { type: 'play', player: 0, card: id('discardAll:red') }).state;
     expect([s.winner, s.catchWindow]).toEqual([0, null]);
   });
 });

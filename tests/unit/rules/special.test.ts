@@ -5,6 +5,9 @@ import { numbers, run, setup } from './fixtures';
 import noMercy from '../../../data/config/modes/noMercy.json';
 import normal from '../../../data/config/modes/normal.json';
 
+/** [OM] house rule (Custom only since M4-RULES-01 / D2): the player picks which discarded card ends on top. */
+const houseTop = { ...noMercy, discardAllTop: 'choose' };
+
 const sizes = (s: GameState) => s.players.map(p => p.hand.length);
 const allCards = (s: GameState) =>
   [...s.drawPile, ...s.discardPile, ...s.outOfPlay, ...s.players.flatMap(p => p.hand)].sort((a, b) => a - b);
@@ -99,7 +102,7 @@ describe('0: hands rotate', () => {
 
 describe('Discard All', () => {
   it('discards every card of its color; the chosen card ends on top and its effect fires (EC-10)', () => {
-    const { state, id } = setup(noMercy, {
+    const { state, id } = setup(houseTop, {
       hands: [['discardAll:red', 'n3:red', 'draw2:red', 'n1:blue'], ['n2:green'], ['n4:green']], top: 'n5:red', pile: numbers(2),
     });
     const tops = legalActions(state, 0).flatMap(a => (a.type === 'play' && a.card === id('discardAll:red') ? [a.top] : []));
@@ -112,15 +115,15 @@ describe('Discard All', () => {
   });
 
   it('a chosen 7 on top needs a target and swaps', () => {
-    const { state, id } = setup(noMercy, { hands: [['discardAll:red', 'n7:red', 'n1:blue'], ['n2:green', 'n3:green'], ['n4:green']], top: 'n5:red' });
+    const { state, id } = setup(houseTop, { hands: [['discardAll:red', 'n7:red', 'n1:blue'], ['n2:green', 'n3:green'], ['n4:green']], top: 'n5:red' });
     expect(legalActions(state, 0)).toContainEqual({ type: 'play', player: 0, card: id('discardAll:red'), top: id('n7:red'), target: 2 });
     const s = run(state, { type: 'play', player: 0, card: id('discardAll:red'), top: id('n7:red'), target: 1 }).state;
     expect(s.players[0]!.hand).toEqual(state.players[1]!.hand);
   });
 
-  it('with discardAllTop self the Discard All stays on top and nothing else fires', () => {
+  it('official [HWV18 extras go under the Discard All]: it stays on top and nothing else fires', () => {
     const { state, id } = setup(noMercy, {
-      hands: [['discardAll:red', 'draw2:red', 'n1:blue'], ['n2:green'], ['n4:green']], top: 'n5:red', extra: { discardAllTop: 'self' },
+      hands: [['discardAll:red', 'draw2:red', 'n1:blue'], ['n2:green'], ['n4:green']], top: 'n5:red',
     });
     expect(legalActions(state, 0)).toContainEqual({ type: 'play', player: 0, card: id('discardAll:red') });
     const s = run(state, { type: 'play', player: 0, card: id('discardAll:red') }).state;
@@ -128,14 +131,14 @@ describe('Discard All', () => {
   });
 
   it('emptying the hand wins the round and no effect fires (AC-9, EC-10)', () => {
-    const { state, id } = setup(noMercy, { hands: [['discardAll:red', 'draw2:red'], ['n2:green'], ['n4:green']], top: 'n5:red' });
+    const { state, id } = setup(houseTop, { hands: [['discardAll:red', 'draw2:red'], ['n2:green'], ['n4:green']], top: 'n5:red' });
     const { state: s, events } = run(state, { type: 'play', player: 0, card: id('discardAll:red'), top: id('draw2:red') });
     expect([s.phase, s.winner, s.pendingDraw]).toEqual(['roundOver', 0, null]);
     expect(events.at(-1)).toEqual({ type: 'RoundEnded', winner: 0 });
   });
 
   it('holding only the Discard All: play it and win (EC-10)', () => {
-    const { state, id } = setup(noMercy, { hands: [['discardAll:red'], ['n2:green'], ['n4:green']], top: 'n5:red' });
+    const { state, id } = setup(houseTop, { hands: [['discardAll:red'], ['n2:green'], ['n4:green']], top: 'n5:red' });
     expect(run(state, { type: 'play', player: 0, card: id('discardAll:red'), top: id('discardAll:red') }).state.winner).toBe(0);
   });
 });
