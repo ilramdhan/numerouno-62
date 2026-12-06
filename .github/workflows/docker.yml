@@ -11,4 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # Build-only: compose interpolates required vars even for build; a dummy value, never used at runtime.
       - run: docker compose build
+        env:
+          JWT_SECRET: ci-build-only-not-a-secret-0000000000

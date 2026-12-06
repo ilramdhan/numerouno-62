@@ -1,1 +1,4 @@
 packages: ["src/*"]
+# esbuild (via tsx, server dev runner) has a postinstall; pnpm 12 fails CI on unapproved build scripts.
+allowBuilds:
+  esbuild: true
