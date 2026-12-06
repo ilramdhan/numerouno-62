@@ -62,7 +62,7 @@ export const CARD_TYPES = {
   wildRoulette: wild(8),
   wildDiscardAll: wild(8, { discardColor: true }), wildRevDraw8: wild(4, { draw: 8, reverse: true }),
   wildFinalAttack: wild(2, { finalAttack: { min: 7, others: 5 } }), wildSuddenDeath: wild(2, { fillTo: true }),
-  // All Wild counts are [GH] (Mattel HHL33 prints none) — Open Q1, correct via cardCounts.
+  // All Wild counts are [GH] (the official sheet HHL33 prints none) — Open Q1, correct via cardCounts.
   awWild: aw(54), awReverse: aw(14, { reverse: true }), awSkip: aw(14, { skip: 1 }), awSkipTwo: aw(6, { skip: 2 }),
   awDraw2: aw(10, { draw: 2 }), awDraw4: aw(6, { draw: 4 }), awTargetDraw2: aw(4, { targetDraw: 2 }), awSwap: aw(4, { swap: true }),
 } as const satisfies Record<string, TypeDef>;

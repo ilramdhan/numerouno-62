@@ -36,6 +36,10 @@ jobs:
       - name: Build and check bundle budget
         run: pnpm build && pnpm check:bundle
 
+      # Trademark guard (M4-E5-S01): no "UNO"/"Mattel" in src, data, assets or the built output.
+      - name: Legal check
+        run: pnpm check:legal
+
       # Playwright launches the runner's Chrome, the browser
       # .claude/scripts/page-shot.sh finds, so no browser is downloaded.
       - name: Run Tests

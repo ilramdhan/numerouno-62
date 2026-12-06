@@ -31,7 +31,7 @@ done from code alone.
 2. **Readable first.** Every card must be identifiable at **160 px wide on a 6-inch phone**, and in a
    hand fan where only the left ~35% of each card shows (so the **top-left corner index alone** must
    identify the card).
-3. **Familiar to UNO players without copying UNO.** Players will arrive knowing the genre. So:
+3. **Familiar to players of the genre without copying any existing game.** Players will arrive knowing the genre. So:
    one big symbol in the centre; numbers are just the numeral; action meanings use the conventions
    players already read instantly — skip = circle with a diagonal slash, reverse = two arrows chasing
    in a loop, draw-N = big "+N", wild = multicolour/multi-shape motif. The *style* is ours; the

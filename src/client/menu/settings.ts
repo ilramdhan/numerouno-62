@@ -1,6 +1,7 @@
 import { el, type Screen } from './dom';
 import type { MenuEvent, MenuState, Settings } from './state';
 import { MSTR } from './strings';
+import { t } from '../i18n';
 import { ARENA_BUILT } from '../scene/arenaUrls';
 
 /** Settings: language, motion profile, mute, player count 2-10, bot mix, arena (only the arenas this build carries). Stored by the menu; the audio layer reads `muted` when it exists. */
@@ -26,6 +27,13 @@ export function createSettings(get: () => MenuState, send: (e: MenuEvent) => voi
   field(MSTR.language, lang, 'set-lang'); field(MSTR.motion, motion, 'set-motion'); field(MSTR.players, players, 'set-players'); field(MSTR.botMix, mix, 'set-mix'); field(MSTR.muted, muted, 'set-muted'); field(MSTR.quality, quality, 'set-quality');
   if (arena.options.length > 1) field(MSTR.arena, arena, 'set-arena'); // the single-file build carries Warung only: no choice to show
   const foot = el('div', 'menu-foot'), b = el('button', 'menu-btn menu-primary', MSTR.back, { type: 'button' }); b.onclick = back; foot.append(b);
-  root.append(form, foot);
+  // Privacy policy (M4-E5-S01): in-app so it works offline and in the single-file build; text comes from the i18n tables (id + en).
+  const privacy = el('section', 'menu-privacy', '', { 'aria-labelledby': 'menu-priv-h', id: 'menu-privacy' }); privacy.hidden = true;
+  privacy.append(el('h2', 'menu-title', t('privacy.title'), { id: 'menu-priv-h' }));
+  for (let i = 1; i <= 5; i++) privacy.append(el('p', 'history-meta', t(`privacy.p${i}`)));
+  const privBtn = el('button', 'menu-btn', t('privacy.link'), { type: 'button', 'aria-controls': 'menu-privacy', 'aria-expanded': 'false' });
+  privBtn.onclick = () => { privacy.hidden = !privacy.hidden; privBtn.setAttribute('aria-expanded', String(!privacy.hidden)); if (!privacy.hidden) privacy.scrollIntoView?.({ block: 'nearest' }); };
+  foot.append(privBtn);
+  root.append(form, privacy, foot);
   return { root, update() { const s = get().settings; lang.value = s.lang; motion.value = s.motion; mix.value = s.botMix; quality.value = s.quality; arena.value = ARENA_BUILT(s.arena) ? s.arena : 'warung'; if (document.activeElement !== players) players.value = String(s.players); muted.checked = s.muted; } };
 }
