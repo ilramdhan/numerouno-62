@@ -198,7 +198,10 @@ let wasIdle = true;
 const AUTO_DELAY = 0.4; // ponytail: debug auto-play pace for ?play=bots; the real turn pacing is S04's
 const take = (m: FromWorker): void => {
   busy = false;
-  if (m.type === 'update') { latest = !online && lastStart && !m.view.names ? { ...m.view, names: botNames(lastStart.seats, l => t('bot.name', { l: t(`bot.${l}`) })) } : m.view; anim.push(online ? m : { ...m, view: latest }); } else { console.error(`host: ${m.message}`); hud?.hint(m.message); }
+  if (m.type === 'update') {
+    // AUDIO-CUES-01: Sudden Death is one table-wide sting + caption banner + rim VFX (static tint in reduced motion); the cue is not sound-only.
+    if (m.events.some(e => e.type === 'CardPlayed' && m.view.cards[e.card]?.type === 'wildSuddenDeath')) { playCue('suddenDeath'); vfxCue('suddenDeath', 0, 0); }
+    latest = !online && lastStart && !m.view.names ? { ...m.view, names: botNames(lastStart.seats, l => t('bot.name', { l: t(`bot.${l}`) })) } : m.view; anim.push(online ? m : { ...m, view: latest }); } else { console.error(`host: ${m.message}`); hud?.hint(m.message); }
 };
 function humanAct(): void { // only once the latest snapshot is on screen and it is our turn
   if (online || !match || busy || !anim.idle || latest?.phase !== 'playing' || latest.current !== latest.me) return;
@@ -263,7 +266,7 @@ async function startOnline(snap: Parameters<NonNullable<Parameters<typeof create
   await buildTable(snap.view.players.length, 'auto');
   busy = true;
   activeNet = net;
-  online = (await import('./net/online')).createOnline(net, { onMessage: take, idle: () => anim.idle, onEnd: e => post?.online(e) });
+  online = (await import('./net/online')).createOnline(net, { onMessage: take, idle: () => anim.idle, onEnd: e => post?.online(e), cue: n => playCue(n) });
   if (room) online.handle(room); // the lobby already holds the display names the adapter has not seen
   online.handle(snap);
 }
@@ -280,7 +283,7 @@ async function buildTable(players: number, pick: 'auto' | ProfileName): Promise<
   warung.scene.add(avatars.group);
   if (motion.particles && !vfx) void Promise.all([import('./scene/vfx'), assets.loadVfxAtlas()]).then(([m, tex]) => { vfx = m.createVfx(tex, mobileVfx, { ...vfxCfg, pool: { capMobile: Math.min(vfxCfg.pool.capMobile, q.particleCap), capDesktop: Math.min(vfxCfg.pool.capDesktop, q.particleCap) } } as never); warung.scene.add(vfx.group); });
   const reduced = motionName === 'reduced';
-  void import('./hud/hud').then(m => { hud = m.createHud(document.body, send, { reduced, debug: m.parseHudDebug(params.get('hud')) }); });
+  void import('./hud/hud').then(m => { hud = m.createHud(document.body, send, { reduced, debug: m.parseHudDebug(params.get('hud')), onColorHover: i => playCue('colorHover', { player: i }) }); });
   void import('./hud/postgame').then(m => { post = m.createPostgame(document.body, { project: projectSeat, onNext: nextRound, onRematch: rematch, onMenu: leaveMatch }); });
 }
 const pm = new THREE.Matrix4(), pq = new THREE.Quaternion(), pr = new THREE.Quaternion(), pe = new THREE.Euler(), pp = new THREE.Vector3(), ps = new THREE.Vector3();
@@ -302,6 +305,11 @@ function drawTable(): void {
   warung.camera.position.set(camView.position.x, camView.position.y, camView.position.z);
   warung.camera.lookAt(camView.target.x, camView.target.y, camView.target.z);
   hud?.update(f, busy || !anim.idle);
+  { // AUDIO-CUES-01 mercyDanger: once, when the own hand enters the meter's danger zone
+    const own = f.view && f.view.me >= 0 && f.view.config.mercyEnabled && !f.view.players[f.view.me]?.eliminated && anim.idle ? f.view.hand.length : null;
+    if (own !== null && f.view && mercyDangerEdge(prevOwn, own, f.view.config.mercyLimit, cueCfg)) playCue('mercyDanger');
+    prevOwn = own;
+  }
   if (f.view) post?.frame(f.view, anim.idle && !busy, projectSeat);
 }
 const CVD: Record<string, string> = { // Machado 2009, severity 1.0
@@ -389,6 +397,10 @@ function vfxCue(cue: Parameters<AudioLayer['cue']>[0], player: number, total: nu
 let audio: { ac: AudioContext; out: GainNode } | null = null, muted = false;
 // M4-E2-S02 audio layer: a dynamic import after the first gesture (or the first cue, for its caption), so it stays out of the boot chunk.
 type AudioLayer = import('./audio/audio').AudioLayer;
+import cuesJson from '../../data/config/cues.json';
+import { loadCueConfig, mercyDangerEdge } from './audio/cueSchedule';
+const cueCfg = loadCueConfig(cuesJson);
+let prevOwn: number | null = null;
 let layer: AudioLayer | undefined, layerLoad: Promise<void> | undefined;
 const pending: [Parameters<AudioLayer['cue']>[0], Parameters<AudioLayer['cue']>[1]][] = [];
 function loadLayer(): void { layerLoad ??= import('./audio/audio').then(m => { layer = m.createAudioLayer(() => muted, () => audio?.ac ?? audioContext()); window.audioLog = layer.log; for (const c of pending.splice(0)) layer.cue(...c); }); }

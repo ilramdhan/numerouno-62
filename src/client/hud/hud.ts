@@ -30,7 +30,7 @@ export function parseHudDebug(q: string | null): HudDebug {
  * Mounts the DOM HUD over the canvas (ADR-006). `send` hands a legal action to the game layer (the HUD never changes state);
  * `update` is called every frame with the animator's frame and whether input is locked (animating or host busy).
  */
-export function createHud(parent: HTMLElement, send: (a: Action) => void, opts: { reduced: boolean; debug: HudDebug }): { update(f: Frame, locked: boolean): void; hint(text: string): void; destroy(): void } {
+export function createHud(parent: HTMLElement, send: (a: Action) => void, opts: { reduced: boolean; debug: HudDebug; onColorHover?: (index: number) => void }): { update(f: Frame, locked: boolean): void; hint(text: string): void; destroy(): void } {
   const root = document.createElement('div'); root.className = 'hud'; root.hidden = true; if (opts.reduced) root.classList.add('reduced');
   let chosen: Chosen = {}, pending = -1, view: OfflineView | null = null, seq = -1;
   let rawView: OfflineView | null = null, locked_ = false, hintTimer: ReturnType<typeof setTimeout> | undefined;
@@ -57,7 +57,7 @@ export function createHud(parent: HTMLElement, send: (a: Action) => void, opts: 
     const answer = pending < 0 && view?.legal.find(a => a.type === 'chooseColor' && a.color === v);
     if (answer) { send(answer); return; }
     chosen = { ...chosen, [f]: v }; tryPlay();
-  }, () => { pending = -1; chosen = {}; });
+  }, () => { pending = -1; chosen = {}; }, (_f, i) => opts.onColorHover?.(i));
   const dock = document.createElement('div'); dock.className = 'hud-dock';
   const strip = document.createElement('div'); strip.className = 'hud-strip';
   strip.append(ownMeter.el, draw, pass);

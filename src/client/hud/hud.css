@@ -108,3 +108,11 @@
 .end-primary { background: #F0D48A; }
 .end-btn:disabled { background: #E4DACA; color: #6B6258; cursor: not-allowed; }
 .end-btn:focus-visible { outline: 2px solid #F0D48A; outline-offset: 2px; box-shadow: 0 0 0 4px #3B332C; }
+
+/* AUDIO-CUES-01: turn-timer warning mirrored on the timer and the draw/pass buttons (never sound-only). warn <= 25 % left, urgent = last 10 s. */
+.online-timer[data-timer="warn"], .online-timer[data-timer="urgent"] { color: #fff8ec; background: #B23A3A; border-color: #7A1F1F; }
+body[data-timer] .hud-draw, body[data-timer] .hud-pass { outline: 3px solid #B23A3A; outline-offset: 2px; }
+body[data-timer="urgent"] .online-timer, body[data-timer="urgent"] .hud-draw, body[data-timer="urgent"] .hud-pass { animation: timer-pulse 1s steps(2, jump-none) infinite; }
+@keyframes timer-pulse { 50% { filter: brightness(1.25); } }
+@media (prefers-reduced-motion: reduce) { body[data-timer] .online-timer, body[data-timer] .hud-draw, body[data-timer] .hud-pass { animation: none; } }
+body[data-timer] .hud.reduced .hud-draw, body[data-timer] .hud.reduced .hud-pass { animation: none; }
