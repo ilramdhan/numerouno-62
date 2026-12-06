@@ -85,3 +85,7 @@
 .emote-panel[hidden], .emote-toast[hidden] { display: none; }
 .emote-toast { top: 120px; left: 50%; transform: translateX(-50%); background: #3B332C; color: #FAF3E7; border-radius: 16px; padding: 6px 14px; }
 .emote-bubble { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); z-index: 6; white-space: nowrap; background: #FAF3E7; border: 2px solid #CAAD56; border-radius: 14px; padding: 2px 10px; font-weight: 800; pointer-events: none; }
+/* M4-FX-04 reset-view button (scene/freeCamInput.ts): mid right edge, clear of the hand strip, Ambil and AMPUN! in both orientations */
+.cam-reset { position: fixed; right: 8px; top: 50%; transform: translateY(-50%); z-index: 5; min-height: 44px; min-width: 44px; padding: 0 14px; border-radius: 16px; background: #F0D48A; border: 1px solid #CAAD56; color: #3B332C; font: 700 14px 'Plus Jakarta Sans', sans-serif; cursor: pointer; }
+.cam-reset:focus-visible { outline: 2px solid #F0D48A; outline-offset: 2px; box-shadow: 0 0 0 4px #3B332C; }
+.cam-reset[hidden] { display: none; }

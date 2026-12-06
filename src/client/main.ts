@@ -16,6 +16,8 @@ import type { Action } from '@numerouno/rules';
 import type { FromWorker, OfflineView, Seat } from './offline/host';
 import { avatarEventFor, createAnimator, seatDesaturation } from './scene/animator';
 import { createCameraDirector, type CameraView } from './scene/cameraMath';
+import type { FreeCamInput } from './scene/freeCamInput';
+import type { FreeCamLimits } from './scene/freeCam';
 import { loadMotion, profile, selectProfile, type Profile, type ProfileName } from './scene/motionConfig';
 import { loadM1Assets } from './scene/assets';
 import { loadAvatarConfig } from './scene/avatarConfig';
@@ -96,6 +98,7 @@ function useArena(id: string): void {
   assets.loadArena(id).then(a => {
     if (arenaId !== id) return; // a newer pick won
     applyTone(warung.setArena(a)); arenaState.id = id; arenaState.loading = false; budgetLogged = false;
+    camInput?.cam.setLimits(camLimits());
   }, (err: unknown) => {
     arenaState.loading = false;
     const box = document.createElement('pre');
@@ -156,6 +159,13 @@ function restView(): { view: CameraView; fov: number } {
 const rest0 = restView();
 const makeDirector = (m: Profile) => createCameraDirector(m, rest0.view, { fovDeg: rest0.fov, aspect: innerWidth / innerHeight });
 let director = makeDirector(motion);
+// ---- Free camera (M4-FX-04): the player's orbit / pan / zoom (scene/freeCam.ts) is the rest view the director
+// returns to after an action-focus shot. Loaded with the first match, out of the boot chunk; limits per arena and
+// speeds per motion profile come from data/config/motion.json `freeCam`.
+let camInput: FreeCamInput | undefined, camLoading = false;
+const camLimits = (): FreeCamLimits => (motion.freeCam.arenas as Record<string, FreeCamLimits>)[arenaState.id] ?? motion.freeCam.arenas.warung;
+/** True when no control has keyboard focus, so arrows / + - / R move the camera (the hand strip keeps its arrows). */
+const camKeysFree = (): boolean => { const a = document.activeElement; return !a || a === document.body || a === canvas; };
 let camView: CameraView = rest0.view;
 let match: OfflineClient | undefined, online: Online | undefined, busy = false, latest: OfflineView | undefined, autoWait = 0, playLogged = false;
 // Cues fire on the card motion's own beat (play_card at arc start, recoil when the stream lands, collapse at the
@@ -238,6 +248,11 @@ function buildTable(players: number, pick: 'auto' | ProfileName): void {
   if (motion.particles && !vfx) void Promise.all([import('./scene/vfx'), assets.loadVfxAtlas()]).then(([m, tex]) => { vfx = m.createVfx(tex, mobileVfx, { ...vfxCfg, pool: { capMobile: Math.min(vfxCfg.pool.capMobile, q.particleCap), capDesktop: Math.min(vfxCfg.pool.capDesktop, q.particleCap) } } as never); warung.scene.add(vfx.group); });
   const reduced = motionName === 'reduced';
   void import('./hud/hud').then(m => { hud = m.createHud(document.body, send, { reduced, debug: m.parseHudDebug(params.get('hud')) }); });
+  if (camInput) { camInput.cam.setTuning(motion.freeCam); camInput.cam.reset(); }
+  else if (!camLoading) {
+    camLoading = true;
+    void import('./scene/freeCamInput').then(m => { camInput = m.attachFreeCam(canvas, document.body, motion.freeCam, camLimits(), restView().view); });
+  }
 }
 // ---- Card select (M4-FX-03): the HUD owns the selection (strip, keyboard and this 3D pick all go through hud.pick);
 // the fan only shows it. One raycaster and one vector, reused: a pointer move allocates nothing.
@@ -251,7 +266,7 @@ function pickId(v: OfflineView, x: number, y: number): number {
 }
 canvas.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { ptr.x = e.offsetX; ptr.y = e.offsetY; ptr.on = true; } }); // a touch has no hover
 canvas.addEventListener('pointerleave', () => { ptr.on = false; });
-canvas.addEventListener('click', e => { const v = anim.frame().layout; if (hud && v) hud.pick(pickId(v, e.offsetX, e.offsetY)); }); // tap / click: select, again: play, off the fan: cancel
+canvas.addEventListener('click', e => { if (camInput?.dragged()) return; const v = anim.frame().layout; if (hud && v) hud.pick(pickId(v, e.offsetX, e.offsetY)); }); // tap / click: select, again: play, off the fan: cancel
 const pm = new THREE.Matrix4(), pq = new THREE.Quaternion(), pr = new THREE.Quaternion(), pe = new THREE.Euler(), pp = new THREE.Vector3(), ps = new THREE.Vector3();
 function drawTable(): void {
   const tb = table;
@@ -317,6 +332,7 @@ function fit(): void { // fills the window at any size and pixel ratio
   warung.resize(innerWidth, innerHeight, orient); // picks the §3 portrait/landscape preset
   const r = restView(); // the director eases around the new rest view
   director.setRest(r.view);
+  camInput?.cam.setPreset(r.view); // the player's offsets carry over to the new preset
   director.setLens({ fovDeg: r.fov, aspect: innerWidth / innerHeight });
   if (cardsMode === 'gallery') { // top-down over the table so every face reads flat
     warung.camera.position.set(0, WARUNG_TUNING.table.height + 5.6, 0.001);
@@ -423,7 +439,9 @@ const qaDraw = (n = 1): void => {
   latest = { ...v, seq: v.seq + 1, hand: [...v.hand, ...ids], drawCount: Math.max(0, v.drawCount - ids.length), players: v.players.map((p, i) => (i === v.me ? { ...p, count: p.count + ids.length } : p)) };
   anim.push({ view: latest, events: [{ type: 'CardsDrawn', player: v.me, count: ids.length, cards: ids }] });
 };
-Object.assign(window, { renderInfo, renderInfoMax, motionBeat, avatarReact, arenaState, vfxPlay, vfxStats, handDebug, qaDraw }); // + the peak since boot
+/** Debug / QA door (M4-FX-04): window.camDebug() = the rendered camera, the director state and whether the free camera is loaded / moved (allocates; evidence captures only). */
+const camDebug = (): unknown => ({ position: { ...camView.position }, target: { ...camView.target }, director: director.state, loaded: !!camInput, changed: camInput?.cam.changed ?? false });
+Object.assign(window, { renderInfo, renderInfoMax, motionBeat, avatarReact, arenaState, vfxPlay, vfxStats, handDebug, qaDraw, camDebug }); // + the peak since boot
 let lastDraw = clock.now();
 function render(): void { // the field's x and y are three.js's x and z
   if (scene === 'title') { // the Warung Kopi table is the title backdrop (M1-E4-S01)
@@ -505,6 +523,18 @@ function step(): void {
     // The snapshot is on screen and the round goes on: hand the table back (a hold never outlasts its update).
     if (anim.idle && !wasIdle && latest?.phase === 'playing') director.release();
     wasIdle = anim.idle;
+    if (camInput) {
+      const cam = camInput.cam, tn = cam.tuning;
+      if (camKeysFree()) {
+        const k = (c: string): number => (down.has(c) ? 1 : 0);
+        const az = k('ArrowRight') - k('ArrowLeft'), el = k('ArrowUp') - k('ArrowDown'), z = k('Minus') + k('NumpadSubtract') - k('Equal') - k('NumpadAdd');
+        if (az || el) cam.orbit(-az * tn.keyOrbitDegPerSec * STEP, el * tn.keyOrbitDegPerSec * STEP);
+        if (z) cam.zoom(Math.exp(Math.sign(z) * tn.keyZoomPerSec * STEP));
+        if (pressed('KeyR')) cam.reset();
+      }
+      director.setRest(cam.step(STEP)); // the director rests on, and returns to, the player's view
+      camInput.sync();
+    }
     camView = director.step(STEP); // fixed step: the camera is as deterministic as the cards
   }
   scenes[scene].update(STEP);

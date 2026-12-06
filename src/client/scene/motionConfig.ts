@@ -205,6 +205,51 @@ export const MOTION_DEFAULTS = {
       target: 'seat',
     },
   },
+  /** M4-FX-04 free camera (freeCam.ts): speeds, damping (0 = snap, the reduced profile) and per-arena limits. */
+  freeCam: {
+    orbitDegPerPx: { value: 0.3, min: 0.05, max: 1 },
+    panPerPx: { value: 0.0012, min: 0.0002, max: 0.005 },
+    wheelZoom: { value: 0.0012, min: 0.0002, max: 0.005 },
+    keyOrbitDegPerSec: { value: 75, min: 20, max: 240 },
+    keyZoomPerSec: { value: 0.8, min: 0.2, max: 3 },
+    dampingK: { value: 14, min: 0, max: 40 },
+    tapPx: { value: 8, min: 2, max: 24 },
+    viewEpsilon: { value: 0.01, min: 0.001, max: 0.1 },
+    arenas: {
+      warung: {
+        azimuthRangeDeg: { value: 70, min: 0, max: 180 },
+        elevationMinDeg: { value: 14, min: 5, max: 60 },
+        elevationMaxDeg: { value: 80, min: 30, max: 89 },
+        zoomInRatio: { value: 0.5, min: 0.3, max: 1 },
+        zoomOutRatio: { value: 1.25, min: 1, max: 2 },
+        panRadius: { value: 1.2, min: 0, max: 3 },
+      },
+      pasarmalam: {
+        azimuthRangeDeg: { value: 70, min: 0, max: 180 },
+        elevationMinDeg: { value: 14, min: 5, max: 60 },
+        elevationMaxDeg: { value: 80, min: 30, max: 89 },
+        zoomInRatio: { value: 0.5, min: 0.3, max: 1 },
+        zoomOutRatio: { value: 1.25, min: 1, max: 2 },
+        panRadius: { value: 1.2, min: 0, max: 3 },
+      },
+      rooftop: {
+        azimuthRangeDeg: { value: 70, min: 0, max: 180 },
+        elevationMinDeg: { value: 14, min: 5, max: 60 },
+        elevationMaxDeg: { value: 80, min: 30, max: 89 },
+        zoomInRatio: { value: 0.5, min: 0.3, max: 1 },
+        zoomOutRatio: { value: 1.25, min: 1, max: 2 },
+        panRadius: { value: 1.2, min: 0, max: 3 },
+      },
+      posronda: {
+        azimuthRangeDeg: { value: 70, min: 0, max: 180 },
+        elevationMinDeg: { value: 14, min: 5, max: 60 },
+        elevationMaxDeg: { value: 80, min: 30, max: 89 },
+        zoomInRatio: { value: 0.5, min: 0.3, max: 1 },
+        zoomOutRatio: { value: 1.25, min: 1, max: 2 },
+        panRadius: { value: 1.2, min: 0, max: 3 },
+      },
+    },
+  },
   profiles: {
     normal: {
       multiply: {},
@@ -257,7 +302,7 @@ export const MOTION_DEFAULTS = {
     },
     reduced: {
       multiply: {},
-      set: {},
+      set: { 'freeCam.dampingK': 0 },
       flags: {
         arcs: false,
         stream: false,

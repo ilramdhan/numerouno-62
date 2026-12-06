@@ -30,6 +30,8 @@
   "hud.rejectMatch": "Colour/number does not match",
   "hud.rejectStack": "Answer the stack +{n} first",
   "hud.hand": "Cards in your hand",
+  "hud.resetView": "Reset view",
+  "hud.resetViewLabel": "Reset the camera to the default view (R)",
   "hud.mercyOf": "Mercy {c} of {l}",
   "colour.red": "Ember",
   "colour.yellow": "Turmeric",

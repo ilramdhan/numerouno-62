@@ -30,6 +30,8 @@
   "hud.rejectMatch": "Warna/angka tidak cocok",
   "hud.rejectStack": "Harus jawab tumpukan +{n}",
   "hud.hand": "Kartu di tanganmu",
+  "hud.resetView": "Kamera awal",
+  "hud.resetViewLabel": "Kembalikan kamera ke posisi awal (R)",
   "hud.mercyOf": "Mercy {c} dari {l}",
   "colour.red": "Bara",
   "colour.yellow": "Kunyit",
