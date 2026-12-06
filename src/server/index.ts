@@ -1,5 +1,5 @@
 // WebSocket server skeleton (M2-E2-S01, ADR-002): connections, per-connection rate limit,
-// frame size cap, strike-based disconnect, heartbeat, /healthz. No rooms — callers plug in via onMessage.
+// frame size cap, strike-based disconnect, heartbeat, /healthz, /metrics (M4-E4-S01). No rooms — callers plug in via onMessage.
 import { createServer as createHttpServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { WebSocketServer, type RawData, type WebSocket } from 'ws';
@@ -87,8 +87,22 @@ export interface ServerOptions {
   clock?: () => number;
 }
 
+/** WebSocket counters served as JSON on `GET /metrics` (read by deploy/ops.sh; Caddy never routes it). */
+export interface WsMetrics {
+  /** Sockets open now. */
+  wsOpen: number;
+  /** Successful upgrades since start. */
+  wsConnects: number;
+  /** Upgrade requests ws rejected (bad key/version/headers) since start. */
+  wsUpgradeFailures: number;
+  /** Socket errors (oversize frames, protocol errors) since start. */
+  wsErrors: number;
+}
+
 export interface RunningServer {
   address: AddressInfo;
+  /** Live counters (the same object `/metrics` serialises). */
+  metrics: Readonly<WsMetrics>;
   /** Closes every socket with 1001, then the listener. Idempotent. */
   close(): Promise<void>;
 }
@@ -98,6 +112,7 @@ export async function createServer(opts: ServerOptions): Promise<RunningServer> 
   const limits: Limits = { ...DEFAULT_LIMITS, ...opts.limits };
   const clock = opts.clock ?? Date.now;
   const onMessage = opts.onMessage ?? (() => {});
+  const metrics: WsMetrics = { wsOpen: 0, wsConnects: 0, wsUpgradeFailures: 0, wsErrors: 0 };
 
   const http = createHttpServer((req, res) => {
     if (opts.api?.(req, res)) return;
@@ -105,6 +120,8 @@ export async function createServer(opts: ServerOptions): Promise<RunningServer> 
     const location = invite ? opts.inviteRedirect?.(invite[1]!.toUpperCase()) : null;
     if (req.method === 'GET' && req.url === '/healthz') {
       res.writeHead(200, { 'content-type': 'text/plain' }).end('ok');
+    } else if (req.method === 'GET' && req.url === '/metrics') {
+      res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(metrics));
     } else if (location) {
       res.writeHead(302, { location, 'cache-control': 'no-store' }).end();
     } else {
@@ -115,7 +132,15 @@ export async function createServer(opts: ServerOptions): Promise<RunningServer> 
   const alive = new WeakMap<WebSocket, boolean>();
   let nextId = 1;
 
+  // With this listener ws no longer answers a bad upgrade itself, so reply 400 here.
+  wss.on('wsClientError', (_err, socket) => {
+    metrics.wsUpgradeFailures++;
+    socket.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n');
+  });
+
   wss.on('connection', (ws, req) => {
+    metrics.wsConnects++;
+    metrics.wsOpen++;
     // Cross-site WebSocket hijacking guard: a foreign page may open a socket, but never as the cookie's user.
     // A missing Origin is a non-browser client, which holds any cookie it sends anyway.
     const origin = req.headers.origin;
@@ -124,7 +149,7 @@ export async function createServer(opts: ServerOptions): Promise<RunningServer> 
     let strikes = 0;
     alive.set(ws, true);
     ws.on('pong', () => alive.set(ws, true));
-    ws.on('error', () => ws.terminate()); // 1009 oversize and protocol errors land here; ws already closes.
+    ws.on('error', () => { metrics.wsErrors++; ws.terminate(); }); // 1009 oversize and protocol errors land here; ws already closes.
     const conn: Conn = {
       id: nextId++,
       userId,
@@ -142,7 +167,7 @@ export async function createServer(opts: ServerOptions): Promise<RunningServer> 
     };
 
     opts.onOpen?.(conn);
-    ws.on('close', () => opts.onClose?.(conn));
+    ws.on('close', () => { metrics.wsOpen--; opts.onClose?.(conn); });
 
     ws.on('message', (data: RawData, isBinary: boolean) => {
       if (ws.readyState !== ws.OPEN) return;
@@ -176,6 +201,7 @@ export async function createServer(opts: ServerOptions): Promise<RunningServer> 
   let closing: Promise<void> | undefined;
   return {
     address: http.address() as AddressInfo,
+    metrics,
     close: () => closing ??= new Promise<void>((resolve) => {
       clearInterval(heartbeat);
       for (const ws of wss.clients) ws.close(1001, 'server shutting down');

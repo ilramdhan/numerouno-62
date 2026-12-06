@@ -72,7 +72,7 @@ Games in progress are cut when containers are recreated. The game container has 
   `DATABASE_URL=postgres://numerouno:numerouno@127.0.0.1:55432/numerouno pnpm exec vitest run db.migrate`. It works in a throwaway `mig_test` schema.
 - `JWT_SECRET` (32+ chars, `openssl rand -base64 48`) is required: compose refuses to start without it, and the server refuses to start with `DATABASE_URL` but no valid secret. Rotating it logs everyone out.
 - `MAIL_TRANSPORT`: unset or `log` prints magic links in the game log (`docker compose ... logs game | grep 'magic link'`; never for real users). `smtp` sends real mail through `nodemailer` and needs `SMTP_HOST`, `MAIL_FROM` (the server refuses to start without them), optional `SMTP_PORT` (default 587, 465 with `SMTP_SECURE=true`), `SMTP_USER`/`SMTP_PASS`. Any other value stops the server at start. The staging/prod provider is chosen with the server setup; any SMTP provider works.
-- Database backups (nightly `pg_dump`, 14-day offsite) arrive with M4-E4-S01.
+- Database backups (nightly `pg_dump`, 14-day retention local + offsite), RAM/disk/game/WebSocket alerts: `docs/ops/monitoring.md`. Restore: `docs/ops/restore-drill.md`.
 
 ## Abuse review
 
@@ -100,7 +100,7 @@ Off until you create an OAuth client yourself (Google Cloud console, APIs and Se
 
 ## Backup
 
-TLS certificates and ACME account keys live in the `caddy_data` volume. Back it up so a rebuilt VPS does not hit Let's Encrypt rate limits:
+Postgres: the `ops` service (`docs/ops/monitoring.md`, restore in `docs/ops/restore-drill.md`). TLS certificates and ACME account keys live in the `caddy_data` volume. Back it up so a rebuilt VPS does not hit Let's Encrypt rate limits:
 
 ```sh
 docker run --rm -v <project>_caddy_data:/data -v "$PWD":/backup alpine tar czf /backup/caddy_data.tgz -C /data .

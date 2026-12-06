@@ -32,3 +32,12 @@ CMD ["./node_modules/.bin/tsx", "main.ts"]
 FROM ${CADDY_IMAGE} AS caddy
 COPY deploy/Caddyfile /etc/caddy/Caddyfile
 COPY --from=build /repo/dist /srv
+
+# Ops sidecar (M4-E4-S01): backups + checks + alerts, deploy/ops.sh. Same Postgres major as the db, so pg_dump matches.
+FROM postgres:17.6-alpine AS ops
+RUN apk add --no-cache rclone && install -d -o postgres -g postgres /backups
+COPY --chmod=755 deploy/ops.sh /usr/local/bin/ops.sh
+USER postgres
+ENV HOME=/tmp RCLONE_CONFIG=/tmp/rclone.conf
+ENTRYPOINT ["/usr/local/bin/ops.sh"]
+CMD ["loop"]

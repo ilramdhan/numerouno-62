@@ -104,6 +104,48 @@ services:
     stop_grace_period: 30s
     logging: *logging
 
+  # Backups + monitoring sidecar (M4-E4-S01, deploy/ops.sh, docs/ops/monitoring.md). Reaches postgres on `db`,
+  # game on `default`; sends alerts and uploads backups outward. Nothing depends on it.
+  ops:
+    <<: *hardening
+    build:
+      <<: *build
+      target: ops
+    image: numerouno-ops:${IMAGE_TAG:-local}
+    tmpfs: ["/tmp"]
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-numerouno}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-numerouno}
+      PGDATABASE: ${POSTGRES_DB:-numerouno}
+      GAME_URL: http://game:8080
+      BACKUP_AT: ${BACKUP_AT:-0300}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-14}
+      # rclone destination, e.g. `offsite:my-bucket/numerouno` with RCLONE_CONFIG_OFFSITE_* below. Empty = alert.
+      BACKUP_REMOTE: ${BACKUP_REMOTE:-}
+      RCLONE_CONFIG_OFFSITE_TYPE: ${RCLONE_CONFIG_OFFSITE_TYPE:-}
+      RCLONE_CONFIG_OFFSITE_PROVIDER: ${RCLONE_CONFIG_OFFSITE_PROVIDER:-}
+      RCLONE_CONFIG_OFFSITE_ENDPOINT: ${RCLONE_CONFIG_OFFSITE_ENDPOINT:-}
+      RCLONE_CONFIG_OFFSITE_REGION: ${RCLONE_CONFIG_OFFSITE_REGION:-}
+      RCLONE_CONFIG_OFFSITE_ACCESS_KEY_ID: ${RCLONE_CONFIG_OFFSITE_ACCESS_KEY_ID:-}
+      RCLONE_CONFIG_OFFSITE_SECRET_ACCESS_KEY: ${RCLONE_CONFIG_OFFSITE_SECRET_ACCESS_KEY:-}
+      RCLONE_CONFIG_OFFSITE_NO_CHECK_BUCKET: "true"
+      ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
+      ALERT_TAG: ${ALERT_TAG:-numerouno}
+      CHECK_INTERVAL_SEC: ${CHECK_INTERVAL_SEC:-300}
+      ALERT_RAM_PCT: ${ALERT_RAM_PCT:-80}
+      ALERT_DISK_PCT: ${ALERT_DISK_PCT:-80}
+      ALERT_WS_FAILS: ${ALERT_WS_FAILS:-20}
+    networks: [default, db]
+    volumes:
+      - backups:/backups
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # No healthcheck: it is a loop with no port; a crash is restarted by `restart: unless-stopped`.
+    stop_grace_period: 10s
+    logging: *logging
+
   # Local only (`--profile local`): catches outgoing mail, UI at http://localhost:8025. The game never depends on it.
   mailpit:
     profiles: ["local"]
@@ -129,5 +171,6 @@ networks:
 
 volumes:
   pg_data:
+  backups:
   caddy_data:
   caddy_config:
