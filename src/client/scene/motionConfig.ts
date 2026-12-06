@@ -110,6 +110,8 @@ export const MOTION_DEFAULTS = {
     beat: { value: 2.6, min: 1.8, max: 3.4 },
     slide: { value: 1.2, min: 0.6, max: 1.8 },
     slideOut: { value: 0.9, min: 0.4, max: 1.6 },
+    /** M4-FX-06: an opponent's held fan spills this far toward the table centre instead (onto the felt, never back through its holder). */
+    heldSpill: { value: 0.8, min: 0, max: 1.2 },
     drop: { value: 0.6, min: 0.2, max: 1 },
     scatter: { value: 0.3, min: 0, max: 1 },
     desaturate: { value: 0.8, min: 0.3, max: 1.5 },

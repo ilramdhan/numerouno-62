@@ -21,14 +21,15 @@ export const HELD = AVATARS.heldFan;
  * long axis (π = face down). `scale` is uniform; `sx` / `sz` multiply it along the card's width and
  * length (landing squash). `opacity` 0..1 is for reduced-motion fades (a renderer without per-card
  * alpha may ignore it: the card then simply appears). `id` −1 = an anonymous card back. `owner` is the engine
- * player in whose held fan the card rests (−1 for every other card, a card in the air included): the renderer may
- * shift a resting held fan with its holder's hand (M4-FX-05); the pose itself stays on the rest anchor.
+ * player in whose held fan the card rests, or which it is leaving or joining (−1 for every other card): the renderer
+ * shifts a held fan with its holder's hand (M4-FX-05) by `held` of the hand's offset — 1 for a card in the fan, 0..1
+ * along a play or draw tween (M4-FX-06), so a card meets the fan where it is drawn; the pose itself stays on the rest anchor.
  */
 export type Pose = {
   id: number; face: CardFace;
   x: number; y: number; z: number;
   yaw: number; pitch: number; spin: number; roll: number;
-  scale: number; sx: number; sz: number; opacity: number; owner: number;
+  scale: number; sx: number; sz: number; opacity: number; owner: number; held: number;
 };
 
 /** Gap between stacked/fanned cards along their face normal: card thickness 0.0036 (cards.ts CARD_TUNING, card 0.36 × 0.504) + 0.4 mm. */
@@ -74,8 +75,8 @@ export const createSink = (): PoseSink => ({ pool: [], n: 0 });
 /** Takes the next pose of the sink, reset to a flat, face-up, full-size, opaque anonymous back at the origin. */
 export function take(s: PoseSink): Pose {
   let p = s.pool[s.n];
-  if (!p) { p = { id: -1, face: BACK, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, spin: 0, roll: 0, scale: 1, sx: 1, sz: 1, opacity: 1, owner: -1 }; s.pool[s.n] = p; }
-  else { p.id = -1; p.face = BACK; p.x = 0; p.y = 0; p.z = 0; p.yaw = 0; p.pitch = 0; p.spin = 0; p.roll = 0; p.scale = 1; p.sx = 1; p.sz = 1; p.opacity = 1; p.owner = -1; }
+  if (!p) { p = { id: -1, face: BACK, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, spin: 0, roll: 0, scale: 1, sx: 1, sz: 1, opacity: 1, owner: -1, held: 1 }; s.pool[s.n] = p; }
+  else { p.id = -1; p.face = BACK; p.x = 0; p.y = 0; p.z = 0; p.yaw = 0; p.pitch = 0; p.spin = 0; p.roll = 0; p.scale = 1; p.sx = 1; p.sz = 1; p.opacity = 1; p.owner = -1; p.held = 1; }
   s.n++;
   return p;
 }
@@ -84,7 +85,7 @@ export function take(s: PoseSink): Pose {
 export function copyPose(to: Pose, from: Pose): Pose {
   to.id = from.id; to.face = from.face; to.x = from.x; to.y = from.y; to.z = from.z;
   to.yaw = from.yaw; to.pitch = from.pitch; to.spin = from.spin; to.roll = from.roll;
-  to.scale = from.scale; to.sx = from.sx; to.sz = from.sz; to.opacity = from.opacity; to.owner = from.owner;
+  to.scale = from.scale; to.sx = from.sx; to.sz = from.sz; to.opacity = from.opacity; to.owner = from.owner; to.held = from.held;
   return to;
 }
 

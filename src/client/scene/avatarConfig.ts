@@ -85,6 +85,33 @@ export const AVATAR_DEFAULTS = {
     stretch: { value: 0.98, min: 0.8, max: 1 },
     /** Seconds for the arm to reach the fan, or to return to the clip's own pose. */
     blend: { value: 0.25, min: 0, max: 1 },
+    /** M4-FX-06: keeping the fan out of its holder's body. Lengths × the avatar's scale. */
+    clear: {
+      /** Smallest gap between the fan and a body ball. */
+      distance: { value: 0.01, min: 0, max: 0.2 },
+      /** The fan's own size for this test: a ball of this radius around the fan centre. */
+      fanRadius: { value: 0.09, min: 0, max: 0.3 },
+      /** Farthest the fan is moved off its rest anchor to get clear. */
+      maxPush: { value: 0.45, min: 0, max: 0.8 },
+      /** Farthest of that toward the table centre: the fan stays on the holder's side of the rim. */
+      maxForward: { value: 0.2, min: 0, max: 0.6 },
+      /** Farthest the fan centre goes below its rest height: above the thighs. */
+      maxDrop: { value: 0.1, min: 0, max: 0.5 },
+      /** Fastest the fan moves to and from its cleared place, per second; 0 = at once. */
+      speed: { value: 4, min: 0, max: 10 },
+      /** Bias added to a ball's outward direction (to the holder's left, up, toward the table): all 0 = straight out of the ball. */
+      side: { value: 1.5, min: -2, max: 2 },
+      up: { value: 0, min: -2, max: 2 },
+      forward: { value: 0, min: -2, max: 2 },
+      /** Chest ball: centre above and in front of the upper spine joint, and its radius. */
+      chestUp: { value: 0.05, min: -0.3, max: 0.3 },
+      chestForward: { value: 0.02, min: -0.3, max: 0.3 },
+      chestRadius: { value: 0.17, min: 0, max: 0.4 },
+      /** Head ball: centre above and in front of the head joint, and its radius. */
+      headUp: { value: 0.2, min: -0.3, max: 0.5 },
+      headForward: { value: 0.03, min: -0.3, max: 0.3 },
+      headRadius: { value: 0.26, min: 0, max: 0.5 },
+    },
     /** Reactions (reactions.json keys) during which the arm lets go and plays the clip's own pose. */
     release: {
       play_card: false, big_draw_played: false, draw_card: false, draw_card_pile: false, big_draw_received: false,

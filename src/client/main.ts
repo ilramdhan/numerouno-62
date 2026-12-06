@@ -269,10 +269,10 @@ canvas.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { p
 canvas.addEventListener('pointerleave', () => { ptr.on = false; });
 canvas.addEventListener('click', e => { if (camInput?.dragged()) return; const v = anim.frame().layout; if (hud && v) hud.pick(pickId(v, e.offsetX, e.offsetY)); }); // tap / click: select, again: play, off the fan: cancel
 const pm = new THREE.Matrix4(), pq = new THREE.Quaternion(), pr = new THREE.Quaternion(), pe = new THREE.Euler(), pp = new THREE.Vector3(), ps = new THREE.Vector3();
-/** Moves `at` by the drawn offset of `owner`'s held fan (avatars.ts `heldOffset`); −1 = not a resting held card. */
-function heldAt(at: THREE.Vector3, owner: number, me: number): THREE.Vector3 {
+/** Moves `at` by `share` of the drawn offset of `owner`'s held fan (avatars.ts `heldOffset`); −1 = not a held card. */
+function heldAt(at: THREE.Vector3, owner: number, share: number, me: number): THREE.Vector3 {
   const o = owner < 0 ? null : avatars?.heldOffset(owner, me);
-  if (o) { at.x += o.x; at.y += o.y; at.z += o.z; }
+  if (o) { at.x += o.x * share; at.y += o.y * share; at.z += o.z * share; }
   return at;
 }
 function drawTable(): void {
@@ -285,7 +285,7 @@ function drawTable(): void {
   // the card layer has no per-instance alpha, so a reduced card appears in place, which §3 allows. Upgrade: an
   // instanced alpha attribute in cards.ts.
   const hm = (f.layout ?? f.view)?.me ?? 0; // a resting held fan is drawn with its holder's hand (M4-FX-05: zero offset while the arm reaches)
-  f.poses.forEach((c, i) => tb.set(i, c.face, pm.compose(heldAt(pp.set(c.x, c.y, c.z), c.owner, hm), pq.setFromEuler(pe.set(c.pitch, c.yaw, 0, 'YXZ')).multiply(pr.setFromEuler(pe.set(0, c.spin, c.roll, 'YXZ'))), ps.set(c.scale * c.sx, c.scale, c.scale * c.sz))));
+  f.poses.forEach((c, i) => tb.set(i, c.face, pm.compose(heldAt(pp.set(c.x, c.y, c.z), c.owner, c.held, hm), pq.setFromEuler(pe.set(c.pitch, c.yaw, 0, 'YXZ')).multiply(pr.setFromEuler(pe.set(0, c.spin, c.roll, 'YXZ'))), ps.set(c.scale * c.sx, c.scale, c.scale * c.sz))));
   tb.mesh.count = f.poses.length;
   const v = f.view;
   if (v) for (let p = 0; p < v.players.length; p++) { // seat-desaturate hook: eliminated seats grey toward mist
@@ -433,7 +433,7 @@ const vfxPlay = (e: EffectName, player = 1, total = 6): void => vfxEffect(e, pla
 const vfxStats = (): unknown => vfx?.stats ?? null;
 /** Debug / QA door (M4-FX-03): window.handDebug() = the selection and, per card of your hand, the canvas point of its uncovered left edge (for evidence captures; allocates, never called by the game). */
 /** Debug / QA door (M4-FX-05): window.holdDebug() = per opponent seat, the fan-holding arm's weight and its wrist-to-grip distance (allocates). */
-const holdDebug = (): unknown => avatars?.holdDebug() ?? [];
+const holdDebug = (): unknown => (avatars?.holdDebug() ?? []).map(h => ({ ...h, screen: h.world.map(w => { const v = new THREE.Vector3(w[0], w[1], w[2]).project(warung.camera); return [(v.x + 1) / 2 * canvas.clientWidth, (1 - v.y) / 2 * canvas.clientHeight]; }) })); // screen = the fan centre, wrist, chest and head ball centres in canvas px
 const handDebug = (): unknown => {
   const f = anim.frame(), v = f.layout, w = new THREE.Vector3(), inset = 0.42 * 0.36; // most of half a card width: left of where the next card covers it
   return { selection: { ...(hud?.selection() ?? NO_SELECTION) }, cards: !v ? [] : v.hand.map(id => {
@@ -453,7 +453,15 @@ const qaDraw = (n = 1): void => {
 };
 /** Debug / QA door (M4-FX-04): window.camDebug() = the rendered camera, the director state and whether the free camera is loaded / moved (allocates; evidence captures only). */
 const camDebug = (): unknown => ({ position: { ...camView.position }, target: { ...camView.target }, director: director.state, loaded: !!camInput, changed: camInput?.cam.changed ?? false });
-Object.assign(window, { renderInfo, renderInfoMax, motionBeat, avatarReact, arenaState, vfxPlay, vfxStats, handDebug, holdDebug, qaDraw, camDebug }); // + the peak since boot
+/** Debug / QA door (M4-FX-06): window.qaOpp(seat, n) shows the opponent `seat` places to your left drawing n cards (n > 0) or being eliminated (n = 0). Table and HUD only, like qaDraw: the host is untouched, so the match is not playable afterwards. */
+const qaOpp = (seat = 1, n = 1): void => {
+  const v = latest;
+  if (!v || v.me < 0 || !anim.idle) return;
+  const who = (v.me + seat) % v.players.length;
+  latest = { ...v, seq: v.seq + 1, drawCount: Math.max(0, v.drawCount - n), players: v.players.map((p, i) => (i === who ? { ...p, count: n > 0 ? p.count + n : 0, eliminated: n <= 0 } : p)) };
+  anim.push({ view: latest, events: [n > 0 ? { type: 'CardsDrawn', player: who, count: n } : { type: 'PlayerEliminated', player: who }] });
+};
+Object.assign(window, { renderInfo, renderInfoMax, motionBeat, avatarReact, arenaState, vfxPlay, vfxStats, handDebug, holdDebug, qaDraw, qaOpp, camDebug }); // + the peak since boot
 let lastDraw = clock.now();
 function render(): void { // the field's x and y are three.js's x and z
   if (scene === 'title') { // the Warung Kopi table is the title backdrop (M1-E4-S01)

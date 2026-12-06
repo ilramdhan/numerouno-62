@@ -251,6 +251,7 @@ function arc(view: OfflineView, s: Extract<Step, { kind: 'arc' }>, t: number, P:
   mix(q, A, B, r);
   q.x = lerp(A.x, B.x, e); q.z = lerp(A.z, B.z, e); // the arrival overshoots the pile and settles back
   q.y += k.arcHeight * Math.sin(Math.PI * u);
+  if (s.player !== view.me) { q.owner = s.player; q.held = 1 - r; } // it leaves the fan where the holder's hand has it now (M4-FX-06)
   if (P.squash && t > k.arc) q.scale = B.scale * lerp(k.squash, 1, power2Out((t - k.arc) / k.squashDur));
 }
 
@@ -262,6 +263,7 @@ function draw(view: OfflineView, s: Extract<Step, { kind: 'draw' }>, t: number, 
     writeHand(view, p, sink, nF);
     for (let j = 0; j < s.count && (s.faceUp || n0 + j < HELD.maxCards); j++) {
       const q = slot(view, p, n0 + j, nF, take(sink));
+      if (p !== view.me) q.owner = p;
       if (s.faceUp) own(view, q, s.cards?.[j]);
       q.opacity = clamp01(t / P.reduced.fade);
     }
@@ -275,6 +277,7 @@ function draw(view: OfflineView, s: Extract<Step, { kind: 'draw' }>, t: number, 
   for (let k = 0; k < shown; k++) {
     slot(view, p, k, n0, A); slot(view, p, k, nF, B);
     const q = mix(take(sink), A, B, room);
+    if (p !== view.me) q.owner = p; // still in the holder's hand while they make room
     if (s.faceUp) own(view, q, view.hand[k]);
   }
   const px = TABLE.drawPile.x, pz = TABLE.drawPile.z, py = pileTopY(view), flipAt = d.lift + (d.glide - d.flip) / 2;
@@ -286,6 +289,7 @@ function draw(view: OfflineView, s: Extract<Step, { kind: 'draw' }>, t: number, 
     const q = take(sink), up = power2Out(lt / d.lift), g = smoothstep((lt - d.lift) / d.glide);
     q.x = lerp(px, B.x, g); q.z = lerp(pz, B.z, g); q.y = lerp(py + d.liftHeight * up, B.y, g) + (P.arcs ? d.arcHeight * Math.sin(Math.PI * g) : 0); // the glide bows upward: an arc, not a slide
     q.yaw = B.yaw * g; q.pitch = B.pitch * g; q.spin = B.spin * g; q.scale = lerp(1, B.scale, g); // an opponent's card arrives in the held fan at its size
+    if (p !== view.me) { q.owner = p; q.held = g; } // … and meets the fan where the holder's hand has it now (M4-FX-06)
     // Own cards: a real 180° flip about the long axis, centred mid-glide. Opponents' stay face-down.
     const known = s.faceUp && own(view, q, s.cards?.[j]);
     q.roll = known ? Math.PI * (1 - (P.flip ? smoothstep((lt - flipAt) / d.flip) : 1)) : Math.PI;
@@ -366,12 +370,13 @@ function eliminate(view: OfflineView, s: Extract<Step, { kind: 'eliminate' }>, t
   }
   fx.desat = smoothstep(t / e.desaturate);
   if (t >= e.slide) return; // off the table
-  // The fan drops and slides off the table away from the centre with bounce.out, shrinking out fast.
+  // Your fan drops and slides off the table away from the centre with bounce.out, shrinking out fast.
   const u = t / e.slide, b = bounceOut(u), seat = seatOf(view, p), len = Math.hypot(seat.x, seat.z) || 1;
   const first = writeHand(view, p, sink), mid = (sink.n - first - 1) / 2;
   for (let i = first; i < sink.n; i++) {
     const q = sink.pool[i]!;
-    q.x += (seat.x / len) * e.slideOut * b; q.z += (seat.z / len) * e.slideOut * b; q.y -= e.drop * power2In(u);
+    if (p === view.me) { q.x += (seat.x / len) * e.slideOut * b; q.z += (seat.z / len) * e.slideOut * b; q.y -= e.drop * power2In(u); }
+    else { q.x -= (seat.x / len) * e.heldSpill * b; q.z -= (seat.z / len) * e.heldSpill * b; q.y = lerp(q.y, Math.max(TABLE_Y, q.y - e.drop), power2In(u)); } // a held fan spills onto the felt: sliding out would take it through its holder (M4-FX-06)
     q.spin += (i - first - mid) * e.scatter * b; q.scale *= 1 - power3In(u);
   }
 }
