@@ -9,7 +9,7 @@ import {
 } from '../../../src/client/scene/animator';
 import type { Shot } from '../../../src/client/scene/cameraMath';
 import { DEFAULT_PROFILE, loadMotion, profile, type Profile } from '../../../src/client/scene/motionConfig';
-import { handX, handZ, TABLE } from '../../../src/client/scene/tablePoses';
+import { handX, handZ, HELD, TABLE } from '../../../src/client/scene/tablePoses';
 import noMercy from '../../../data/config/modes/noMercy.json';
 import shipped from '../../../data/config/motion.json';
 
@@ -81,7 +81,7 @@ describe('stepsFor: GDD events → tween steps (vfx-audio-cues §Motion Language
 
   for (const p of [NORMAL, FAST]) {
     it(`every step duration equals the ${p.name} profile value`, () => {
-      const size = VIEW.config.handSize, dealt = size + (VIEW.players.length - 1) * Math.min(size, TABLE.maxBacks);
+      const size = VIEW.config.handSize, dealt = size + (VIEW.players.length - 1) * Math.min(size, HELD.maxCards);
       const deal = one({ type: 'RoundStarted', firstPlayer: 1, top: 3 }, 'deal', p);
       expect(deal.count).toBe(dealt);
       expect(deal.gap).toBeCloseTo(Math.min(p.deal.stagger, p.deal.cap / (dealt - 1)), 12);
@@ -237,9 +237,12 @@ describe('restingPoses: no card cuts through another', () => {
       }
     });
   });
-  it('rests every card at full size, opaque, opponents face-down', () => {
+  it('rests every card opaque and unsquashed — full size on the felt, held size in an opponent fan — opponents face-down', () => {
+    const heldPitch = Math.PI / 2 - HELD.tilt;
     for (const p of restingPoses(VIEW)) {
-      expect([p.scale, p.sx, p.sz, p.opacity]).toEqual([1, 1, 1, 1]);
+      expect([p.sx, p.sz, p.opacity]).toEqual([1, 1, 1]);
+      if (p.pitch === heldPitch) { expect(p.scale).toBeLessThanOrEqual(HELD.cardScale); expect(p.scale).toBeGreaterThanOrEqual(HELD.cardScale * HELD.shrinkTo); } // M4-FX-02: held in front of the chest
+      else expect(p.scale).toBe(1);
       if (p.id === -1) expect([p.face.type, p.roll]).toEqual(['back', Math.PI]);
     }
   });
@@ -358,7 +361,7 @@ describe('7-swap / 0-rotate: card-back bundles on crossing arcs', () => {
     expect([left.length, right.length].sort()).toEqual([Math.min(sw.bundleCards, VIEW.players[1]!.count), Math.min(sw.bundleCards, VIEW.players[3]!.count)].sort()); // crossing arcs, not through each other
     expect(Math.min(...moving.map(p => p.y))).toBeGreaterThan(resting[0]!.y + sw.arcHeight * 0.8);
     const all = snap(s.a);
-    expect(all.length).toBe(resting.length - Math.min(12, VIEW.players[1]!.count) - Math.min(12, VIEW.players[3]!.count) + moving.length); // the two fans are in the bundles
+    expect(all.length).toBe(resting.length - Math.min(HELD.maxCards, VIEW.players[1]!.count) - Math.min(HELD.maxCards, VIEW.players[3]!.count) + moving.length); // the two fans are in the bundles
   });
   it('each bundle ends on the other seat', () => {
     const s = seated();

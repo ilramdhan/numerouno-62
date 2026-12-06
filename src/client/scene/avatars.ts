@@ -6,7 +6,8 @@
 // file names is registered (the `crowded` far-reach collapse pair for 0.85-scale seats included), idles alternate, each seat gets a table flair (one merged mesh: one draw
 // call for the whole table), and the layer's own numbers live in data/config/avatars.json
 // (avatarConfig.ts). The local seat's avatar is built only when that config says so (it must never cover
-// the player's own hand). Skinned mixers update at 30 Hz.
+// the player's own hand). Skinned mixers update at 30 Hz. M4-FX-05: an opponent with cards holds its fan — after
+// each mixer step the left arm is re-solved onto the fan's grip point (armHold.ts), blended over the clip's pose.
 import * as THREE from 'three';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import type { M1Assets } from './assets';
@@ -15,7 +16,9 @@ import facesJson from '../../../assets/m1/avatars/faces_atlas.json';
 import reactionsJson from '../../../assets/m1/avatars/reactions.json';
 import { parseAvatarId, AVATAR_HAIRS, AVATAR_TOPS, AVATAR_ACCS, AVATAR_FLAIRS } from '@numerouno/protocol';
 import { ownAvatarId } from '../net/profile';
-import { avatarRoot, DEFAULT_AVATAR_CONFIG, flairSpot, type AvatarConfig } from './avatarConfig';
+import { armSolve, clearEase, clearSeat, clearSlide, elbowHint, gripPoint, heldShift, holdEase, holdsFan, holdWeight, solveArm, type ArmSolve, type Ball, type ClearSeat, type Vec3 } from './armHold';
+import { DEFAULT_AVATAR_CONFIG, flairSpot, seatPlacement, type AvatarConfig } from './avatarConfig';
+import { heldAnchor } from './heldFan';
 import { loadReactions, reactionsFor, resolveReaction, seededRng, usedClips, type AvatarEvent, type Reaction, type ReactionTable } from './avatarReactions';
 import { seatAnchors, WARUNG_TUNING } from './layout';
 
@@ -86,6 +89,18 @@ export interface AvatarLayer {
   playReaction(player: number, me: number, key: string): boolean;
   /** Greys `player`'s bot toward mist by `amount` 0..1 (elimination beat, M4-E2-S01); `me` = the local player index. */
   setDesaturation(player: number, me: number, amount: number): void;
+  /**
+   * Tells the layer how many cards `player` is shown holding (M4-FX-05); `me` = the local player index. An
+   * opponent with at least one card holds its fan (avatars.json `hold`); the local seat's arms are never touched.
+   */
+  setHeld(player: number, me: number, cards: number): void;
+  /**
+   * How far `player`'s resting held fan is to be drawn off its rest anchor to stay in the holder's hand (world
+   * units; zero while the arm reaches the grip and the body is clear of the fan), or null for a seat that holds nothing. The same object every call.
+   */
+  heldOffset(player: number, me: number): Readonly<Vec3> | null;
+  /** Debug / QA: per opponent seat, the hold weight and the wrist's distance from its grip point, in scene units (allocates). */
+  holdDebug(): { seat: number; cards: number; weight: number; gap: number; shoulder: number[]; grip: number[]; hand: number[]; world: number[][]; push: number; clear: number; shift: number[]; balls: number[][]; fan: number[] }[];
   /** Advances the mixers; call every frame — internally throttled to 30 Hz. */
   update(dt: number): void;
 }
@@ -112,6 +127,30 @@ type Bot = {
   /** Seat scale from the layout (not the local seat's own config scale): picks reactions.json `crowded` clips. */
   seatScale: number;
   setFace(id: string): void;
+  /** The arm that holds the fan (M4-FX-05); absent on the local seat. */
+  hold?: Hold;
+};
+
+/** One fan-holding arm: its two bones, the pose the clips gave them, and the solve's fixed inputs. */
+type Hold = {
+  arm: THREE.Bone; fore: THREE.Bone;
+  /** Each bone's direction toward its child, in its own space. */
+  armAxis: THREE.Vector3; foreAxis: THREE.Vector3;
+  /** The bones' rotations as the mixer left them: restored before each mixer step, blended from after it. */
+  clipArm: THREE.Quaternion; clipFore: THREE.Quaternion;
+  /** Whether the bones now carry the solved pose instead of the clip's. */
+  posed: boolean;
+  /** Bone lengths in the world (the seat's scale is in them). */
+  upper: number; lower: number;
+  /** Wrist target and elbow hint in the world: fixed per seat, the fan rests on a seat-relative anchor. */
+  grip: THREE.Vector3; pole: THREE.Vector3;
+  /** Cards the seat is shown holding, the hold weight 0..1 and the last solve. */
+  cards: number; weight: number; solve: ArmSolve;
+  /** The fan's drawn offset from its rest anchor: the slide that clears the body plus what the arm cannot reach (armHold.ts `heldShift`). */
+  shift: THREE.Vector3;
+  /** M4-FX-06: the bones the body balls hang on, the balls, the fan centre and grip at rest, the seat's limits, the move that clears the body (wanted and drawn). */
+  chest: THREE.Bone; head: THREE.Bone; balls: [Ball, Ball];
+  rest: THREE.Vector3; restGrip: THREE.Vector3; clear: ClearSeat; want: THREE.Vector3; push: THREE.Vector3;
 };
 
 /** Switches a cloned palette-strip / face map to 12 px-cell sampling: no mips, linear (palette.json meta). */
@@ -145,6 +184,9 @@ export function createAvatarLayer(assets: M1Assets, options: AvatarLayerOptions 
   const table = options.reactions ?? loadReactions(reactionsJson);
   const seed = options.seed ?? 0, ambient = options.ambient ?? true;
   const group = new THREE.Group();
+  // Scratch for the arm solve: one set for the layer, nothing is allocated per step.
+  const hS = new THREE.Vector3(), hD = new THREE.Vector3(), hC = new THREE.Vector3(), hT = new THREE.Vector3(), hSc = new THREE.Vector3();
+  const hP = new THREE.Quaternion(), hI = new THREE.Quaternion(), hA = new THREE.Quaternion(), hF = new THREE.Quaternion(), hQ = new THREE.Quaternion();
   let bots: (Bot | undefined)[] = [], seats = 2;
   /** One stream for table-wide picks (who claps, who sulks); each bot has its own for its idles. */
   let tableRng = seededRng(seed, 0);
@@ -254,6 +296,17 @@ export function createAvatarLayer(assets: M1Assets, options: AvatarLayerOptions 
     const mats: THREE.MeshBasicMaterial[] = [];
     rig.traverse(o => { if ((o as THREE.Mesh).isMesh) mats.push((o as THREE.Mesh).material as THREE.MeshBasicMaterial); });
     const bot: Bot = { root: rig, mixer, actions, idle, setFace, down: false, mats, desat: 0, rng, seatScale: 1 };
+    if (seat !== 0) { // the local seat's cards are the own fan on the table: its arms stay the clips'
+      const bone = (name: string): THREE.Bone => { const b = bones[name]; if (!b) throw new Error(`base_body.glb: bone ${name} missing (has: ${Object.keys(bones).join(',')})`); return b; };
+      const arm = bone('armL'), fore = bone('forearmL'), hand = bone('handL'); // GLTFLoader drops the dot of arm.L
+      bot.hold = {
+        arm, fore, armAxis: fore.position.clone().normalize(), foreAxis: hand.position.clone().normalize(),
+        clipArm: arm.quaternion.clone(), clipFore: fore.quaternion.clone(), posed: false, upper: 0, lower: 0,
+        grip: new THREE.Vector3(), pole: new THREE.Vector3(), cards: 0, weight: 0, solve: armSolve(), shift: new THREE.Vector3(),
+        chest: bone('spine2'), head: bone('head'), balls: [{ x: 0, y: 0, z: 0, r: 0 }, { x: 0, y: 0, z: 0, r: 0 }],
+        rest: new THREE.Vector3(), restGrip: new THREE.Vector3(), clear: clearSeat({ x: 0, y: 0, z: 0, yaw: 0, scale: 1 }, cfg.hold.clear), want: new THREE.Vector3(), push: new THREE.Vector3(),
+      };
+    }
 
     mixer.addEventListener('finished', e => {
       const a = e.action as THREE.AnimationAction, r = bot.reaction;
@@ -324,6 +377,48 @@ export function createAvatarLayer(assets: M1Assets, options: AvatarLayerOptions 
     flair.visible = index.length > 0;
   }
 
+  /**
+   * One step of bot `b`'s fan-holding arm, right after its mixer: moves the hold weight toward holding / released
+   * (avatars.json `hold.blend`), and while it is above 0 turns the upper arm and forearm so the wrist sits on the
+   * grip point, blended over the clip's own pose by the eased weight. The hand tracks the fan; only the part of the
+   * way the arm cannot reach is handed back as the fan's drawn offset (`heldOffset`). M4-FX-06: before that, the fan
+   * (and the grip with it) is moved out of the chest and head balls until they are `hold.clear.distance` off it, so a
+   * body that leans in pushes the fan ahead of itself instead of passing through it.
+   */
+  function holdArm(b: Bot, h: Hold, dt: number): void {
+    h.clipArm.copy(h.arm.quaternion); h.clipFore.copy(h.fore.quaternion); // what the clips gave this step
+    h.weight = holdWeight(h.weight, holdsFan(h.cards, b.down, b.reaction?.key, cfg.hold), dt, cfg.hold.blend);
+    h.posed = h.weight > 0;
+    const parent = h.arm.parent!, cl = cfg.hold.clear;
+    h.want.set(0, 0, 0);
+    if (h.cards > 0 && !b.down) { // a collapsed holder's fan is on its way off the table (animator `eliminate`)
+      h.head.updateWorldMatrix(true, false);
+      const c0 = h.balls[0], c1 = h.balls[1];
+      hD.set(0, cl.chestUp, cl.chestForward).applyMatrix4(h.chest.matrixWorld); c0.x = hD.x; c0.y = hD.y; c0.z = hD.z;
+      hD.set(0, cl.headUp, cl.headForward).applyMatrix4(h.head.matrixWorld); c1.x = hD.x; c1.y = hD.y; c1.z = hD.z;
+      clearSlide(h.rest, h.balls, 2, h.clear, h.want);
+    }
+    clearEase(h.push, h.want, dt, cl.speed * b.root.scale.x);
+    h.grip.copy(h.restGrip).add(h.push);
+    if (!h.posed) { h.shift.copy(h.push); return; }
+    parent.updateWorldMatrix(true, false);
+    hS.copy(h.arm.position).applyMatrix4(parent.matrixWorld); // the shoulder joint
+    const sol = solveArm(hS, h.grip, h.upper, h.lower, h.pole, cfg.hold.stretch, h.solve), e = holdEase(h.weight);
+    parent.matrixWorld.decompose(hT, hP, hSc);
+    // Upper arm: the smallest turn that points the bone at the elbow, on top of the clip's rotation (its twist stays).
+    hD.set(sol.ex - hS.x, sol.ey - hS.y, sol.ez - hS.z).normalize().applyQuaternion(hI.copy(hP).invert());
+    hC.copy(h.armAxis).applyQuaternion(h.clipArm);
+    hA.setFromUnitVectors(hC, hD).multiply(h.clipArm);
+    // Forearm, in the solved upper arm's space: point it from the elbow at the wrist.
+    hQ.copy(hP).multiply(hA).invert();
+    hD.set(sol.hx - sol.ex, sol.hy - sol.ey, sol.hz - sol.ez).normalize().applyQuaternion(hQ);
+    hC.copy(h.foreAxis).applyQuaternion(h.clipFore);
+    hF.setFromUnitVectors(hC, hD).multiply(h.clipFore);
+    h.arm.quaternion.slerp(hA, e); h.fore.quaternion.slerp(hF, e);
+    heldShift(sol, h.grip, e, h.shift); // out of reach (a lean, a recoil): the fan comes along instead of leaving the hand
+    h.shift.add(h.push);
+  }
+
   /** Seats 1..n−1 take presets 0..; the local seat takes the one before them, so no two seats share a look up to 10 players. */
   const presetOf = (seat: number): Preset => (seat === 0 ? presetFromId(ownAvatarId()) : null) ?? PRESETS[(seat + PRESETS.length - 1) % PRESETS.length]!;
   /** `player`'s bot: seats are relative to you (layout.ts: index 0 = you). */
@@ -346,13 +441,20 @@ export function createAvatarLayer(assets: M1Assets, options: AvatarLayerOptions 
       for (let seat = cfg.seat0.show ? 0 : 1; seat < anchors.length; seat++) {
         const a = anchors[seat]!;
         const bot = buildBot(presetOf(seat), seat);
-        const own = seat === 0 ? cfg.seat0 : undefined;
-        const at = avatarRoot(a, own?.back, own?.drop); // avatar origin = floor under the stool centre
+        const at = seatPlacement(a, seat, cfg); // avatar origin = floor under the stool centre; the stool (warung.ts) takes the same root
         bot.root.position.set(at.x, at.y, at.z); // an eliminated avatar stays here: the crowded-seat reach is in the clip
-        bot.root.rotation.y = a.yaw; // glb front is +Z; yaw turns +Z toward the table centre
-        bot.root.scale.setScalar(a.scale * (own?.scale ?? 1));
+        bot.root.rotation.y = at.yaw; // glb front is +Z; yaw turns +Z toward the table centre
+        bot.root.scale.setScalar(at.scale);
         bot.seatScale = a.scale;
         group.add(bot.root);
+        const h = bot.hold;
+        if (h) { // the grip hangs on the same seat-relative anchor as the fan (heldFan.ts), so it follows the seat's scale
+          const fan = heldAnchor(at, cfg.heldFan);
+          h.rest.set(fan.x, fan.y, fan.z); h.push.set(0, 0, 0); clearSeat(fan, cfg.hold.clear, h.clear);
+          h.balls[0].r = cfg.hold.clear.chestRadius * at.scale; h.balls[1].r = cfg.hold.clear.headRadius * at.scale;
+          gripPoint(fan, cfg.hold, h.restGrip); h.grip.copy(h.restGrip); elbowHint(at.yaw, cfg.hold, h.pole);
+          h.upper = h.fore.position.length() * at.scale; h.lower = h.fore.children[0]!.position.length() * at.scale;
+        }
         bots[seat] = bot;
       }
       buildFlair(anchors);
@@ -377,6 +479,29 @@ export function createAvatarLayer(assets: M1Assets, options: AvatarLayerOptions 
       // Ceiling: reads as "greyed out", not monochrome. Upgrade: a saturation uniform via onBeforeCompile.
       for (const m of b.mats) m.color.copy(WHITE).lerp(MIST, amount);
     },
+    setHeld(player, me, cards) {
+      const h = bots[seatOf(player, me)]?.hold;
+      if (h) h.cards = cards;
+    },
+    heldOffset(player, me) {
+      return bots[seatOf(player, me)]?.hold?.shift ?? null;
+    },
+    holdDebug() {
+      const out: ReturnType<AvatarLayer['holdDebug']> = [];
+      bots.forEach((b, seat) => {
+        const h = b?.hold;
+        if (!b || !h) return;
+        h.arm.parent!.updateWorldMatrix(true, false);
+        const s = h.arm.position.clone().applyMatrix4(h.arm.parent!.matrixWorld);
+        const fan = h.rest.clone().add(h.shift), sc = b.root.scale.x, m = cfg.hold.clear.fanRadius * sc;
+        out.push({
+          seat, cards: h.cards, weight: h.weight, gap: h.weight > 0 ? h.solve.gap : -1, shoulder: b.root.worldToLocal(s).toArray(), grip: b.root.worldToLocal(h.grip.clone()).toArray(), hand: b.root.worldToLocal(h.fore.children[0]!.getWorldPosition(new THREE.Vector3())).toArray(), world: [fan.toArray(), h.fore.children[0]!.getWorldPosition(new THREE.Vector3()).toArray(), ...h.balls.map(c => [c.x, c.y, c.z])],
+          push: h.push.length(), clear: Math.min(...h.balls.map(c => Math.hypot(fan.x - c.x, fan.y - c.y, fan.z - c.z) - c.r - m)), shift: h.shift.toArray(),
+          balls: h.balls.map(c => [...b.root.worldToLocal(new THREE.Vector3(c.x, c.y, c.z)).toArray(), c.r / sc]), fan: b.root.worldToLocal(fan).toArray(),
+        });
+      });
+      return out;
+    },
     update: (() => {
       let acc = 0;
       return (dt: number): void => {
@@ -387,7 +512,10 @@ export function createAvatarLayer(assets: M1Assets, options: AvatarLayerOptions 
         acc = 0;
         for (const b of bots) {
           if (!b) continue;
+          const h = b.hold;
+          if (h?.posed) { h.arm.quaternion.copy(h.clipArm); h.fore.quaternion.copy(h.clipFore); } // the mixer only rewrites a bone whose track value changed
           b.mixer.update(t);
+          if (h) holdArm(b, h, t);
           if (b.settle && b.current && b.current.time >= b.settle.at) { b.setFace(b.settle.face); b.settle = undefined; }
         }
       };

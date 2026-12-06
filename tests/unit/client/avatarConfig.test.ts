@@ -2,7 +2,7 @@
 // math that places the table flair and the avatar roots.
 import { describe, expect, it } from 'vitest';
 import shipped from '../../../data/config/avatars.json';
-import { avatarRoot, AVATAR_DEFAULTS, DEFAULT_AVATAR_CONFIG, flairSpot, loadAvatarConfig } from '../../../src/client/scene/avatarConfig';
+import { avatarRoot, AVATAR_DEFAULTS, DEFAULT_AVATAR_CONFIG, flairSpot, loadAvatarConfig, seatPlacement } from '../../../src/client/scene/avatarConfig';
 import { seatAnchors, WARUNG_TUNING } from '../../../src/client/scene/layout';
 
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
@@ -116,5 +116,60 @@ describe('avatarRoot', () => {
     expect(r.x).toBeCloseTo(0, 9);
     expect(r.z).toBeCloseTo(a.z + 0.5, 9);
     expect(r.y).toBe(-0.25);
+  });
+});
+
+describe('seatPlacement', () => {
+  const cfg = DEFAULT_AVATAR_CONFIG;
+  /** A local seat that is pulled back, lowered and resized: every seat0 knob away from neutral. */
+  const MOVED = { ...cfg, seat0: { show: true, back: AVATAR_DEFAULTS.seat0.back.max, drop: AVATAR_DEFAULTS.seat0.drop.max, scale: AVATAR_DEFAULTS.seat0.scale.min } };
+  const withFollow = (stoolFollow: number): typeof cfg => ({ ...cfg, seat: { stoolFollow } });
+
+  it('puts an opponent on its bare anchor at the seat scale, at every player count', () => {
+    for (const n of PLAYER_COUNTS) {
+      const anchors = seatAnchors(n);
+      for (let seat = 1; seat < n; seat++) {
+        const a = anchors[seat]!, at = seatPlacement(a, seat, MOVED);
+        expect({ x: at.x, y: at.y, z: at.z }, `${n}p seat ${seat}`).toEqual(avatarRoot(a));
+        expect(at.yaw).toBe(a.yaw);
+        expect(at.scale).toBe(a.scale);
+      }
+    }
+  });
+
+  it('scales the stool with its avatar, so the hips of a crowded seat rest on the seat top', () => {
+    for (const n of PLAYER_COUNTS) {
+      seatAnchors(n).forEach((a, seat) => {
+        const at = seatPlacement(a, seat, withFollow(AVATAR_DEFAULTS.seat.stoolFollow.max));
+        expect(at.stoolScale, `${n}p seat ${seat}`).toBeCloseTo(at.scale, 9);
+      });
+    }
+  });
+
+  it('keeps a full-size stool when stoolFollow is at its minimum, and sits between the two in the middle', () => {
+    const a = seatAnchors(10)[5]!; // a crowded seat: scale below 1
+    const none = seatPlacement(a, 5, withFollow(AVATAR_DEFAULTS.seat.stoolFollow.min)), half = seatPlacement(a, 5, withFollow(0.5));
+    expect(a.scale).toBe(WARUNG_TUNING.seat.crowdedScale);
+    expect(none.stoolScale).toBe(1);
+    expect(half.stoolScale).toBeCloseTo((1 + a.scale) / 2, 9);
+  });
+
+  it('moves the local seat back, down and to its own scale, stool included', () => {
+    const a = seatAnchors(4)[0]!, at = seatPlacement(a, 0, MOVED);
+    expect({ x: at.x, y: at.y, z: at.z }).toEqual(avatarRoot(a, MOVED.seat0.back, MOVED.seat0.drop));
+    expect(at.scale).toBe(a.scale * MOVED.seat0.scale);
+    expect(at.stoolScale).toBeCloseTo(at.scale, 9);
+  });
+
+  it('leaves a plain stool on the anchor when the local avatar is hidden', () => {
+    const a = seatAnchors(4)[0]!, at = seatPlacement(a, 0, { ...MOVED, seat0: { ...MOVED.seat0, show: false } });
+    expect({ x: at.x, y: at.y, z: at.z }).toEqual(avatarRoot(a));
+    expect(at.stoolScale).toBe(1);
+  });
+
+  it('ships the local avatar on the floor: its stool is never left above a lowered avatar', () => {
+    const at = seatPlacement(seatAnchors(6)[0]!, 0, loadAvatarConfig(shipped).config);
+    expect(at.y).toBe(-shipped.seat0.drop.value);
+    expect(shipped.seat0.drop.value).toBe(0);
   });
 });

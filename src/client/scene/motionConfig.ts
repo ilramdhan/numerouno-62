@@ -5,6 +5,8 @@
 // animator and the camera director read. Pure: no DOM, no three.js, no file access (the caller imports
 // the JSON and passes it in).
 
+import { EASE_NAMES, type EaseName } from './easing';
+
 /** One tunable: its value and the safe range the loader clamps it into. */
 export type Knob = { readonly value: number; readonly min: number; readonly max: number };
 
@@ -51,6 +53,18 @@ export const MOTION_DEFAULTS = {
     liftHeight: { value: 0.35, min: 0.2, max: 0.8 },
     glide: { value: 0.35, min: 0.25, max: 0.5 },
     flip: { value: 0.25, min: 0.2, max: 0.35 },
+    arcHeight: { value: 0.12, min: 0, max: 0.4 },
+  },
+  select: {
+    lift: { value: 0.07, min: 0.02, max: 0.2 },
+    rise: { value: 0.16, min: 0, max: 0.3 },
+    tiltDeg: { value: 14, min: 0, max: 35 },
+    hover: { value: 0.55, min: 0.2, max: 1 },
+    unplayable: { value: 0.15, min: 0, max: 0.5 },
+    part: { value: 0.05, min: 0, max: 0.15 },
+    partReach: { value: 3, min: 1, max: 6 },
+    dur: { value: 0.14, min: 0.06, max: 0.3 },
+    ease: 'power2Out',
   },
   play: {
     arc: { value: 0.35, min: 0.25, max: 0.5 },
@@ -96,6 +110,8 @@ export const MOTION_DEFAULTS = {
     beat: { value: 2.6, min: 1.8, max: 3.4 },
     slide: { value: 1.2, min: 0.6, max: 1.8 },
     slideOut: { value: 0.9, min: 0.4, max: 1.6 },
+    /** M4-FX-06: an opponent's held fan spills this far toward the table centre instead (onto the felt, never back through its holder). */
+    heldSpill: { value: 0.8, min: 0, max: 1.2 },
     drop: { value: 0.6, min: 0.2, max: 1 },
     scatter: { value: 0.3, min: 0, max: 1 },
     desaturate: { value: 0.8, min: 0.3, max: 1.5 },
@@ -191,6 +207,51 @@ export const MOTION_DEFAULTS = {
       target: 'seat',
     },
   },
+  /** M4-FX-04 free camera (freeCam.ts): speeds, damping (0 = snap, the reduced profile) and per-arena limits. */
+  freeCam: {
+    orbitDegPerPx: { value: 0.3, min: 0.05, max: 1 },
+    panPerPx: { value: 0.0012, min: 0.0002, max: 0.005 },
+    wheelZoom: { value: 0.0012, min: 0.0002, max: 0.005 },
+    keyOrbitDegPerSec: { value: 75, min: 20, max: 240 },
+    keyZoomPerSec: { value: 0.8, min: 0.2, max: 3 },
+    dampingK: { value: 14, min: 0, max: 40 },
+    tapPx: { value: 8, min: 2, max: 24 },
+    viewEpsilon: { value: 0.01, min: 0.001, max: 0.1 },
+    arenas: {
+      warung: {
+        azimuthRangeDeg: { value: 70, min: 0, max: 180 },
+        elevationMinDeg: { value: 14, min: 5, max: 60 },
+        elevationMaxDeg: { value: 80, min: 30, max: 89 },
+        zoomInRatio: { value: 0.5, min: 0.3, max: 1 },
+        zoomOutRatio: { value: 1.25, min: 1, max: 2 },
+        panRadius: { value: 1.2, min: 0, max: 3 },
+      },
+      pasarmalam: {
+        azimuthRangeDeg: { value: 70, min: 0, max: 180 },
+        elevationMinDeg: { value: 14, min: 5, max: 60 },
+        elevationMaxDeg: { value: 80, min: 30, max: 89 },
+        zoomInRatio: { value: 0.5, min: 0.3, max: 1 },
+        zoomOutRatio: { value: 1.25, min: 1, max: 2 },
+        panRadius: { value: 1.2, min: 0, max: 3 },
+      },
+      rooftop: {
+        azimuthRangeDeg: { value: 70, min: 0, max: 180 },
+        elevationMinDeg: { value: 14, min: 5, max: 60 },
+        elevationMaxDeg: { value: 80, min: 30, max: 89 },
+        zoomInRatio: { value: 0.5, min: 0.3, max: 1 },
+        zoomOutRatio: { value: 1.25, min: 1, max: 2 },
+        panRadius: { value: 1.2, min: 0, max: 3 },
+      },
+      posronda: {
+        azimuthRangeDeg: { value: 70, min: 0, max: 180 },
+        elevationMinDeg: { value: 14, min: 5, max: 60 },
+        elevationMaxDeg: { value: 80, min: 30, max: 89 },
+        zoomInRatio: { value: 0.5, min: 0.3, max: 1 },
+        zoomOutRatio: { value: 1.25, min: 1, max: 2 },
+        panRadius: { value: 1.2, min: 0, max: 3 },
+      },
+    },
+  },
   profiles: {
     normal: {
       multiply: {},
@@ -214,6 +275,7 @@ export const MOTION_DEFAULTS = {
         "draw.lift": 0.6,
         "draw.glide": 0.6,
         "draw.flip": 0.6,
+        "select.dur": 0.6,
         "play.arc": 0.6,
         "stack.stagger": 0.6,
         "bigDraw.stagger": 0.6,
@@ -242,7 +304,7 @@ export const MOTION_DEFAULTS = {
     },
     reduced: {
       multiply: {},
-      set: {},
+      set: { 'freeCam.dampingK': 0 },
       flags: {
         arcs: false,
         stream: false,
@@ -259,8 +321,8 @@ export const MOTION_DEFAULTS = {
 
 type KnobLike = { readonly value: number; readonly min: number; readonly max: number };
 type Sections = Omit<typeof MOTION_DEFAULTS, 'profiles'>;
-type Loaded<T> = T extends KnobLike ? Knob : T extends string ? ShotTarget : { readonly [K in keyof T]: Loaded<T[K]> };
-type Resolved<T> = T extends KnobLike ? number : T extends string ? ShotTarget : { readonly [K in keyof T]: Resolved<T[K]> };
+type Loaded<T> = T extends KnobLike ? Knob : T extends ShotTarget ? ShotTarget : T extends string ? EaseName : { readonly [K in keyof T]: Loaded<T[K]> };
+type Resolved<T> = T extends KnobLike ? number : T extends ShotTarget ? ShotTarget : T extends string ? EaseName : { readonly [K in keyof T]: Resolved<T[K]> };
 
 /** A validated motion config: every knob present and inside its safe range. */
 export type MotionConfig = Loaded<Sections> & { readonly profiles: { readonly [N in ProfileName]: ProfileSpec } };
@@ -326,7 +388,8 @@ export function loadMotion(raw: unknown): LoadedMotion {
       const path = at + key, v = src[key];
       if (isKnob(d)) out[key] = knob(d, v, path);
       else if (typeof d === 'string') {
-        if ((SHOT_TARGETS as readonly unknown[]).includes(v)) out[key] = v;
+        // a string entry is a shot target or an ease name: it must stay the kind its default is
+        if (((SHOT_TARGETS as readonly unknown[]).includes(d) ? SHOT_TARGETS : EASE_NAMES as readonly unknown[]).includes(v)) out[key] = v;
         else { defaulted.push(path); out[key] = d; }
       } else out[key] = section(d as Dict, v, `${path}.`);
     }

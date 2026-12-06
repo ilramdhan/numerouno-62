@@ -84,7 +84,7 @@ test('a No Mercy round reaches an elimination and the nameplate reads "Keluar" @
     while (Date.now() < end && !(await out.count()) && !(await win.isVisible())) {
       if (await picker.isVisible()) await click(picker.locator('.hud-pick:not(.hud-cancel)').first());
       else if (await ampun.count()) await click(ampun);
-      else if (await playable.count()) await click(playable.first());
+      else if (await playable.count()) { const id = await playable.first().getAttribute('data-card'); await click(playable.first()); await click(page.locator(`.hud-card[data-card="${id}"]`)); } // select, then play (M4-FX-03)
       else if (await draw.count()) await click(draw);
       else if (await pass.count()) await click(pass);
       else await page.waitForTimeout(50);

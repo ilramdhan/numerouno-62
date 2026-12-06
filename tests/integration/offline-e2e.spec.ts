@@ -66,7 +66,8 @@ test('offline match vs bots: boot to menu, start, play a card, finish the round 
     else if (await ampun.count()) acted = await tryClick(ampun);
     else if (await playable.count()) {
       const card = playable.first(), id = await card.getAttribute('data-card'), label = await card.getAttribute('aria-label'), plates = await page.locator('.hud-seats').textContent();
-      acted = await tryClick(card);
+      // M4-FX-03: the first tap selects (card lifts), the second plays it.
+      acted = await tryClick(card) && await tryClick(page.locator(`.hud-card[data-card="${id}"]`));
       if (acted && !(await picker.isVisible())) { // a plain card is sent at once; a wild opens the picker first
         if (cardsPlayed++ === 0) { console.log(`first card: ${label} (${await where(page)})`); await firstPlay(page, id!, plates!); }
       }

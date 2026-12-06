@@ -13,7 +13,7 @@ import type { ReactionKind, Shot } from './cameraMath';
 import { backOut, bounceOut, clamp01, elasticOut, lerp, power1In, power2In, power2InOut, power2Out, power3In, smoothstep } from './easing';
 import { DEFAULT_PROFILE, type Profile, type ShotName } from './motionConfig';
 import {
-  discardPose, faceOf, handCount, handX, handYaw, handZ, seatOf, shownCount, slot, STACK_GAP, TABLE, TABLE_Y, take,
+  discardPose, faceOf, handCount, handPitch, handScale, handX, handY, handYaw, handZ, HELD, seatOf, shownCount, slot, STACK_GAP, TABLE, TABLE_Y, take,
   createSink, writeHand, writePiles, writeResting, type Pose, type PoseSink,
 } from './tablePoses';
 
@@ -77,7 +77,7 @@ export function stepsFor(e: OfflineEvent, me: number, profile: Profile = DEFAULT
   switch (e.type) {
     case 'RoundStarted': {
       if (!view) return [];
-      const size = view.config.handSize, count = size + (view.players.length - 1) * Math.min(size, TABLE.maxBacks);
+      const size = view.config.handSize, count = size + (view.players.length - 1) * Math.min(size, HELD.maxCards);
       const gap = count > 1 ? Math.min(P.arcs ? P.deal.stagger : r.stagger, P.deal.cap / (count - 1)) : 0;
       const land = P.arcs ? P.deal.card + (P.squash ? P.deal.squashDur + P.deal.settle : 0) : r.fade;
       return [{ kind: 'deal', dur: (count - 1) * gap + land, first: e.firstPlayer, count, gap, cues: camera(P, 'deal', []) }];
@@ -194,10 +194,10 @@ export function seatDesaturation(f: Frame, player: number): number {
 // ---- Overlay: the table at time t of one step ---------------------------------------------------------
 const A = take(createSink()), B = take(createSink()); // scratch poses
 
-/** Writes the blend of two slot poses (position and rotation) into `out`. */
+/** Writes the blend of two slot poses (position, rotation and scale) into `out`. */
 function mix(out: Pose, a: Pose, b: Pose, u: number): Pose {
   out.x = lerp(a.x, b.x, u); out.y = lerp(a.y, b.y, u); out.z = lerp(a.z, b.z, u);
-  out.yaw = lerp(a.yaw, b.yaw, u); out.pitch = lerp(a.pitch, b.pitch, u); out.spin = lerp(a.spin, b.spin, u); out.roll = lerp(a.roll, b.roll, u);
+  out.yaw = lerp(a.yaw, b.yaw, u); out.pitch = lerp(a.pitch, b.pitch, u); out.spin = lerp(a.spin, b.spin, u); out.roll = lerp(a.roll, b.roll, u); out.scale = lerp(a.scale, b.scale, u);
   return out;
 }
 const pileTopY = (view: OfflineView): number => TABLE_Y + Math.min(view.drawCount, TABLE.maxBacks) * STACK_GAP;
@@ -225,7 +225,7 @@ function deal(view: OfflineView, s: Extract<Step, { kind: 'deal' }>, t: number, 
       if (!P.arcs) { mix(q, B, B, 1); q.roll = faceUp ? 0 : Math.PI; q.opacity = clamp01(lt / P.reduced.fade); continue; }
       const u = clamp01(lt / d.card), e = power2Out(u);
       q.x = lerp(px, B.x, e); q.z = lerp(pz, B.z, e); q.y = lerp(py, B.y, e) + d.arcHeight * Math.sin(Math.PI * u);
-      q.yaw = B.yaw * e; q.pitch = B.pitch * e; q.spin = B.spin * e;
+      q.yaw = B.yaw * e; q.pitch = B.pitch * e; q.spin = B.spin * e; q.scale = lerp(1, B.scale, e); // an opponent's card shrinks into the held fan
       q.roll = faceUp ? Math.PI * (1 - smoothstep(u)) : Math.PI; // own cards turn face-up on the way
       const v = lt - d.card;
       if (P.squash && v >= 0) { // land: squash along the card, stretch across it, then spring back
@@ -243,7 +243,7 @@ function arc(view: OfflineView, s: Extract<Step, { kind: 'arc' }>, t: number, P:
   q.id = s.card; q.face = faceOf(view, s.card);
   discardPose(s.card, Math.min(onPile, TABLE.discard.shown - 1), B);
   if (!P.arcs) { mix(q, B, B, 1); q.opacity = clamp01(t / P.reduced.fade); return; } // teleport + fade
-  // It leaves from its own slot in the fan (an opponent's: from the middle of theirs, turning face-up).
+  // It leaves from its own slot in the fan (an opponent's: from the middle of the fan they hold, growing to table size and turning face-up).
   const held = handCount(view, s.player), i = s.player === view.me ? view.hand.indexOf(s.card) : NONE;
   slot(view, s.player, i >= 0 ? i : (shownCount(view, s.player, held) - 1) / 2, held, A);
   if (s.player !== view.me) A.roll = Math.PI;
@@ -251,7 +251,8 @@ function arc(view: OfflineView, s: Extract<Step, { kind: 'arc' }>, t: number, P:
   mix(q, A, B, r);
   q.x = lerp(A.x, B.x, e); q.z = lerp(A.z, B.z, e); // the arrival overshoots the pile and settles back
   q.y += k.arcHeight * Math.sin(Math.PI * u);
-  if (P.squash && t > k.arc) q.scale = lerp(k.squash, 1, power2Out((t - k.arc) / k.squashDur));
+  if (s.player !== view.me) { q.owner = s.player; q.held = 1 - r; } // it leaves the fan where the holder's hand has it now (M4-FX-06)
+  if (P.squash && t > k.arc) q.scale = B.scale * lerp(k.squash, 1, power2Out((t - k.arc) / k.squashDur));
 }
 
 function draw(view: OfflineView, s: Extract<Step, { kind: 'draw' }>, t: number, P: Profile, sink: PoseSink, fx: Fx): void {
@@ -260,8 +261,9 @@ function draw(view: OfflineView, s: Extract<Step, { kind: 'draw' }>, t: number, 
   for (let o = 0; o < view.players.length; o++) if (o !== p) writeHand(view, o, sink);
   if (!P.stream) { // reduced: the hand is already laid out for the new cards, which fade in face-shown
     writeHand(view, p, sink, nF);
-    for (let j = 0; j < s.count && (s.faceUp || n0 + j < TABLE.maxBacks); j++) {
+    for (let j = 0; j < s.count && (s.faceUp || n0 + j < HELD.maxCards); j++) {
       const q = slot(view, p, n0 + j, nF, take(sink));
+      if (p !== view.me) q.owner = p;
       if (s.faceUp) own(view, q, s.cards?.[j]);
       q.opacity = clamp01(t / P.reduced.fade);
     }
@@ -275,17 +277,19 @@ function draw(view: OfflineView, s: Extract<Step, { kind: 'draw' }>, t: number, 
   for (let k = 0; k < shown; k++) {
     slot(view, p, k, n0, A); slot(view, p, k, nF, B);
     const q = mix(take(sink), A, B, room);
+    if (p !== view.me) q.owner = p; // still in the holder's hand while they make room
     if (s.faceUp) own(view, q, view.hand[k]);
   }
   const px = TABLE.drawPile.x, pz = TABLE.drawPile.z, py = pileTopY(view), flipAt = d.lift + (d.glide - d.flip) / 2;
   for (let j = 0; j < s.count; j++) {
     const lt = t - j * s.gap;
     if (lt < 0) return; // still in the deck, and so is every later card
-    if (!s.faceUp && n0 + j >= TABLE.maxBacks && lt >= d.lift + d.glide) continue; // landed past what an opponent fan shows
+    if (!s.faceUp && n0 + j >= HELD.maxCards && lt >= d.lift + d.glide) continue; // landed past what an opponent fan shows
     slot(view, p, n0 + j, nF, B, spread);
     const q = take(sink), up = power2Out(lt / d.lift), g = smoothstep((lt - d.lift) / d.glide);
-    q.x = lerp(px, B.x, g); q.z = lerp(pz, B.z, g); q.y = lerp(py + d.liftHeight * up, B.y, g);
-    q.yaw = B.yaw * g; q.pitch = B.pitch * g; q.spin = B.spin * g;
+    q.x = lerp(px, B.x, g); q.z = lerp(pz, B.z, g); q.y = lerp(py + d.liftHeight * up, B.y, g) + (P.arcs ? d.arcHeight * Math.sin(Math.PI * g) : 0); // the glide bows upward: an arc, not a slide
+    q.yaw = B.yaw * g; q.pitch = B.pitch * g; q.spin = B.spin * g; q.scale = lerp(1, B.scale, g); // an opponent's card arrives in the held fan at its size
+    if (p !== view.me) { q.owner = p; q.held = g; } // … and meets the fan where the holder's hand has it now (M4-FX-06)
     // Own cards: a real 180° flip about the long axis, centred mid-glide. Opponents' stay face-down.
     const known = s.faceUp && own(view, q, s.cards?.[j]);
     q.roll = known ? Math.PI * (1 - (P.flip ? smoothstep((lt - flipAt) / d.flip) : 1)) : Math.PI;
@@ -315,10 +319,10 @@ function destination(view: OfflineView, s: Extract<Step, { kind: 'swap' | 'rotat
 }
 
 /** A face-down stack of `cards` backs at (x, y, z). */
-function stack(sink: PoseSink, cards: number, x: number, y: number, z: number, yaw: number, scale: number, opacity: number): void {
+function stack(sink: PoseSink, cards: number, x: number, y: number, z: number, yaw: number, pitch: number, scale: number, opacity: number): void {
   for (let j = 0; j < cards; j++) {
     const q = take(sink);
-    q.x = x; q.y = y + j * STACK_GAP; q.z = z; q.yaw = yaw; q.roll = Math.PI; q.scale = scale; q.opacity = opacity;
+    q.x = x; q.y = y + j * STACK_GAP * scale; q.z = z; q.yaw = yaw; q.pitch = pitch; q.roll = Math.PI; q.scale = scale; q.opacity = opacity;
   }
 }
 
@@ -329,11 +333,11 @@ function bundles(view: OfflineView, s: Extract<Step, { kind: 'swap' | 'rotate' }
   for (let p = 0; p < view.players.length; p++) {
     const to = destination(view, s, p), held = handCount(view, p);
     if (to === NONE || held === 0) continue;
-    const cards = Math.min(held, k.bundleCards), fx = handX(view, p), fz = handZ(view, p), tx = handX(view, to), tz = handZ(view, to);
+    const cards = Math.min(held, k.bundleCards), fx = handX(view, p), fy = handY(view, p), fz = handZ(view, p), tx = handX(view, to), ty = handY(view, to), tz = handZ(view, to);
     if (!P.bundles) { // reduced: the bundle crossfades from one seat to the other
       const u = clamp01(t / P.reduced.crossfade);
-      stack(sink, cards, fx, TABLE_Y, fz, handYaw(view, p), 1, 1 - u);
-      stack(sink, cards, tx, TABLE_Y, tz, handYaw(view, to), 1, u);
+      stack(sink, cards, fx, fy, fz, handYaw(view, p), handPitch(view, p), handScale(view, p), 1 - u);
+      stack(sink, cards, tx, ty, tz, handYaw(view, to), handPitch(view, to), handScale(view, to), u);
       continue;
     }
     if (t < k.gather) { // the fan closes and lifts off the felt
@@ -344,10 +348,12 @@ function bundles(view: OfflineView, s: Extract<Step, { kind: 'swap' | 'rotate' }
     // Crossing arcs: each bundle bows to its own right, so two opposite bundles pass side by side.
     const tt = t - k.gather, u = power2InOut(tt / k.travel), bow = Math.sin(Math.PI * u) * k.bow, len = Math.hypot(tx - fx, tz - fz) || 1;
     const land = tt - k.travel - k.hold, half = k.squashDur / 2;
-    let y = TABLE_Y + k.hover + k.arcHeight * Math.sin(Math.PI * u), scale = 1;
-    if (land >= half) { y = TABLE_Y; if (P.squash) scale = lerp(k.squash, 1, power2Out((land - half) / half)); }
-    else if (land > 0) y = TABLE_Y + k.hover * (1 - power2In(land / half));
-    stack(sink, cards, lerp(fx, tx, u) + ((tz - fz) / len) * bow, y, lerp(fz, tz, u) - ((tx - fx) / len) * bow, lerp(handYaw(view, p), handYaw(view, to), u), scale, 1);
+    // From hand to hand: a held fan's bundle leaves and lands at chest height, standing; yours on the felt, flat.
+    const base = lerp(fy, ty, u);
+    let y = base + k.hover + k.arcHeight * Math.sin(Math.PI * u), scale = lerp(handScale(view, p), handScale(view, to), u);
+    if (land >= half) { y = ty; if (P.squash) scale *= lerp(k.squash, 1, power2Out((land - half) / half)); }
+    else if (land > 0) y = ty + k.hover * (1 - power2In(land / half));
+    stack(sink, cards, lerp(fx, tx, u) + ((tz - fz) / len) * bow, y, lerp(fz, tz, u) - ((tx - fx) / len) * bow, lerp(handYaw(view, p), handYaw(view, to), u), lerp(handPitch(view, p), handPitch(view, to), u), scale, 1);
   }
 }
 
@@ -364,13 +370,14 @@ function eliminate(view: OfflineView, s: Extract<Step, { kind: 'eliminate' }>, t
   }
   fx.desat = smoothstep(t / e.desaturate);
   if (t >= e.slide) return; // off the table
-  // The fan drops and slides off the table away from the centre with bounce.out, shrinking out fast.
+  // Your fan drops and slides off the table away from the centre with bounce.out, shrinking out fast.
   const u = t / e.slide, b = bounceOut(u), seat = seatOf(view, p), len = Math.hypot(seat.x, seat.z) || 1;
   const first = writeHand(view, p, sink), mid = (sink.n - first - 1) / 2;
   for (let i = first; i < sink.n; i++) {
     const q = sink.pool[i]!;
-    q.x += (seat.x / len) * e.slideOut * b; q.z += (seat.z / len) * e.slideOut * b; q.y -= e.drop * power2In(u);
-    q.spin += (i - first - mid) * e.scatter * b; q.scale = 1 - power3In(u);
+    if (p === view.me) { q.x += (seat.x / len) * e.slideOut * b; q.z += (seat.z / len) * e.slideOut * b; q.y -= e.drop * power2In(u); }
+    else { q.x -= (seat.x / len) * e.heldSpill * b; q.z -= (seat.z / len) * e.heldSpill * b; q.y = lerp(q.y, Math.max(TABLE_Y, q.y - e.drop), power2In(u)); } // a held fan spills onto the felt: sliding out would take it through its holder (M4-FX-06)
+    q.spin += (i - first - mid) * e.scatter * b; q.scale *= 1 - power3In(u);
   }
 }
 
@@ -388,7 +395,7 @@ function win(view: OfflineView, s: Extract<Step, { kind: 'win' }>, t: number, P:
   for (let i = 0; i < sink.n; i++) {
     const q = sink.pool[i]!;
     // The winner's hand pops; a winner who emptied their hand pops the winning card on the pile instead.
-    if (first < end ? i >= first && i < end : q.id === top) { q.scale = lerp(1, w.popScale, pop); q.y += w.popLift * pop; }
+    if (first < end ? i >= first && i < end : q.id === top) { q.scale *= lerp(1, w.popScale, pop); q.y += w.popLift * pop; }
   }
 }
 

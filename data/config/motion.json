@@ -13,7 +13,19 @@
     "lift": { "value": 0.22, "min": 0.15, "max": 0.3 },
     "liftHeight": { "value": 0.35, "min": 0.2, "max": 0.8 },
     "glide": { "value": 0.35, "min": 0.25, "max": 0.5 },
-    "flip": { "value": 0.25, "min": 0.2, "max": 0.35 }
+    "flip": { "value": 0.25, "min": 0.2, "max": 0.35 },
+    "arcHeight": { "value": 0.12, "min": 0, "max": 0.4 }
+  },
+  "select": {
+    "lift": { "value": 0.07, "min": 0.02, "max": 0.2 },
+    "rise": { "value": 0.16, "min": 0, "max": 0.3 },
+    "tiltDeg": { "value": 14, "min": 0, "max": 35 },
+    "hover": { "value": 0.55, "min": 0.2, "max": 1 },
+    "unplayable": { "value": 0.15, "min": 0, "max": 0.5 },
+    "part": { "value": 0.05, "min": 0, "max": 0.15 },
+    "partReach": { "value": 3, "min": 1, "max": 6 },
+    "dur": { "value": 0.14, "min": 0.06, "max": 0.3 },
+    "ease": "power2Out"
   },
   "play": {
     "arc": { "value": 0.35, "min": 0.25, "max": 0.5 },
@@ -59,6 +71,7 @@
     "beat": { "value": 2.6, "min": 1.8, "max": 3.4 },
     "slide": { "value": 1.2, "min": 0.6, "max": 1.8 },
     "slideOut": { "value": 0.9, "min": 0.4, "max": 1.6 },
+    "heldSpill": { "value": 0.8, "min": 0, "max": 1.2 },
     "drop": { "value": 0.6, "min": 0.2, "max": 1 },
     "scatter": { "value": 0.3, "min": 0, "max": 1 },
     "desaturate": { "value": 0.8, "min": 0.3, "max": 1.5 }
@@ -154,6 +167,50 @@
       "target": "seat"
     }
   },
+  "freeCam": {
+    "orbitDegPerPx": { "value": 0.3, "min": 0.05, "max": 1 },
+    "panPerPx": { "value": 0.0012, "min": 0.0002, "max": 0.005 },
+    "wheelZoom": { "value": 0.0012, "min": 0.0002, "max": 0.005 },
+    "keyOrbitDegPerSec": { "value": 75, "min": 20, "max": 240 },
+    "keyZoomPerSec": { "value": 0.8, "min": 0.2, "max": 3 },
+    "dampingK": { "value": 14, "min": 0, "max": 40 },
+    "tapPx": { "value": 8, "min": 2, "max": 24 },
+    "viewEpsilon": { "value": 0.01, "min": 0.001, "max": 0.1 },
+    "arenas": {
+      "warung": {
+        "azimuthRangeDeg": { "value": 70, "min": 0, "max": 180 },
+        "elevationMinDeg": { "value": 14, "min": 5, "max": 60 },
+        "elevationMaxDeg": { "value": 80, "min": 30, "max": 89 },
+        "zoomInRatio": { "value": 0.5, "min": 0.3, "max": 1 },
+        "zoomOutRatio": { "value": 1.25, "min": 1, "max": 2 },
+        "panRadius": { "value": 1.2, "min": 0, "max": 3 }
+      },
+      "pasarmalam": {
+        "azimuthRangeDeg": { "value": 70, "min": 0, "max": 180 },
+        "elevationMinDeg": { "value": 14, "min": 5, "max": 60 },
+        "elevationMaxDeg": { "value": 80, "min": 30, "max": 89 },
+        "zoomInRatio": { "value": 0.5, "min": 0.3, "max": 1 },
+        "zoomOutRatio": { "value": 1.25, "min": 1, "max": 2 },
+        "panRadius": { "value": 1.2, "min": 0, "max": 3 }
+      },
+      "rooftop": {
+        "azimuthRangeDeg": { "value": 70, "min": 0, "max": 180 },
+        "elevationMinDeg": { "value": 14, "min": 5, "max": 60 },
+        "elevationMaxDeg": { "value": 80, "min": 30, "max": 89 },
+        "zoomInRatio": { "value": 0.5, "min": 0.3, "max": 1 },
+        "zoomOutRatio": { "value": 1.25, "min": 1, "max": 2 },
+        "panRadius": { "value": 1.2, "min": 0, "max": 3 }
+      },
+      "posronda": {
+        "azimuthRangeDeg": { "value": 70, "min": 0, "max": 180 },
+        "elevationMinDeg": { "value": 14, "min": 5, "max": 60 },
+        "elevationMaxDeg": { "value": 80, "min": 30, "max": 89 },
+        "zoomInRatio": { "value": 0.5, "min": 0.3, "max": 1 },
+        "zoomOutRatio": { "value": 1.25, "min": 1, "max": 2 },
+        "panRadius": { "value": 1.2, "min": 0, "max": 3 }
+      }
+    }
+  },
   "profiles": {
     "normal": {
       "multiply": {},
@@ -177,6 +234,7 @@
         "draw.lift": 0.6,
         "draw.glide": 0.6,
         "draw.flip": 0.6,
+        "select.dur": 0.6,
         "play.arc": 0.6,
         "stack.stagger": 0.6,
         "bigDraw.stagger": 0.6,
@@ -205,7 +263,7 @@
     },
     "reduced": {
       "multiply": {},
-      "set": {},
+      "set": { "freeCam.dampingK": 0 },
       "flags": {
         "arcs": false,
         "stream": false,

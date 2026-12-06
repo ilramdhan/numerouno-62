@@ -6,7 +6,7 @@
 // seatAnchors, cameraPreset (layout.ts).
 import * as THREE from 'three';
 import { bindLightmap, type ArenaAssets, type M1Assets } from './assets';
-import { avatarRoot } from './avatarConfig';
+import { DEFAULT_AVATAR_CONFIG, seatPlacement, type AvatarConfig } from './avatarConfig';
 import { arenaTuning, cameraPreset, seatAnchors, WARUNG_TUNING as T, type ArenaSway, type ArenaTuning } from './layout';
 
 /** The built arena: scene + camera + the hooks main.ts drives. */
@@ -16,10 +16,11 @@ export interface WarungScene {
   /** Re-aims the camera for a window size; `orient` forces a preset (?orient= for screenshots). */
   resize(width: number, height: number, orient?: 'portrait' | 'landscape'): void;
   /**
-   * Places `players` stools (suit-tinted, instanced) with blob shadows on the seat anchors. `localBack` moves the
-   * local seat's stool that far back from the table, with its avatar (data/config/avatars.json `seat0.back`; default 0).
+   * Places `players` stools (suit-tinted, instanced) with blob shadows. `seats` is the avatar layer's seat tuning
+   * (data/config/avatars.json `seat`, `seat0`): each stool takes its avatar's root and scale (avatarConfig.ts
+   * `seatPlacement`). Default: full-size stools on the bare anchors (the title backdrop, which seats no avatar).
    */
-  setSeats(players: number, localBack?: number): void;
+  setSeats(players: number, seats?: Pick<AvatarConfig, 'seat' | 'seat0'>): void;
   /** Greys seat `seat`'s stool (seat index, 0 = you) toward mist by `amount` 0..1 (elimination beat). */
   setSeatDesaturation(seat: number, amount: number): void;
   /**
@@ -30,6 +31,9 @@ export interface WarungScene {
   /** Advances the arena's animated nodes (ferris wheel spin) by `dt` seconds; `still` (reduced motion) holds the rest pose. */
   update(dt: number, still: boolean): void;
 }
+
+/** Seats with no avatar on them (the title backdrop): no local avatar to follow back or down. */
+const BARE_SEATS: Pick<AvatarConfig, 'seat' | 'seat0'> = { seat: DEFAULT_AVATAR_CONFIG.seat, seat0: { ...DEFAULT_AVATAR_CONFIG.seat0, show: false } };
 
 /**
  * Builds the table scene from the loaded pack, Warung Kopi first (the boot arena); setArena swaps in another
@@ -127,7 +131,7 @@ export function createWarungScene(assets: M1Assets): WarungScene {
   blobs.renderOrder = 1;
   scene.add(blobs);
 
-  const m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler(), s1 = new THREE.Vector3(1, 1, 1);
+  const m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler(), sv = new THREE.Vector3();
   const tints = T.seat.stoolTints.map(c => new THREE.Color(c));
   const mist = new THREE.Color(T.seat.mist), tint = new THREE.Color(), desat: number[] = [];
   const setSeatDesaturation = (seat: number, amount: number): void => {
@@ -136,15 +140,15 @@ export function createWarungScene(assets: M1Assets): WarungScene {
     stools.setColorAt(seat, tint.copy(tints[seat % tints.length]!).lerp(mist, amount));
     if (stools.instanceColor) stools.instanceColor.needsUpdate = true;
   };
-  const setSeats = (players: number, localBack = 0): void => {
+  const setSeats = (players: number, seats: Pick<AvatarConfig, 'seat' | 'seat0'> = BARE_SEATS): void => {
     desat.length = 0;
     const anchors = seatAnchors(players);
     stools.count = blobs.count = anchors.length;
     anchors.forEach((a, i) => {
-      const at = avatarRoot(a, i === 0 ? localBack : 0), x = at.x, z = at.z; // avatar origin = floor under the stool centre (README "Avatars")
-      stools.setMatrixAt(i, m.compose(p.set(x, 0, z), q.setFromEuler(e.set(0, a.yaw, 0)), s1));
+      const at = seatPlacement(a, i, seats); // the avatar's own root and scale (README "Avatars": origin = floor under the stool centre)
+      stools.setMatrixAt(i, m.compose(p.set(at.x, at.y, at.z), q.setFromEuler(e.set(0, at.yaw, 0)), sv.setScalar(at.stoolScale)));
       stools.setColorAt(i, tints[i % tints.length]!);
-      blobs.setMatrixAt(i, m.compose(p.set(x, 0.002, z), q.identity(), s1));
+      blobs.setMatrixAt(i, m.compose(p.set(at.x, 0.002, at.z), q.identity(), sv.setScalar(at.stoolScale)));
     });
     stools.instanceMatrix.needsUpdate = true;
     if (stools.instanceColor) stools.instanceColor.needsUpdate = true;

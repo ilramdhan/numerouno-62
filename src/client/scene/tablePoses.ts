@@ -1,24 +1,35 @@
 // Where cards rest on the table (M1-E4-S03 layout, split out of animator.ts in M4-E2-S01): piles, the
-// own fan, opponents' face-down fans, and the per-slot math the animator tweens between. Pure math, no
+// own fan, opponents' held face-down fans (M4-FX-02, heldFan.ts), and the per-slot math the animator tweens between. Pure math, no
 // three.js. Poses are written into a reusable sink so the animator allocates nothing per frame.
 // Main-thread rule: @numerouno/rules as types only.
 import type { Card, CardId } from '@numerouno/rules';
 import type { OfflineView } from '../offline/host';
 import type { CardFace } from './cardKeys';
+import avatarsJson from '../../../data/config/avatars.json';
+import { loadAvatarConfig, seatPlacement } from './avatarConfig';
+import { heldAnchor, heldShown, heldSlot, type HeldAnchor } from './heldFan';
 import { seatAnchors, WARUNG_TUNING, type SeatAnchor } from './layout';
+
+/** Avatar tuning as the scene loads it (data/config/avatars.json, clamped): the held fans hang on its seat placement. */
+const AVATARS = loadAvatarConfig(avatarsJson).config;
+/** The held-fan knobs in use (avatars.json `heldFan`). */
+export const HELD = AVATARS.heldFan;
 
 /**
  * A card on the table: world position, rotation Ry(yaw)·Rx(pitch)·Ry(spin)·Rz(roll) and scale.
  * `spin` fans a card inside its own plane, so a fan of cards stays parallel; `roll` turns it about its
  * long axis (π = face down). `scale` is uniform; `sx` / `sz` multiply it along the card's width and
  * length (landing squash). `opacity` 0..1 is for reduced-motion fades (a renderer without per-card
- * alpha may ignore it: the card then simply appears). `id` −1 = an anonymous card back.
+ * alpha may ignore it: the card then simply appears). `id` −1 = an anonymous card back. `owner` is the engine
+ * player in whose held fan the card rests, or which it is leaving or joining (−1 for every other card): the renderer
+ * shifts a held fan with its holder's hand (M4-FX-05) by `held` of the hand's offset — 1 for a card in the fan, 0..1
+ * along a play or draw tween (M4-FX-06), so a card meets the fan where it is drawn; the pose itself stays on the rest anchor.
  */
 export type Pose = {
   id: number; face: CardFace;
   x: number; y: number; z: number;
   yaw: number; pitch: number; spin: number; roll: number;
-  scale: number; sx: number; sz: number; opacity: number;
+  scale: number; sx: number; sz: number; opacity: number; owner: number; held: number;
 };
 
 /** Gap between stacked/fanned cards along their face normal: card thickness 0.0036 (cards.ts CARD_TUNING, card 0.36 × 0.504) + 0.4 mm. */
@@ -36,18 +47,17 @@ export const TABLE = {
   feltLift: 0.025,
   /** Card width (cards.ts CARD_TUNING.width; not imported: cards.ts pulls in three.js). Only used to keep neighbouring fans apart. */
   cardWidth: 0.36,
+  /** Card length (cards.ts CARD_TUNING: 0.36 × 0.504). Used to pick a card of the own fan (handSelect.ts). */
+  cardLength: 0.504,
   /** Pile centres 0.6 apart, so the piles stay clear of each other up to card scale 0.40. */
   drawPile: { x: -0.3, z: -0.05, creep: 0.0004, yaw: 0.08, yawStep: 0.02, yawCycle: 3 },
   discard: { x: 0.3, z: -0.05, creep: 0.01, shown: 3, yaw: -0.3, yawSpread: 0.6, yawHash: 0.37 },
-  /** ponytail: piles and opponent fans show at most 12 cards; real counts go to the S04 HUD. */
+  /** ponytail: the piles show at most 12 cards; real counts go to the S04 HUD. (Opponent fans: avatars.json `heldFan.maxCards`.) */
   maxBacks: 12,
-  /** Hand centre as a share of the seat anchor's distance from the table centre: both sit on the felt, inside the rim. */
+  /** Own hand centre as a share of the seat anchor's distance from the table centre: on the felt, inside the rim. */
   ownReach: 0.5,
-  oppReach: 0.56,
   /** Own fan: angular step per card (capped so the whole fan spans at most `arc`), pivot radius (step × radius ≈ 0.12 between cards), lift off the felt. */
   ownFan: { maxStep: 0.075, arc: 0.9, radius: 1.6, lift: 0.09 },
-  /** Opponent fan: sideways step per card (narrowed when seats are close: a fan fills at most `fill` of the gap to its neighbour) and in-plane spin per card. */
-  oppFan: { step: 0.06, spin: 0.1, fill: 0.9 },
 } as const;
 
 /** Height of the felt: where a flat card rests. */
@@ -65,8 +75,8 @@ export const createSink = (): PoseSink => ({ pool: [], n: 0 });
 /** Takes the next pose of the sink, reset to a flat, face-up, full-size, opaque anonymous back at the origin. */
 export function take(s: PoseSink): Pose {
   let p = s.pool[s.n];
-  if (!p) { p = { id: -1, face: BACK, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, spin: 0, roll: 0, scale: 1, sx: 1, sz: 1, opacity: 1 }; s.pool[s.n] = p; }
-  else { p.id = -1; p.face = BACK; p.x = 0; p.y = 0; p.z = 0; p.yaw = 0; p.pitch = 0; p.spin = 0; p.roll = 0; p.scale = 1; p.sx = 1; p.sz = 1; p.opacity = 1; }
+  if (!p) { p = { id: -1, face: BACK, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, spin: 0, roll: 0, scale: 1, sx: 1, sz: 1, opacity: 1, owner: -1, held: 1 }; s.pool[s.n] = p; }
+  else { p.id = -1; p.face = BACK; p.x = 0; p.y = 0; p.z = 0; p.yaw = 0; p.pitch = 0; p.spin = 0; p.roll = 0; p.scale = 1; p.sx = 1; p.sz = 1; p.opacity = 1; p.owner = -1; p.held = 1; }
   s.n++;
   return p;
 }
@@ -75,7 +85,7 @@ export function take(s: PoseSink): Pose {
 export function copyPose(to: Pose, from: Pose): Pose {
   to.id = from.id; to.face = from.face; to.x = from.x; to.y = from.y; to.z = from.z;
   to.yaw = from.yaw; to.pitch = from.pitch; to.spin = from.spin; to.roll = from.roll;
-  to.scale = from.scale; to.sx = from.sx; to.sz = from.sz; to.opacity = from.opacity;
+  to.scale = from.scale; to.sx = from.sx; to.sz = from.sz; to.opacity = from.opacity; to.owner = from.owner; to.held = from.held;
   return to;
 }
 
@@ -105,42 +115,40 @@ export function seatOf(view: OfflineView, p: number): SeatAnchor {
   return list[(p - view.me + n) % n]!;
 }
 
-const gaps = new Map<number, number>();
+const held = new Map<number, HeldAnchor[]>();
 
-/** Sideways step between the `m` shown cards of an opponent fan: the tuned step, narrowed so neighbouring fans do not overlap at a crowded table. */
-function oppStep(view: OfflineView, m: number): number {
+/** Where engine player `p` holds their fan (heldFan.ts, on the seat's placement). Cached per player count: nothing is built per frame. */
+export function heldOf(view: OfflineView, p: number): HeldAnchor {
   const n = view.players.length;
-  let gap = gaps.get(n);
-  if (gap === undefined) {
-    gap = Infinity;
-    for (let i = 2; i < n; i++) {
-      const a = seatOf(view, (view.me + i) % n), b = seatOf(view, (view.me + i - 1) % n);
-      gap = Math.min(gap, Math.hypot(a.x - b.x, a.z - b.z) * TABLE.oppReach);
-    }
-    gaps.set(n, gap);
-  }
-  const room = Math.max(0, gap * TABLE.oppFan.fill - TABLE.cardWidth);
-  return m > 1 ? Math.min(TABLE.oppFan.step, room / (m - 1)) : TABLE.oppFan.step;
+  let list = held.get(n);
+  if (!list) held.set(n, list = seatAnchors(n).map((a, seat) => heldAnchor(seatPlacement(a, seat, AVATARS), HELD)));
+  return list[(p - view.me + n) % n]!;
 }
 
 /** How many cards player `p` holds in this view. */
 export const handCount = (view: OfflineView, p: number): number => (p === view.me ? view.hand.length : view.players[p]!.count);
 
-/** How many of player `p`'s `n` cards the table shows (opponent fans are capped). */
-export const shownCount = (view: OfflineView, p: number, n: number): number => (p === view.me ? n : Math.min(n, TABLE.maxBacks));
+/** How many of player `p`'s `n` cards the table shows (a held opponent fan is capped). */
+export const shownCount = (view: OfflineView, p: number, n: number): number => (p === view.me ? n : heldShown(n, HELD));
 
-/** x of the centre of player `p`'s hand. */
-export const handX = (view: OfflineView, p: number): number => seatOf(view, p).x * (p === view.me ? TABLE.ownReach : TABLE.oppReach);
+/** x of the centre of player `p`'s hand: on the felt for you, the held fan for an opponent. */
+export const handX = (view: OfflineView, p: number): number => (p === view.me ? seatOf(view, p).x * TABLE.ownReach : heldOf(view, p).x);
+/** y of the centre of player `p`'s hand. */
+export const handY = (view: OfflineView, p: number): number => (p === view.me ? TABLE_Y : heldOf(view, p).y);
 /** z of the centre of player `p`'s hand. */
-export const handZ = (view: OfflineView, p: number): number => seatOf(view, p).z * (p === view.me ? TABLE.ownReach : TABLE.oppReach);
+export const handZ = (view: OfflineView, p: number): number => (p === view.me ? seatOf(view, p).z * TABLE.ownReach : heldOf(view, p).z);
 /** Yaw of player `p`'s hand: opponents face the table centre, the own fan faces the camera. */
 export const handYaw = (view: OfflineView, p: number): number => (p === view.me ? 0 : seatOf(view, p).yaw);
+/** Pitch of a closed bundle of player `p`'s cards: flat for you, standing like the held fan for an opponent. */
+export const handPitch = (view: OfflineView, p: number): number => (p === view.me ? 0 : Math.PI / 2 - HELD.tilt);
+/** Size of a closed bundle of player `p`'s cards: full size for you, a held card's for an opponent. */
+export const handScale = (view: OfflineView, p: number): number => (p === view.me ? 1 : heldOf(view, p).scale * HELD.cardScale);
 
 /**
- * Writes where card `k` of a hand of `n` cards rests for player `p` into `out` (position and rotation
- * only; `id` and `face` are the caller's). The own hand is one tilted plane fanned by in-plane spin
+ * Writes where card `k` of a hand of `n` cards rests for player `p` into `out` (position, rotation and
+ * scale; `id` and `face` are the caller's). The own hand is one tilted plane fanned by in-plane spin
  * around a pivot below the hand, card k sitting k gaps up the plane normal, so no card cuts another and
- * later cards cover earlier ones; opponents get a flat face-down fan. `k` may be fractional (the fan
+ * later cards cover earlier ones; opponents hold a small face-down fan in front of the chest (heldFan.ts). `k` may be fractional (the fan
  * centre is (n − 1) / 2). `spread` scales the fan: 1 = resting, 0 = collapsed onto its centre.
  */
 export function slot(view: OfflineView, p: number, k: number, n: number, out: Pose, spread = 1): Pose {
@@ -151,15 +159,8 @@ export function slot(view: OfflineView, p: number, k: number, n: number, out: Po
     out.x = hx + u;
     out.y = TABLE_Y + f.lift - w * Math.sin(HAND_PITCH) + g * Math.cos(HAND_PITCH);
     out.z = hz + w * Math.cos(HAND_PITCH) + g * Math.sin(HAND_PITCH);
-    out.yaw = 0; out.pitch = HAND_PITCH; out.spin = -a; out.roll = 0;
-  } else {
-    const m = Math.min(n, TABLE.maxBacks), i = Math.min(k, Math.max(m - 1, 0)), yaw = seatOf(view, p).yaw;
-    const o = (i - (m - 1) / 2) * spread, step = oppStep(view, m);
-    out.x = hx + Math.cos(yaw) * o * step;
-    out.y = TABLE_Y + i * STACK_GAP;
-    out.z = hz - Math.sin(yaw) * o * step;
-    out.yaw = yaw; out.pitch = 0; out.spin = o * TABLE.oppFan.spin; out.roll = Math.PI;
-  }
+    out.yaw = 0; out.pitch = HAND_PITCH; out.spin = -a; out.roll = 0; out.scale = 1;
+  } else heldSlot(heldOf(view, p), HELD, k, n, STACK_GAP, out, spread);
   return out;
 }
 
@@ -169,7 +170,7 @@ export const discardYaw = (id: number): number => TABLE.discard.yaw + ((id * TAB
 /** Writes the pose of card `id` lying `k`-th from the bottom of the shown discard cards. */
 export function discardPose(id: number, k: number, out: Pose): Pose {
   out.x = TABLE.discard.x + k * TABLE.discard.creep; out.y = TABLE_Y + k * STACK_GAP; out.z = TABLE.discard.z;
-  out.yaw = discardYaw(id); out.pitch = 0; out.spin = 0; out.roll = 0;
+  out.yaw = discardYaw(id); out.pitch = 0; out.spin = 0; out.roll = 0; out.scale = 1;
   return out;
 }
 
@@ -193,7 +194,7 @@ export function writePiles(view: OfflineView, sink: PoseSink, skipId = -1): numb
 
 /**
  * Writes player `p`'s hand as it rests: own cards face-up with their ids (an id of −1 = not shown yet,
- * face-down), opponents as anonymous backs.
+ * face-down), opponents as anonymous backs in their held fan.
  * `n` lays the hand out as if it held `n` cards (default: what it holds), `skipId` leaves one own card
  * out, `spread` collapses the fan. Returns the sink index of the first pose written.
  */
@@ -209,8 +210,8 @@ export function writeHand(view: OfflineView, p: number, sink: PoseSink, n = hand
       else q.face = faceOf(view, id);
     }
   } else {
-    const shown = Math.min(view.players[p]!.count, TABLE.maxBacks);
-    for (let k = 0; k < shown; k++) slot(view, p, k, n, take(sink), spread);
+    const shown = heldShown(view.players[p]!.count, HELD);
+    for (let k = 0; k < shown; k++) slot(view, p, k, n, take(sink), spread).owner = p;
   }
   return first;
 }

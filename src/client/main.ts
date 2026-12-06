@@ -16,11 +16,14 @@ import type { Action } from '@numerouno/rules';
 import type { FromWorker, OfflineView, Seat } from './offline/host';
 import { avatarEventFor, createAnimator, seatDesaturation } from './scene/animator';
 import { createCameraDirector, type CameraView } from './scene/cameraMath';
+import type { FreeCamInput } from './scene/freeCamInput';
+import type { FreeCamLimits } from './scene/freeCam';
 import { loadMotion, profile, selectProfile, type Profile, type ProfileName } from './scene/motionConfig';
 import { loadM1Assets } from './scene/assets';
 import { loadAvatarConfig } from './scene/avatarConfig';
 import { createAvatarLayer } from './scene/avatars';
 import { createCardLayer, layoutDemo } from './scene/cards';
+import { createHandLift, pickOwn, type Selection } from './scene/handSelect';
 import { arenaTuning, cameraPreset, seatAnchors, WARUNG_TUNING, type ArenaTuning } from './scene/layout';
 import { ARENA_BUILT } from './scene/arenaUrls';
 import qualityJson from '../../data/config/quality.json';
@@ -113,6 +116,7 @@ function useArena(id: string): void {
   assets.loadArena(id).then(a => {
     if (arenaId !== id) return; // a newer pick won
     applyTone(warung.setArena(a)); arenaState.id = id; arenaState.loading = false; budgetLogged = false;
+    camInput?.cam.setLimits(camLimits());
   }, (err: unknown) => {
     arenaState.loading = false;
     const box = document.createElement('pre');
@@ -144,6 +148,8 @@ if (cards && cardsMode) {
 const playParam = params.get('play');
 let playMode: 'offline' | 'bots' | undefined = playParam === 'offline' || playParam === 'bots' ? playParam : undefined;
 let table: ReturnType<typeof createCardLayer> | undefined; // the match's card layer, avatars and HUD are built by startMatch()
+// QA door ?cam=px,py,pz,tx,ty,tz (M4-FX-01): a fixed table-scene camera for contact screenshots (seat / hip / table edge). Not part of the game.
+const qaCam = ((c: number[]) => (c.length === 6 && c.every(Number.isFinite) ? c : undefined))((params.get('cam') ?? '').split(',').map(Number));
 // ?players=2..10 for the ?play= match (default 4); bot personalities cycle santai/lihai/kejam.
 const playersParam = Number(params.get('players') ?? 4);
 const debugPlayers = Number.isInteger(playersParam) && playersParam >= 2 && playersParam <= 10 ? playersParam : 4;
@@ -172,6 +178,13 @@ function restView(): { view: CameraView; fov: number } {
 const rest0 = restView();
 const makeDirector = (m: Profile) => createCameraDirector(m, rest0.view, { fovDeg: rest0.fov, aspect: innerWidth / innerHeight });
 let director = makeDirector(motion);
+// ---- Free camera (M4-FX-04): the player's orbit / pan / zoom (scene/freeCam.ts) is the rest view the director
+// returns to after an action-focus shot. Loaded with the first match, out of the boot chunk; limits per arena and
+// speeds per motion profile come from data/config/motion.json `freeCam`.
+let camInput: FreeCamInput | undefined, camLoading = false;
+const camLimits = (): FreeCamLimits => (motion.freeCam.arenas as Record<string, FreeCamLimits>)[arenaState.id] ?? motion.freeCam.arenas.warung;
+/** True when no control has keyboard focus, so arrows / + - / R move the camera (the hand strip keeps its arrows). */
+const camKeysFree = (): boolean => { const a = document.activeElement; return !a || a === document.body || a === canvas; };
 let camView: CameraView = rest0.view;
 let match: OfflineClient | undefined, online: Online | undefined, busy = false, latest: OfflineView | undefined, autoWait = 0, playLogged = false;
 // Cues fire on the card motion's own beat (play_card at arc start, recoil when the stream lands, collapse at the
@@ -196,8 +209,19 @@ const makeAnim = (m: Profile) => createAnimator(m, (cue, shot) => {
 let anim = makeAnim(motion);
 let wasIdle = true;
 const AUTO_DELAY = 0.4; // ponytail: debug auto-play pace for ?play=bots; the real turn pacing is S04's
+// QA door ?qahand=N (M4-FX-02): the opponent on your left is shown holding N cards (table and HUD only; the host's
+// hands are untouched), to look at a large held fan without playing a match into one; N = 0 (M4-FX-05) shows it
+// empty-handed. Not part of the game.
+const qaHand = params.has('qahand') ? Number(params.get('qahand')) : -1;
+// QA door ?qaown=N (M4-FX-03): your own shown hand is padded to N cards (unplayable extras; the host's hand is untouched), to look at a large own fan.
+const qaOwn = Number(params.get('qaown'));
 const take = (m: FromWorker): void => {
   busy = false;
+  if (m.type === 'update' && Number.isInteger(qaHand) && qaHand >= 0) { const o = m.view.players[(m.view.me + 1) % m.view.players.length] as { count: number } | undefined; if (o) o.count = qaHand; }
+  if (m.type === 'update' && Number.isInteger(qaOwn) && qaOwn > 0 && m.view.me >= 0) { // pad your shown hand with cards nobody is seen holding
+    const hand = m.view.hand as number[], pile = m.view.discardPile;
+    for (let id = 0; id < m.view.cards.length && hand.length < qaOwn; id++) if (!hand.includes(id) && !pile.includes(id)) hand.push(id);
+  }
   if (m.type === 'update') {
     // AUDIO-CUES-01: Sudden Death is one table-wide sting + caption banner + rim VFX (static tint in reduced motion); the cue is not sound-only.
     if (m.events.some(e => e.type === 'CardPlayed' && m.view.cards[e.card]?.type === 'wildSuddenDeath')) { playCue('suddenDeath'); vfxCue('suddenDeath', 0, 0); }
@@ -228,6 +252,7 @@ function leaveMatch(): void {
   match?.stop(); match = undefined;
   if (online) { activeNet?.send({ type: 'leave' }); try { sessionStorage.removeItem('nu62.resume'); } catch { /* ignore */ } online.stop(); online = undefined; activeNet?.close(); activeNet = undefined; }
   post?.destroy(); post = undefined; hud?.destroy(); hud = undefined;
+  camInput?.cam.reset(); camInput?.sync(); // back to the preset so the reset-view button hides with the table
   if (table) { warung.scene.remove(table.mesh); table.mesh.dispose(); table = undefined; }
   if (avatars) { warung.scene.remove(avatars.group); avatars = undefined; }
   latest = undefined; busy = false; playMode = undefined; playLogged = false; lastStart = undefined;
@@ -275,26 +300,53 @@ async function buildTable(players: number, pick: 'auto' | ProfileName): Promise<
   await assets.loadTable(); // card atlas + avatars: prefetched when the menu is idle, awaited here if the player is faster
   motionName = new URLSearchParams(location.search).has('motion') || pick === 'auto' ? selectProfile(location.search, prefersReduced) : pick;
   motion = profile(loadedMotion.motion, motionName); anim = makeAnim(motion); director = makeDirector(motion);
-  table = createCardLayer(200, renderer.capabilities.getMaxAnisotropy(), assets);
+  table = createCardLayer(360, renderer.capabilities.getMaxAnisotropy(), assets);
   avatars = createAvatarLayer(assets, { config: loadedAvatars.config, seed: debugSeed ?? (Math.random() * 2 ** 32) >>> 0, ambient: motionName !== 'reduced' });
   warung.scene.add(table.mesh);
-  warung.setSeats(players, loadedAvatars.config.seat0.show ? loadedAvatars.config.seat0.back : 0); // the stool follows a shown local avatar
+  warung.setSeats(players, loadedAvatars.config); // each stool takes its avatar's root and scale
   avatars.setSeats(players);
   warung.scene.add(avatars.group);
   if (motion.particles && !vfx) void Promise.all([import('./scene/vfx'), assets.loadVfxAtlas()]).then(([m, tex]) => { vfx = m.createVfx(tex, mobileVfx, { ...vfxCfg, pool: { capMobile: Math.min(vfxCfg.pool.capMobile, q.particleCap), capDesktop: Math.min(vfxCfg.pool.capDesktop, q.particleCap) } } as never); warung.scene.add(vfx.group); });
   const reduced = motionName === 'reduced';
   void import('./hud/hud').then(m => { hud = m.createHud(document.body, send, { reduced, debug: m.parseHudDebug(params.get('hud')), onColorHover: i => playCue('colorHover', { player: i }) }); });
+  if (camInput) { camInput.cam.setTuning(motion.freeCam); camInput.cam.reset(); }
+  else if (!camLoading) {
+    camLoading = true;
+    void import('./scene/freeCamInput').then(m => { camInput = m.attachFreeCam(canvas, document.body, motion.freeCam, camLimits(), restView().view); });
+  }
   void import('./hud/postgame').then(m => { post = m.createPostgame(document.body, { project: projectSeat, onNext: nextRound, onRematch: rematch, onMenu: leaveMatch }); });
 }
+// ---- Card select (M4-FX-03): the HUD owns the selection (strip, keyboard and this 3D pick all go through hud.pick);
+// the fan only shows it. One raycaster and one vector, reused: a pointer move allocates nothing.
+const lift = createHandLift(), NO_SELECTION: Selection = { hover: -1, selected: -1, hoverPlayable: false }, liveSel: Selection = { hover: -1, selected: -1, hoverPlayable: false };
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), ptr = { x: 0, y: 0, on: false };
+/** The id of your card under canvas point (x, y), or −1. */
+function pickId(v: OfflineView, x: number, y: number): number {
+  ray.setFromCamera(ndc.set(x / canvas.clientWidth * 2 - 1, 1 - y / canvas.clientHeight * 2), warung.camera);
+  const o = ray.ray.origin, d = ray.ray.direction, k = pickOwn(v, o.x, o.y, o.z, d.x, d.y, d.z);
+  return k < 0 ? -1 : v.hand[k]!;
+}
+canvas.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { ptr.x = e.offsetX; ptr.y = e.offsetY; ptr.on = true; } }); // a touch has no hover
+canvas.addEventListener('pointerleave', () => { ptr.on = false; });
+canvas.addEventListener('click', e => { if (camInput?.dragged()) return; const v = anim.frame().layout; if (hud && v) hud.pick(pickId(v, e.offsetX, e.offsetY)); }); // tap / click: select, again: play, off the fan: cancel
 const pm = new THREE.Matrix4(), pq = new THREE.Quaternion(), pr = new THREE.Quaternion(), pe = new THREE.Euler(), pp = new THREE.Vector3(), ps = new THREE.Vector3();
+/** Moves `at` by `share` of the drawn offset of `owner`'s held fan (avatars.ts `heldOffset`); −1 = not a held card. */
+function heldAt(at: THREE.Vector3, owner: number, share: number, me: number): THREE.Vector3 {
+  const o = owner < 0 ? null : avatars?.heldOffset(owner, me);
+  if (o) { at.x += o.x * share; at.y += o.y * share; at.z += o.z * share; }
+  return at;
+}
 function drawTable(): void {
   const tb = table;
   if (!tb) return;
   const f = anim.frame();
+  if (hud && f.layout) hud.hover3d(ptr.on ? pickId(f.layout, ptr.x, ptr.y) : -1);
+  lift.apply(f.poses, motion); // hover / focus / selected cards of your fan rise (handSelect.ts)
   // sx / sz are the landing squash (width / length). ponytail: Pose.opacity (reduced-motion fades) is not drawn —
   // the card layer has no per-instance alpha, so a reduced card appears in place, which §3 allows. Upgrade: an
   // instanced alpha attribute in cards.ts.
-  f.poses.forEach((c, i) => tb.set(i, c.face, pm.compose(pp.set(c.x, c.y, c.z), pq.setFromEuler(pe.set(c.pitch, c.yaw, 0, 'YXZ')).multiply(pr.setFromEuler(pe.set(0, c.spin, c.roll, 'YXZ'))), ps.set(c.scale * c.sx, c.scale, c.scale * c.sz))));
+  const hm = (f.layout ?? f.view)?.me ?? 0; // a resting held fan is drawn with its holder's hand (M4-FX-05: zero offset while the arm reaches)
+  f.poses.forEach((c, i) => tb.set(i, c.face, pm.compose(heldAt(pp.set(c.x, c.y, c.z), c.owner, c.held, hm), pq.setFromEuler(pe.set(c.pitch, c.yaw, 0, 'YXZ')).multiply(pr.setFromEuler(pe.set(0, c.spin, c.roll, 'YXZ'))), ps.set(c.scale * c.sx, c.scale, c.scale * c.sz))));
   tb.mesh.count = f.poses.length;
   const v = f.view;
   if (v) for (let p = 0; p < v.players.length; p++) { // seat-desaturate hook: eliminated seats grey toward mist
@@ -302,8 +354,11 @@ function drawTable(): void {
     avatars?.setDesaturation(p, v.me, d);
     warung.setSeatDesaturation((p - v.me + v.players.length) % v.players.length, d);
   }
+  const held = f.layout ?? v; // what the table is drawn from: an opponent shown with cards holds its fan (M4-FX-05)
+  if (held) for (let p = 0; p < held.players.length; p++) avatars?.setHeld(p, held.me, p === held.me ? 0 : held.players[p]!.count);
   warung.camera.position.set(camView.position.x, camView.position.y, camView.position.z);
   warung.camera.lookAt(camView.target.x, camView.target.y, camView.target.z);
+  if (qaCam) { warung.camera.position.set(qaCam[0]!, qaCam[1]!, qaCam[2]!); warung.camera.lookAt(qaCam[3]!, qaCam[4]!, qaCam[5]!); }
   hud?.update(f, busy || !anim.idle);
   { // AUDIO-CUES-01 mercyDanger: once, when the own hand enters the meter's danger zone
     const own = f.view && f.view.me >= 0 && f.view.config.mercyEnabled && !f.view.players[f.view.me]?.eliminated && anim.idle ? f.view.hand.length : null;
@@ -354,6 +409,7 @@ function fit(): void { // fills the window at any size and pixel ratio
   warung.resize(innerWidth, innerHeight, orient); // picks the §3 portrait/landscape preset
   const r = restView(); // the director eases around the new rest view
   director.setRest(r.view);
+  camInput?.cam.setPreset(r.view); // the player's offsets carry over to the new preset
   director.setLens({ fovDeg: r.fov, aspect: innerWidth / innerHeight });
   if (cardsMode === 'gallery') { // top-down over the table so every face reads flat
     warung.camera.position.set(0, WARUNG_TUNING.table.height + 5.6, 0.001);
@@ -367,7 +423,7 @@ const down = new Set<string>(), hit = new Set<string>();
 const pressed = (code: string): boolean => hit.has(code); // true for one step after the key goes down
 addEventListener('keydown', e => {
   startAudio();
-  if (e.target instanceof Element && e.target.closest('.menu')) return; // menu controls own their keys (Enter/Space activate buttons)
+  if (e.target instanceof Element && e.target.closest('.menu, .hud')) return; // menu and HUD controls own their keys (Enter/Space activate buttons, arrows walk the hand)
   if (!e.repeat) { down.add(e.code); hit.add(e.code); }
   if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
 });
@@ -446,7 +502,37 @@ const avatarReact = (seat: number, key: string): boolean => avatars?.playReactio
 /** Debug / QA door: window.vfxPlay('puff'|'sparks'|'confetti'|'scatter'|'suddenDeath', seat, stackTotal) starts an effect (static equivalent in reduced motion); window.vfxStats() = live particles. */
 const vfxPlay = (e: EffectName, player = 1, total = 6): void => vfxEffect(e, player, total);
 const vfxStats = (): unknown => vfx?.stats ?? null;
-Object.assign(window, { renderInfo, renderInfoMax, motionBeat, avatarReact, arenaState, vfxPlay, vfxStats }); // + the peak since boot
+/** Debug / QA door (M4-FX-03): window.handDebug() = the selection and, per card of your hand, the canvas point of its uncovered left edge (for evidence captures; allocates, never called by the game). */
+/** Debug / QA door (M4-FX-05): window.holdDebug() = per opponent seat, the fan-holding arm's weight and its wrist-to-grip distance (allocates). */
+const holdDebug = (): unknown => (avatars?.holdDebug() ?? []).map(h => ({ ...h, screen: h.world.map(w => { const v = new THREE.Vector3(w[0], w[1], w[2]).project(warung.camera); return [(v.x + 1) / 2 * canvas.clientWidth, (1 - v.y) / 2 * canvas.clientHeight]; }) })); // screen = the fan centre, wrist, chest and head ball centres in canvas px
+const handDebug = (): unknown => {
+  const f = anim.frame(), v = f.layout, w = new THREE.Vector3(), inset = 0.42 * 0.36; // most of half a card width: left of where the next card covers it
+  return { selection: { ...(hud?.selection() ?? NO_SELECTION) }, cards: !v ? [] : v.hand.map(id => {
+    const q = f.poses.find(c => c.id === id);
+    if (!q) return { id, x: -1, y: -1, lift: 0 };
+    w.set(q.x - inset * Math.cos(q.spin), q.y, q.z + inset * Math.sin(q.spin) * Math.cos(q.pitch)).project(warung.camera);
+    return { id, x: (w.x + 1) / 2 * canvas.clientWidth, y: (1 - w.y) / 2 * canvas.clientHeight, lift: lift.amount(id) };
+  }) };
+};
+/** Debug / QA door (M4-FX-03): window.qaDraw(n) shows you drawing n cards nobody is seen holding (table and HUD only: the host's hand is untouched, so the match is not playable afterwards). For evidence captures of the draw tween. */
+const qaDraw = (n = 1): void => {
+  const v = latest, ids: number[] = [];
+  if (!v || v.me < 0 || !anim.idle) return;
+  for (let id = 0; id < v.cards.length && ids.length < n; id++) if (!v.hand.includes(id) && !v.discardPile.includes(id)) ids.push(id);
+  latest = { ...v, seq: v.seq + 1, hand: [...v.hand, ...ids], drawCount: Math.max(0, v.drawCount - ids.length), players: v.players.map((p, i) => (i === v.me ? { ...p, count: p.count + ids.length } : p)) };
+  anim.push({ view: latest, events: [{ type: 'CardsDrawn', player: v.me, count: ids.length, cards: ids }] });
+};
+/** Debug / QA door (M4-FX-04): window.camDebug() = the rendered camera, the director state and whether the free camera is loaded / moved (allocates; evidence captures only). */
+const camDebug = (): unknown => ({ position: { ...camView.position }, target: { ...camView.target }, director: director.state, loaded: !!camInput, changed: camInput?.cam.changed ?? false });
+/** Debug / QA door (M4-FX-06): window.qaOpp(seat, n) shows the opponent `seat` places to your left drawing n cards (n > 0) or being eliminated (n = 0). Table and HUD only, like qaDraw: the host is untouched, so the match is not playable afterwards. */
+const qaOpp = (seat = 1, n = 1): void => {
+  const v = latest;
+  if (!v || v.me < 0 || !anim.idle) return;
+  const who = (v.me + seat) % v.players.length;
+  latest = { ...v, seq: v.seq + 1, drawCount: Math.max(0, v.drawCount - n), players: v.players.map((p, i) => (i === who ? { ...p, count: n > 0 ? p.count + n : 0, eliminated: n <= 0 } : p)) };
+  anim.push({ view: latest, events: [n > 0 ? { type: 'CardsDrawn', player: who, count: n } : { type: 'PlayerEliminated', player: who }] });
+};
+Object.assign(window, { renderInfo, renderInfoMax, motionBeat, avatarReact, arenaState, vfxPlay, vfxStats, handDebug, holdDebug, qaDraw, qaOpp, camDebug }); // + the peak since boot
 let lastDraw = clock.now();
 function render(): void { // the field's x and y are three.js's x and z
   if (scene === 'title') { // the Warung Kopi table is the title backdrop (M1-E4-S01)
@@ -519,10 +605,27 @@ function step(): void {
   if (pressed('KeyM')) setMuted(!muted);
   anim.tick(STEP);
   if (table) {
-    motionBeat.step = anim.frame().step ?? ''; motionBeat.idle = anim.idle && !busy; motionBeat.phase = latest?.phase ?? '';
+    const f = anim.frame(), s = hud?.selection() ?? NO_SELECTION;
+    // while a step is on screen nothing hovers: a card in flight must not carry a hover nudge with it
+    liveSel.selected = s.selected; liveSel.hover = f.step ? -1 : s.hover; liveSel.hoverPlayable = s.hoverPlayable;
+    lift.tick(STEP, f.layout, liveSel, motion);
+    canvas.style.cursor = liveSel.hover >= 0 && s.hoverPlayable && ptr.on ? 'pointer' : '';
+    motionBeat.step = f.step ?? ''; motionBeat.idle = anim.idle && !busy; motionBeat.phase = latest?.phase ?? '';
     // The snapshot is on screen and the round goes on: hand the table back (a hold never outlasts its update).
     if (anim.idle && !wasIdle && latest?.phase === 'playing') director.release();
     wasIdle = anim.idle;
+    if (camInput) {
+      const cam = camInput.cam, tn = cam.tuning;
+      if (camKeysFree()) {
+        const k = (c: string): number => (down.has(c) ? 1 : 0);
+        const az = k('ArrowRight') - k('ArrowLeft'), el = k('ArrowUp') - k('ArrowDown'), z = k('Minus') + k('NumpadSubtract') - k('Equal') - k('NumpadAdd');
+        if (az || el) cam.orbit(-az * tn.keyOrbitDegPerSec * STEP, el * tn.keyOrbitDegPerSec * STEP);
+        if (z) cam.zoom(Math.exp(Math.sign(z) * tn.keyZoomPerSec * STEP));
+        if (pressed('KeyR')) cam.reset();
+      }
+      director.setRest(cam.step(STEP)); // the director rests on, and returns to, the player's view
+      camInput.sync();
+    }
     camView = director.step(STEP); // fixed step: the camera is as deterministic as the cards
   }
   scenes[scene].update(STEP);

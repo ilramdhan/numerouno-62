@@ -64,3 +64,10 @@ export function smoothstep(u: number): number {
   const c = clamp01(u);
   return c * c * (3 - 2 * c);
 }
+
+/** The curves a motion.json `ease` entry may name (card select lift, M4-FX-03). */
+export const EASE_NAMES = ['power1Out', 'power2Out', 'power2InOut', 'power3Out', 'backOut', 'smoothstep'] as const;
+/** One of `EASE_NAMES`. */
+export type EaseName = (typeof EASE_NAMES)[number];
+/** The curve behind each ease name. */
+export const EASES: Readonly<Record<EaseName, (u: number) => number>> = { power1Out, power2Out, power2InOut, power3Out, backOut: u => backOut(u), smoothstep };
