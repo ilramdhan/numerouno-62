@@ -48,6 +48,28 @@ export const AVATAR_DEFAULTS = {
      */
     stoolFollow: { value: 1, min: 0, max: 1 },
   },
+  heldFan: {
+    /** Fan centre in front of the avatar's root, toward the table centre (× the avatar's scale): between the knees and the table rim. */
+    forward: { value: 0.4, min: 0.2, max: 0.65 },
+    /** Fan centre above the avatar's root (× the avatar's scale): chest height, below the chin. */
+    height: { value: 0.88, min: 0.8, max: 1.3 },
+    /** Size of a held card against a card on the felt (× the avatar's scale). */
+    cardScale: { value: 0.55, min: 0.3, max: 1 },
+    /** How far the fan's top leans back toward its holder, radians from upright. */
+    tilt: { value: 0.3, min: 0, max: 1.2 },
+    /** Pivot below the fan centre (× the held card's size): smaller = a rounder fan. */
+    radius: { value: 0.6, min: 0.2, max: 2 },
+    /** Angle between two neighbouring cards of a small hand, radians. */
+    maxStep: { value: 0.17, min: 0.02, max: 0.4 },
+    /** Cap on the whole fan's angle, radians: past it a larger hand overlaps more instead of growing. */
+    maxSpread: { value: 1.25, min: 0.3, max: 2.4 },
+    /** Most cards one held fan shows (the card layer's instance budget); the HUD carries the exact count. */
+    maxCards: { value: 30, min: 4, max: 30 },
+    /** Hand size from which the cards also shrink… */
+    shrinkFrom: { value: 12, min: 1, max: 30 },
+    /** …down to this share of their size at `maxCards`. */
+    shrinkTo: { value: 0.85, min: 0.5, max: 1 },
+  },
   seat0: {
     /** Whether the local player's own avatar (seen from behind) is built. See the M4-E1-S04 signoff for the evidence behind the value. */
     show: true,

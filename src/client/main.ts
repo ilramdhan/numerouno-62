@@ -179,8 +179,12 @@ const makeAnim = (m: Profile) => createAnimator(m, (cue, shot) => {
 let anim = makeAnim(motion);
 let wasIdle = true;
 const AUTO_DELAY = 0.4; // ponytail: debug auto-play pace for ?play=bots; the real turn pacing is S04's
+// QA door ?qahand=N (M4-FX-02): the opponent on your left is shown holding N cards (table and HUD only; the host's
+// hands are untouched), to look at a large held fan without playing a match into one. Not part of the game.
+const qaHand = Number(params.get('qahand'));
 const take = (m: FromWorker): void => {
   busy = false;
+  if (m.type === 'update' && Number.isInteger(qaHand) && qaHand > 0) { const o = m.view.players[(m.view.me + 1) % m.view.players.length] as { count: number } | undefined; if (o) o.count = qaHand; }
   if (m.type === 'update') { latest = m.view; anim.push(m); } else { console.error(`host: ${m.message}`); hud?.hint(m.message); }
 };
 function humanAct(): void { // only once the latest snapshot is on screen and it is our turn
@@ -218,7 +222,7 @@ function buildTable(players: number, pick: 'auto' | ProfileName): void {
   playMode ??= 'offline';
   motionName = new URLSearchParams(location.search).has('motion') || pick === 'auto' ? selectProfile(location.search, prefersReduced) : pick;
   motion = profile(loadedMotion.motion, motionName); anim = makeAnim(motion); director = makeDirector(motion);
-  table = createCardLayer(200, renderer.capabilities.getMaxAnisotropy(), assets);
+  table = createCardLayer(360, renderer.capabilities.getMaxAnisotropy(), assets);
   avatars = createAvatarLayer(assets, { config: loadedAvatars.config, seed: debugSeed ?? (Math.random() * 2 ** 32) >>> 0, ambient: motionName !== 'reduced' });
   warung.scene.add(table.mesh);
   warung.setSeats(players, loadedAvatars.config); // each stool takes its avatar's root and scale
