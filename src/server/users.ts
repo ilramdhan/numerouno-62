@@ -35,6 +35,26 @@ export interface Users {
    * an existing account exactly as in redeemMagicLink (`mergedFrom`).
    */
   signInGoogle(g: { subject: string; email: string | null; emailVerified: boolean }, requesterId: string | null): Promise<Redeemed>;
+  /**
+   * Everything stored about the user (M4-E5-S01, PDP Law / GDPR access + portability): profile, sign-in identities (email),
+   * stats, friendships (the other side as a display name only) and finished matches. Null when the user is missing.
+   * Never includes the device-key hash, token hashes or other players' ids.
+   */
+  exportUser(id: string): Promise<UserExport | null>;
+  /**
+   * Erases the account (M4-E5-S01): the user row and, by FK cascade, identities, tokens, friendships and stats.
+   * Match seats keep the match but lose the user (user_id SET NULL). False when the user does not exist.
+   */
+  deleteUser(id: string): Promise<boolean>;
+}
+
+/** The JSON a user downloads from `GET /api/account/export`. */
+export interface UserExport {
+  profile: { id: string; handle: string | null; displayName: string; avatarId: string | null; isGuest: boolean; createdAt: string | null };
+  identities: { provider: string; email: string | null }[];
+  stats: { ruleMode: string; season: string | null; games: number; wins: number; mercyDealt: number; mercySuffered: number }[];
+  friends: { displayName: string; status: string }[];
+  matches: { matchId: string; mode: string; ranked: boolean; placement: number | null; score: number; endedAt: string | null }[];
 }
 
 /** The user a magic link signs in; `mergedFrom` = the requesting guest that was merged into it (its id is gone). */
@@ -170,6 +190,31 @@ export function pgUsers(sql: Sql): Users {
         return once(); // a concurrent sign-in created the identity first: the retry reads it
       }
     },
+    async exportUser(id) {
+      const [u] = await sql<{ id: string; handle: string; display_name: string; avatar_id: string | null; is_guest: boolean; created_at: Date }[]>`
+        SELECT id, handle::text AS handle, display_name, avatar_id, is_guest, created_at FROM users WHERE id = ${id}`;
+      if (!u) return null;
+      const ids = await sql<{ provider: string; email: string | null }[]>`SELECT provider, email FROM auth_identities WHERE user_id = ${id} ORDER BY provider`;
+      const st = await sql<{ rule_mode: string; season_id: string | null; games: number; wins: number; mercy_dealt: number; mercy_suffered: number }[]>`
+        SELECT rule_mode, season_id, games, wins, mercy_dealt, mercy_suffered FROM mode_stats WHERE user_id = ${id} ORDER BY rule_mode, season_id`;
+      const fr = await sql<{ display_name: string; status: string }[]>`
+        SELECT o.display_name, f.status FROM friendships f JOIN users o ON o.id = CASE WHEN f.user_a = ${id} THEN f.user_b ELSE f.user_a END
+        WHERE f.user_a = ${id} OR f.user_b = ${id} ORDER BY o.display_name`;
+      const ms = await sql<{ id: string; rule_mode: string; ranked: boolean; placement: number | null; score: number; ended_at: Date | null }[]>`
+        SELECT m.id, m.rule_mode, m.ranked, mp.placement, mp.score, m.ended_at FROM match_players mp JOIN matches m ON m.id = mp.match_id
+        WHERE mp.user_id = ${id} ORDER BY m.started_at DESC`;
+      return {
+        profile: { id: u.id, handle: u.handle, displayName: u.display_name, avatarId: u.avatar_id, isGuest: u.is_guest, createdAt: u.created_at.toISOString() },
+        identities: ids.map(i => ({ provider: i.provider, email: i.email })),
+        stats: st.map(r => ({ ruleMode: r.rule_mode, season: r.season_id, games: r.games, wins: r.wins, mercyDealt: r.mercy_dealt, mercySuffered: r.mercy_suffered })),
+        friends: fr.map(f => ({ displayName: f.display_name, status: f.status })),
+        matches: ms.map(m => ({ matchId: m.id, mode: m.rule_mode, ranked: m.ranked, placement: m.placement, score: m.score, endedAt: m.ended_at?.toISOString() ?? null })),
+      };
+    },
+    async deleteUser(id) {
+      const r = await sql`DELETE FROM users WHERE id = ${id}`;
+      return r.count > 0;
+    },
   };
 }
 
@@ -253,6 +298,27 @@ export function memoryUsers(): Users & { tables: MemoryTables; identities: Map<s
       if (p.avatarId !== undefined) u.avatarId = p.avatarId;
       if (p.renameUntil !== undefined) u.renameUntil = p.renameUntil;
       return { ...u };
+    },
+    async exportUser(id) {
+      const u = byId.get(id);
+      if (!u) return null;
+      return {
+        profile: { id, handle: handles.get(id) ?? null, displayName: u.displayName, avatarId: u.avatarId ?? null, isGuest: u.isGuest, createdAt: null },
+        identities: [...idents].filter(([, i]) => i === id).map(([email]): { provider: string; email: string | null } => ({ provider: 'magic_link', email })).concat([...gids].filter(([, i]) => i === id).map(() => ({ provider: 'google', email: null }))),
+        stats: tables.modeStats.filter(x => x.userId === id).map(x => ({ ruleMode: x.ruleMode, season: x.seasonId, games: x.games, wins: x.wins, mercyDealt: x.mercyDealt, mercySuffered: x.mercySuffered })),
+        friends: tables.friendships.filter(f => f.userA === id || f.userB === id).map(f => ({ displayName: byId.get(f.userA === id ? f.userB : f.userA)?.displayName ?? '', status: f.status })),
+        matches: tables.matchPlayers.filter(p => p.userId === id).map(p => ({ matchId: p.matchId, mode: '', ranked: false, placement: null, score: 0, endedAt: null })),
+      };
+    },
+    async deleteUser(id) {
+      if (!byId.delete(id)) return false;
+      for (const [k, v] of byKey) if (v === id) byKey.delete(k);
+      for (const m of [idents, gids]) for (const [k, v] of m) if (v === id) m.delete(k);
+      for (const [k, t] of toks) if (t.userId === id) toks.delete(k);
+      tables.modeStats = tables.modeStats.filter(x => x.userId !== id);
+      tables.friendships = tables.friendships.filter(f => f.userA !== id && f.userB !== id);
+      for (const p of tables.matchPlayers) if (p.userId === id) p.userId = null;
+      return true;
     },
     async createMagicLink(hash, email, userId, expiresAt) { toks.set(hash, { email, userId, expiresAt, consumed: false }); },
     async redeemMagicLink(hash, now) {

@@ -3,6 +3,7 @@ import { AVATAR_ACCS, AVATAR_COUNTS, AVATAR_FLAIRS, AVATAR_HAIRS, AVATAR_TOPS, A
 import palette from '../../../assets/m1/avatars/palette.json';
 import { el } from './dom';
 import { locale, t } from '../i18n';
+import { deleteAccount, exportAccount } from '../net/account';
 import { fetchProfile, saveProfile, type Profile } from '../net/profile';
 
 const SLOTS: { key: keyof AvatarSlots; ids: readonly string[] | number }[] = [
@@ -61,7 +62,24 @@ export function createAvatarPicker(onOff: () => void) {
     status.textContent = t(r.kind === 'bad' && r.error === 'name not allowed' ? 'avatar.badName' : 'avatar.error');
   };
   const prev = el('div', 'profile-preview'); prev.append(swatch, summary);
-  root.append(nameLbl, name, hint, fs, prev, save, status);
+  // Your data (M4-E5-S01): JSON download and account erasure.
+  const data = el('fieldset', 'profile-data'); data.append(el('legend', '', t('account.data')));
+  const dataStatus = el('p', 'menu-summary', '', { role: 'status' });
+  const dl = el('button', 'menu-btn', t('account.export'), { type: 'button' }), rm = el('button', 'menu-btn', t('account.delete'), { type: 'button' });
+  dl.onclick = async () => {
+    dataStatus.classList.remove('bad');
+    const text = await exportAccount();
+    if (text === null) { dataStatus.classList.add('bad'); dataStatus.textContent = t('account.error'); return; }
+    const a = el('a', '', '', { href: URL.createObjectURL(new Blob([text], { type: 'application/json' })), download: 'numerouno-data.json' });
+    a.click(); URL.revokeObjectURL(a.href); dataStatus.textContent = t('account.exported');
+  };
+  rm.onclick = async () => {
+    if (!confirm(t('account.confirm'))) return;
+    if (await deleteAccount()) { location.reload(); return; }
+    dataStatus.classList.add('bad'); dataStatus.textContent = t('account.error');
+  };
+  data.append(el('p', 'history-meta', t('account.dataHint')), dl, rm, dataStatus);
+  root.append(nameLbl, name, hint, fs, prev, save, status, data);
   root.hidden = true;
   return {
     root,

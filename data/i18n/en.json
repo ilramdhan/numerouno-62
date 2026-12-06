@@ -438,5 +438,20 @@
   "end.next": "Next round",
   "end.rematch": "Play again",
   "end.menu": "Back to menu",
-  "end.waiting": "Waiting for other players..."
+  "end.waiting": "Waiting for other players...",
+  "account.data": "Your data",
+  "account.dataHint": "Download everything we store about you, or delete your account permanently.",
+  "account.export": "Download data (JSON)",
+  "account.exported": "Data downloaded.",
+  "account.delete": "Delete account",
+  "account.confirm": "Delete your account permanently? Your profile, stats and friends are erased and cannot be restored.",
+  "account.error": "Failed. Try again.",
+  "privacy.link": "Privacy policy",
+  "privacy.title": "Privacy policy",
+  "privacy.close": "Close",
+  "privacy.p1": "What we store: a guest account stores no personal data, only a display name and game stats tied to your device. A full account stores your email address (for email-link or Google sign-in), display name, avatar, friend list, and match history and stats.",
+  "privacy.p2": "We do not sell your data, use no advertising trackers, and use a session cookie only to keep you signed in.",
+  "privacy.p3": "Retention: account data is kept while your account exists. When you delete your account your profile, email, friends and stats are erased; seats in past matches remain without any identity. Periodic backups are replaced within their rotation cycle.",
+  "privacy.p4": "Your rights under Indonesia's Personal Data Protection Law (PDP Law) and the GDPR: access, download, correct and erase your data. Download and delete are self-service in My profile; for anything else, contact us.",
+  "privacy.p5": "Contact: [contact email address, to be filled in before launch]"
 }

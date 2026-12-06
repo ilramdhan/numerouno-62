@@ -438,5 +438,20 @@
   "end.next": "Ronde berikutnya",
   "end.rematch": "Main lagi",
   "end.menu": "Kembali ke menu",
-  "end.waiting": "Menunggu pemain lain..."
+  "end.waiting": "Menunggu pemain lain...",
+  "account.data": "Datamu",
+  "account.dataHint": "Unduh semua data yang kami simpan tentangmu, atau hapus akunmu secara permanen.",
+  "account.export": "Unduh data (JSON)",
+  "account.exported": "Data diunduh.",
+  "account.delete": "Hapus akun",
+  "account.confirm": "Hapus akunmu secara permanen? Profil, statistik, dan pertemananmu hilang dan tidak bisa dikembalikan.",
+  "account.error": "Gagal. Coba lagi.",
+  "privacy.link": "Kebijakan privasi",
+  "privacy.title": "Kebijakan privasi",
+  "privacy.close": "Tutup",
+  "privacy.p1": "Data yang kami simpan: akun tamu tidak menyimpan data pribadi apa pun, hanya nama tampilan dan statistik permainan yang terikat ke perangkatmu. Akun penuh menyimpan alamat email (untuk masuk lewat tautan email atau Google), nama tampilan, avatar, daftar teman, riwayat dan statistik pertandingan.",
+  "privacy.p2": "Kami tidak menjual datamu, tidak memakai pelacak iklan, dan hanya memakai cookie sesi untuk menjaga kamu tetap masuk.",
+  "privacy.p3": "Penyimpanan: data akun disimpan selama akunmu ada. Setelah kamu menghapus akun, profil, email, teman, dan statistikmu dihapus; kursi pada pertandingan lama tetap ada tanpa identitas. Cadangan berkala ikut tergantikan dalam siklus rotasinya.",
+  "privacy.p4": "Hakmu menurut UU Pelindungan Data Pribadi (UU PDP) dan GDPR: mengakses, mengunduh, memperbaiki, dan menghapus datamu. Unduh dan hapus bisa kamu lakukan sendiri di Profil saya; permintaan lain, hubungi kami.",
+  "privacy.p5": "Kontak: [alamat email kontak, diisi sebelum rilis]"
 }

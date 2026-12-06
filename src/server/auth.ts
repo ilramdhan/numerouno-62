@@ -191,6 +191,8 @@ export function createAuthApi(d: AuthDeps): AuthApi {
     if ((path.startsWith('/api/auth/google/') || path === '/api/auth/providers') && req.method !== 'GET') throw new HttpError(405, 'GET only');
     if ((path === '/api/me' || path === '/api/history' || path === '/api/stats/me') && req.method !== 'GET') throw new HttpError(405, 'GET only');
     if (path === '/api/friends' && req.method !== 'GET') throw new HttpError(405, 'GET only');
+    if (path === '/api/account/export' && req.method !== 'GET') throw new HttpError(405, 'GET only');
+    if (path === '/api/account/delete' && !post) throw new HttpError(405, 'POST only');
     if (path === '/api/profile' && !post) throw new HttpError(405, 'POST only');
     if (FRIEND_POSTS.has(path) && !post) throw new HttpError(405, 'POST only');
     // CSRF (ADR-009): POSTs must be JSON, which a cross-site form cannot send without a CORS preflight.
@@ -240,6 +242,23 @@ export function createAuthApi(d: AuthDeps): AuthApi {
         });
         if (!user) throw new HttpError(401, 'not signed in');
         return reply(res, 200, { user, avatarId: user.avatarId ?? null, renameAvailableAt: renameAt(user) });
+      }
+      case '/api/account/export': {
+        const me = claims && await users.getUser(claims.sub);
+        if (!claims || !me) throw new HttpError(401, 'not signed in');
+        if (!profileLimit(me.id, (d.now ?? Date.now)())) throw new HttpError(429, 'too many requests');
+        const data = await users.exportUser(me.id);
+        if (!data) throw new HttpError(401, 'not signed in');
+        res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store', 'content-disposition': 'attachment; filename="numerouno-data.json"' });
+        return void res.end(JSON.stringify({ exportedAt: new Date((d.now ?? Date.now)()).toISOString(), ...data }, null, 2));
+      }
+      case '/api/account/delete': {
+        const me = claims && await users.getUser(claims.sub);
+        if (!claims || !me) throw new HttpError(401, 'not signed in');
+        const body = await readJson(req) as { confirm?: unknown };
+        if (body?.confirm !== true) throw new HttpError(400, 'confirm required'); // a stray POST must not erase an account
+        if (!await users.deleteUser(me.id)) throw new HttpError(401, 'not signed in');
+        return reply(res, 200, { ok: true }, sessionCookie('', 0));
       }
       case '/api/history': {
         if (!d.history) throw new HttpError(503, 'history unavailable');
