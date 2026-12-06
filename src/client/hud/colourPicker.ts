@@ -31,9 +31,9 @@ const TITLE: Record<Field, string> = { color: STR.pickColor, discard: STR.pickDi
 const GLYPH: Record<string, string> = { red: '▲', yellow: '●', green: '◆', blue: '★' };
 
 /** A dialog of option buttons: swatch + shape glyph + name for colours, so colour is never the only cue. */
-export function createPicker(onChoose: (field: Field, value: string | number) => void, onCancel: () => void): { el: HTMLElement; update(s: PickerState, name: (seat: number) => string, cardName: (id: number) => string): void } {
+export function createPicker(onChoose: (field: Field, value: string | number) => void, onCancel: () => void, onHover?: (field: Field, index: number) => void): { el: HTMLElement; update(s: PickerState, name: (seat: number) => string, cardName: (id: number) => string): void } {
   const el = document.createElement('div'); el.className = 'hud-picker'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'false');
-  let key = '';
+  let key = '', opening = false;
   el.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); onCancel(); } });
   return { el, update(s, name, cardName) {
     el.hidden = s.kind !== 'choose';
@@ -49,11 +49,15 @@ export function createPicker(onChoose: (field: Field, value: string | number) =>
       if (s.field === 'color' || s.field === 'discard') { b.dataset.color = String(v); b.innerHTML = `<span class="hud-chip" aria-hidden="true">${GLYPH[v]}</span><span>${STR.colour[v] ?? v}</span>`; }
       else b.textContent = s.field === 'target' ? name(Number(v)) : cardName(Number(v));
       b.addEventListener('click', () => onChoose(s.field, v));
+      if (s.field === 'color' || s.field === 'discard') { // AUDIO-CUES-01 colorHover: pointer or keyboard focus on a colour (never the auto-focus on open)
+        const i = s.options.indexOf(v), hover = (): void => { if (!opening) onHover?.(s.field, i); };
+        b.addEventListener('pointerenter', hover); b.addEventListener('focus', hover);
+      }
       return b;
     }));
     const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'hud-pick hud-cancel'; cancel.textContent = STR.cancel;
     cancel.addEventListener('click', onCancel);
     el.replaceChildren(title, row, cancel);
-    row.querySelector<HTMLElement>('button')?.focus();
+    opening = true; row.querySelector<HTMLElement>('button')?.focus(); opening = false;
   } };
 }

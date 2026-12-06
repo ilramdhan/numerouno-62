@@ -193,6 +193,7 @@
       ]
     },
     "suddenDeath": {
+      "caption": "cap.suddenDeath",
       "sounds": [
         {
           "sprite": "sfx",

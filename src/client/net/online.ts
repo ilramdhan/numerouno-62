@@ -8,6 +8,10 @@ import type { FromWorker, OfflineEvent, OfflineView } from '../offline/host';
 import { t } from '../i18n';
 import { loadResume, type Net } from './net';
 import { createEmotes, senderKey } from './emotes';
+import cuesJson from '../../../data/config/cues.json';
+import { loadCueConfig, timerCues, TIMER_IDLE, type TimerCueState } from '../audio/cueSchedule';
+
+const CUES = loadCueConfig(cuesJson);
 
 type Msg<T extends ServerMessage['type']> = Extract<ServerMessage, { type: T }>;
 export type Online = {
@@ -20,7 +24,9 @@ export type Online = {
   stop(): void;
 };
 /** `onEnd`: the game layer draws the round-end overlay (null = hide it); `onLeave` runs after the leave message instead of a page reload. */
-export type OnlineDeps = { onMessage(m: FromWorker): void; idle(): boolean; onEnd?(e: Msg<'roundEnd'> | null): void; onLeave?(): void };
+export type OnlineDeps = { onMessage(m: FromWorker): void; idle(): boolean; onEnd?(e: Msg<'roundEnd'> | null): void; onLeave?(): void;
+  /** AUDIO-CUES-01: fires a sound cue (timerLow tick, zero sting); the caller owns mute. */
+  cue?(name: 'timerLow' | 'catch'): void };
 const RECENT = 12; // ponytail: the client keeps only the last 12 discards (server sends top + count); raise if a pile view needs more
 const FATAL = new Set(['resumeExpired', 'kicked', 'roomNotFound', 'notInRoom']);
 
@@ -58,11 +64,21 @@ export function createOnline(net: Net, deps: OnlineDeps, opts: { ui?: boolean } 
     leave.onclick = () => { net.send({ type: 'leave' }); try { sessionStorage.removeItem('nu62.resume'); } catch { /* ignore */ } location.reload(); };
     box.append(h, ul, p, ready, leave); box.hidden = false;
   }
+  let tcs: TimerCueState = TIMER_IDLE;
   function tick(): void {
     if (!ui) return;
     const end_ = dl.catch ?? dl.turn;
     const left = end_ === null || view?.phase !== 'playing' ? null : Math.max(0, Math.ceil((end_ - (Date.now() + offset)) / 1000));
     ui.timer.hidden = left === null; if (left !== null) ui.timer.textContent = t('online.secs', { n: left });
+    // AUDIO-CUES-01: cues come from the server deadline (offset-corrected), so a reconnect re-reads the same deadline and never re-ticks.
+    // Never sound-only: the timer and the action buttons carry the same state (data-timer on <body>, styled in hud.css).
+    const mine = view?.phase === 'playing' && view.current === view.seat && dl.catch === null;
+    const c = timerCues(tcs, mine ? dl.turn === null ? null : dl.turn - offset : null, Date.now(), view?.config.turnTimerSec ?? 60, mine, CUES);
+    tcs = c.state;
+    if (c.tick) deps.cue?.('timerLow');
+    if (c.sting) deps.cue?.('catch'); // one distinct sting at zero (reuses the catch sting; no tick sound)
+    const level = !mine || !c.warn ? '' : c.urgent ? 'urgent' : 'warn';
+    ui.timer.dataset.timer = level; if (level) document.body.dataset.timer = level; else delete document.body.dataset.timer;
     paintEnd();
     // Reconnecting badge on the opponents' nameplates: plate k = k-th seat that is not mine (seats.ts creates them in that order).
     const plates = document.querySelectorAll('.hud-seat'), me = view?.seat ?? -1;
