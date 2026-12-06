@@ -43,6 +43,7 @@
 @keyframes hud-shake { 20%, 60% { translate: -5px 0; } 40%, 80% { translate: 5px 0; } }
 .hud-hint { position: absolute; top: 120px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--paper); border-radius: 16px; padding: 4px 14px; max-width: 90vw; text-align: center; }
 .hud-card.playable { border-color: var(--gold-dark); box-shadow: 0 0 0 2px var(--gold), 0 3px 6px rgba(59,51,44,.35); transform: translateY(-8px); }
+.hud-card[aria-pressed=true] { border-color: var(--ink); box-shadow: 0 0 0 3px var(--gold), 0 6px 10px rgba(59,51,44,.45); transform: translateY(-13px); }
 .hud-chip { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: var(--ink); font-size: 16px; line-height: 1; background: var(--chip, var(--paper)); }
 [data-color=red] { --chip: #C23A2E; } [data-color=yellow] { --chip: #F2C230; } [data-color=green] { --chip: #4EC283; } [data-color=blue] { --chip: #2A72BE; } [data-color=wild] { --chip: #3B332C; }
 [data-color=wild] .hud-chip, [data-color=red] .hud-chip, [data-color=blue] .hud-chip { color: #FFF; }

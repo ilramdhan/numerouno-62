@@ -5,6 +5,8 @@
 // animator and the camera director read. Pure: no DOM, no three.js, no file access (the caller imports
 // the JSON and passes it in).
 
+import { EASE_NAMES, type EaseName } from './easing';
+
 /** One tunable: its value and the safe range the loader clamps it into. */
 export type Knob = { readonly value: number; readonly min: number; readonly max: number };
 
@@ -51,6 +53,18 @@ export const MOTION_DEFAULTS = {
     liftHeight: { value: 0.35, min: 0.2, max: 0.8 },
     glide: { value: 0.35, min: 0.25, max: 0.5 },
     flip: { value: 0.25, min: 0.2, max: 0.35 },
+    arcHeight: { value: 0.12, min: 0, max: 0.4 },
+  },
+  select: {
+    lift: { value: 0.07, min: 0.02, max: 0.2 },
+    rise: { value: 0.16, min: 0, max: 0.3 },
+    tiltDeg: { value: 14, min: 0, max: 35 },
+    hover: { value: 0.55, min: 0.2, max: 1 },
+    unplayable: { value: 0.15, min: 0, max: 0.5 },
+    part: { value: 0.05, min: 0, max: 0.15 },
+    partReach: { value: 3, min: 1, max: 6 },
+    dur: { value: 0.14, min: 0.06, max: 0.3 },
+    ease: 'power2Out',
   },
   play: {
     arc: { value: 0.35, min: 0.25, max: 0.5 },
@@ -214,6 +228,7 @@ export const MOTION_DEFAULTS = {
         "draw.lift": 0.6,
         "draw.glide": 0.6,
         "draw.flip": 0.6,
+        "select.dur": 0.6,
         "play.arc": 0.6,
         "stack.stagger": 0.6,
         "bigDraw.stagger": 0.6,
@@ -259,8 +274,8 @@ export const MOTION_DEFAULTS = {
 
 type KnobLike = { readonly value: number; readonly min: number; readonly max: number };
 type Sections = Omit<typeof MOTION_DEFAULTS, 'profiles'>;
-type Loaded<T> = T extends KnobLike ? Knob : T extends string ? ShotTarget : { readonly [K in keyof T]: Loaded<T[K]> };
-type Resolved<T> = T extends KnobLike ? number : T extends string ? ShotTarget : { readonly [K in keyof T]: Resolved<T[K]> };
+type Loaded<T> = T extends KnobLike ? Knob : T extends ShotTarget ? ShotTarget : T extends string ? EaseName : { readonly [K in keyof T]: Loaded<T[K]> };
+type Resolved<T> = T extends KnobLike ? number : T extends ShotTarget ? ShotTarget : T extends string ? EaseName : { readonly [K in keyof T]: Resolved<T[K]> };
 
 /** A validated motion config: every knob present and inside its safe range. */
 export type MotionConfig = Loaded<Sections> & { readonly profiles: { readonly [N in ProfileName]: ProfileSpec } };
@@ -326,7 +341,8 @@ export function loadMotion(raw: unknown): LoadedMotion {
       const path = at + key, v = src[key];
       if (isKnob(d)) out[key] = knob(d, v, path);
       else if (typeof d === 'string') {
-        if ((SHOT_TARGETS as readonly unknown[]).includes(v)) out[key] = v;
+        // a string entry is a shot target or an ease name: it must stay the kind its default is
+        if (((SHOT_TARGETS as readonly unknown[]).includes(d) ? SHOT_TARGETS : EASE_NAMES as readonly unknown[]).includes(v)) out[key] = v;
         else { defaulted.push(path); out[key] = d; }
       } else out[key] = section(d as Dict, v, `${path}.`);
     }

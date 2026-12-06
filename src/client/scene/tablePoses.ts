@@ -44,6 +44,8 @@ export const TABLE = {
   feltLift: 0.025,
   /** Card width (cards.ts CARD_TUNING.width; not imported: cards.ts pulls in three.js). Only used to keep neighbouring fans apart. */
   cardWidth: 0.36,
+  /** Card length (cards.ts CARD_TUNING: 0.36 × 0.504). Used to pick a card of the own fan (handSelect.ts). */
+  cardLength: 0.504,
   /** Pile centres 0.6 apart, so the piles stay clear of each other up to card scale 0.40. */
   drawPile: { x: -0.3, z: -0.05, creep: 0.0004, yaw: 0.08, yawStep: 0.02, yawCycle: 3 },
   discard: { x: 0.3, z: -0.05, creep: 0.01, shown: 3, yaw: -0.3, yawSpread: 0.6, yawHash: 0.37 },

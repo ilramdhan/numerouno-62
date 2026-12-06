@@ -1,6 +1,7 @@
 import type { Action } from '@numerouno/rules';
 import type { OfflineView } from '../offline/host';
 import type { Frame } from '../scene/animator';
+import type { Selection } from '../scene/handSelect';
 import { ampunState, createAmpun } from './ampunButton';
 import { cardLabel, createHand, handState } from './hand';
 import { createPicker, pickerState, type Chosen, type Field } from './colourPicker';
@@ -30,7 +31,7 @@ export function parseHudDebug(q: string | null): HudDebug {
  * Mounts the DOM HUD over the canvas (ADR-006). `send` hands a legal action to the game layer (the HUD never changes state);
  * `update` is called every frame with the animator's frame and whether input is locked (animating or host busy).
  */
-export function createHud(parent: HTMLElement, send: (a: Action) => void, opts: { reduced: boolean; debug: HudDebug }): { update(f: Frame, locked: boolean): void; hint(text: string): void } {
+export function createHud(parent: HTMLElement, send: (a: Action) => void, opts: { reduced: boolean; debug: HudDebug }): { update(f: Frame, locked: boolean): void; hint(text: string): void; selection(): Readonly<Selection>; hover3d(id: number): void; pick(id: number): void } {
   const root = document.createElement('div'); root.className = 'hud'; root.hidden = true; if (opts.reduced) root.classList.add('reduced');
   let chosen: Chosen = {}, pending = -1, view: OfflineView | null = null, seq = -1;
   let rawView: OfflineView | null = null, locked_ = false, hintTimer: ReturnType<typeof setTimeout> | undefined;
@@ -39,20 +40,30 @@ export function createHud(parent: HTMLElement, send: (a: Action) => void, opts: 
   const win = document.createElement('div'); win.className = 'hud-win'; win.hidden = true;
   const seats = createSeats(), stack = createStack();
   const ownMeter = createMeter('large');
-  const hand = createHand(id => {
+  // Card select (M4-FX-03): one path for the strip, the keyboard and the 3D fan. The first pick selects a playable
+  // card (it stays raised), picking it again plays it; Escape, a pick of nothing or a new snapshot cancels.
+  const sel: Selection = { hover: -1, selected: -1, hoverPlayable: false };
+  let hoverStrip = -1, hover3d = -1, playable = new Set<number>();
+  const cancel = (): void => { sel.selected = -1; pending = -1; chosen = {}; };
+  const pickCard = (id: number): void => {
     if (!view) return;
-    chosen = {}; pending = id; tryPlay();
-  }, (_id, el) => { // F1: an unplayable card shakes and says why (reason from the unlocked view)
+    if (sel.selected === id) { chosen = {}; pending = id; tryPlay(); return; }
+    sel.selected = id; pending = -1; chosen = {};
+    hint.textContent = STR.selectHint; hint.hidden = false; clearTimeout(hintTimer); hintTimer = setTimeout(() => { hint.hidden = true; }, 2200);
+  };
+  addEventListener('keydown', e => { if (e.key === 'Escape' && sel.selected >= 0) cancel(); });
+  const reject = (_id: number, el: HTMLElement): void => { // F1: an unplayable card shakes and says why (reason from the unlocked view)
     if (!rawView) return;
     const v = rawView;
     hint.textContent = v.phase !== 'playing' || v.current !== v.me || locked_ ? STR.rejectTurn : v.pendingDraw ? STR.rejectStack(v.pendingDraw.total) : STR.rejectMatch;
     hint.hidden = false; clearTimeout(hintTimer); hintTimer = setTimeout(() => { hint.hidden = true; }, 2200);
     el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
-  });
+  };
+  const hand = createHand(pickCard, reject, id => { hoverStrip = id; });
   const ampun = createAmpun(type => { if (view) { const a = view.legal.find(x => x.type === type); if (a) send(a); } });
   const draw = btn('hud-draw', STR.draw, () => { const a = view?.legal.find(x => x.type === 'draw'); if (a) send(a); });
   const pass = btn('hud-pass', STR.pass, () => { const a = view?.legal.find(x => x.type === 'pass'); if (a) send(a); });
-  const picker = createPicker((f: Field, v) => { chosen = { ...chosen, [f]: v }; tryPlay(); }, () => { pending = -1; chosen = {}; });
+  const picker = createPicker((f: Field, v) => { chosen = { ...chosen, [f]: v }; tryPlay(); }, cancel);
   const dock = document.createElement('div'); dock.className = 'hud-dock';
   const strip = document.createElement('div'); strip.className = 'hud-strip';
   strip.append(ownMeter.el, draw, pass);
@@ -67,14 +78,19 @@ export function createHud(parent: HTMLElement, send: (a: Action) => void, opts: 
   function tryPlay(): void {
     if (!view || pending < 0) return;
     const s = pickerState(view.legal, pending, chosen);
-    if (s.kind === 'done') { pending = -1; chosen = {}; send(s.action); } else if (s.kind === 'closed') { pending = -1; chosen = {}; }
+    if (s.kind === 'done') { cancel(); send(s.action); } else if (s.kind === 'closed') cancel(); // played: the raise eases out as the card leaves
   }
 
-  return { hint(text) { hint.textContent = text; hint.hidden = false; clearTimeout(hintTimer); hintTimer = setTimeout(() => { hint.hidden = true; }, 2200); }, update(f, locked) {
+  return { selection: () => sel, hover3d(id) { hover3d = id; }, pick(id) {
+    if (id < 0) { if (sel.selected >= 0) cancel(); return; }
+    if (playable.has(id)) { pickCard(id); return; }
+    const el = hand.el.querySelector<HTMLElement>(`[data-card="${id}"]`);
+    if (el) reject(id, el);
+  }, hint(text) { hint.textContent = text; hint.hidden = false; clearTimeout(hintTimer); hintTimer = setTimeout(() => { hint.hidden = true; }, 2200); }, update(f, locked) {
     const v = f.view;
     if (!v) return;
     root.hidden = false;
-    if (v.seq !== seq) { seq = v.seq; pending = -1; chosen = {}; } // a new snapshot closes any open pick
+    if (v.seq !== seq) { seq = v.seq; cancel(); } // a new snapshot closes any open pick
     rawView = v; locked_ = locked;
     view = locked ? { ...v, legal: [] } : v;
     const d = opts.debug, lim = v.config.mercyLimit;
@@ -86,7 +102,11 @@ export function createHud(parent: HTMLElement, send: (a: Action) => void, opts: 
     const st = stackState(d.stack ? { ...v, pendingDraw: { total: d.stack, lastValue: 2 } } : v, f.fx);
     stack.update(st, seatName(v, st.victim));
     const h = handState(view, locked);
-    hand.update(h);
+    playable.clear();
+    for (const c of h.cards) if (c.playable) playable.add(c.id);
+    if (sel.selected >= 0 && !playable.has(sel.selected)) cancel(); // no longer playable (locked, or gone): nothing stays raised
+    sel.hover = hoverStrip >= 0 ? hoverStrip : hover3d; sel.hoverPlayable = playable.has(sel.hover);
+    hand.update(h, sel.selected);
     draw.disabled = !h.draw; pass.disabled = !h.pass; pass.hidden = !view.legal.some(a => a.type === 'pass');
     const as = d.ampun ? { kind: d.ampun, offender: 1 } : ampunState(view);
     ampun.update(as, locked && !d.ampun, seatName(v, as.offender));

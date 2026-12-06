@@ -284,7 +284,7 @@ function draw(view: OfflineView, s: Extract<Step, { kind: 'draw' }>, t: number, 
     if (!s.faceUp && n0 + j >= HELD.maxCards && lt >= d.lift + d.glide) continue; // landed past what an opponent fan shows
     slot(view, p, n0 + j, nF, B, spread);
     const q = take(sink), up = power2Out(lt / d.lift), g = smoothstep((lt - d.lift) / d.glide);
-    q.x = lerp(px, B.x, g); q.z = lerp(pz, B.z, g); q.y = lerp(py + d.liftHeight * up, B.y, g);
+    q.x = lerp(px, B.x, g); q.z = lerp(pz, B.z, g); q.y = lerp(py + d.liftHeight * up, B.y, g) + (P.arcs ? d.arcHeight * Math.sin(Math.PI * g) : 0); // the glide bows upward: an arc, not a slide
     q.yaw = B.yaw * g; q.pitch = B.pitch * g; q.spin = B.spin * g; q.scale = lerp(1, B.scale, g); // an opponent's card arrives in the held fan at its size
     // Own cards: a real 180° flip about the long axis, centred mid-glide. Opponents' stay face-down.
     const known = s.faceUp && own(view, q, s.cards?.[j]);

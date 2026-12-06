@@ -25,6 +25,7 @@
   "hud.pickTop": "Top card",
   "hud.cancel": "Cancel",
   "hud.wins": "{n} wins!",
+  "hud.selectHint": "Selected. Pick it again to play, Esc to cancel",
   "hud.rejectTurn": "Not your turn",
   "hud.rejectMatch": "Colour/number does not match",
   "hud.rejectStack": "Answer the stack +{n} first",

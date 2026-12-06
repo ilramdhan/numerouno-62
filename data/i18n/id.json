@@ -25,6 +25,7 @@
   "hud.pickTop": "Kartu teratas",
   "hud.cancel": "Batal",
   "hud.wins": "{n} menang!",
+  "hud.selectHint": "Terpilih. Pilih lagi untuk main, Esc untuk batal",
   "hud.rejectTurn": "Bukan giliranmu",
   "hud.rejectMatch": "Warna/angka tidak cocok",
   "hud.rejectStack": "Harus jawab tumpukan +{n}",
