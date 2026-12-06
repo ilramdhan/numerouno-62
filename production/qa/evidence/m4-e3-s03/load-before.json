@@ -1,0 +1,898 @@
+{
+  "label": "before",
+  "at": "2026-12-06T09:03:50.631Z",
+  "res": {
+    "slow4g": {
+      "net": "slow4g",
+      "interactiveMs": 32792,
+      "requestsBefore": 72,
+      "bytesBeforeKB": 6190,
+      "byKind": {
+        "": 1,
+        "js": 295,
+        "ktx2": 4347,
+        "glb": 712,
+        "ico": 0,
+        "wasm": 515,
+        "png": 320,
+        "blob:91b6cba3-ad7c-4812-98f3-600f83f21c38": 0,
+        "css": 3,
+        "webp": 0
+      },
+      "list": [
+        {
+          "url": "",
+          "kb": 1.2,
+          "start": 3,
+          "done": 187
+        },
+        {
+          "url": "assets/index-CePnuD6T.js",
+          "kb": 155.6,
+          "start": 183,
+          "done": 1724
+        },
+        {
+          "url": "assets/layout-B0ezmrNc.js",
+          "kb": 2.1,
+          "start": 183,
+          "done": 391
+        },
+        {
+          "url": "assets/vfxConfig-D2hmfZgU.js",
+          "kb": 61.9,
+          "start": 183,
+          "done": 1241
+        },
+        {
+          "url": "assets/hook-BkhEyr0V.js",
+          "kb": 0.6,
+          "start": 183,
+          "done": 354
+        },
+        {
+          "url": "assets/protocol-C2PyA0ym.js",
+          "kb": 28.1,
+          "start": 183,
+          "done": 896
+        },
+        {
+          "url": "assets/i18n-BbIGSwwP.js",
+          "kb": 8.7,
+          "start": 183,
+          "done": 527
+        },
+        {
+          "url": "assets/store-Dy-78u18.js",
+          "kb": 7.4,
+          "start": 183,
+          "done": 691
+        },
+        {
+          "url": "assets/card_atlas_4k-pdE5wmG4.ktx2",
+          "kb": 1831.6,
+          "start": 1805,
+          "done": 32358
+        },
+        {
+          "url": "assets/card_mesh_std-C6AIC25U.glb",
+          "kb": 5.8,
+          "start": 1805,
+          "done": 2094
+        },
+        {
+          "url": "assets/warung_kopi-C5OyDnfW.glb",
+          "kb": 234.5,
+          "start": 1805,
+          "done": 8306
+        },
+        {
+          "url": "assets/table_base-BpH-5cnx.glb",
+          "kb": 22.6,
+          "start": 1805,
+          "done": 2574
+        },
+        {
+          "url": "assets/stool-8rfCbOxU.glb",
+          "kb": 6,
+          "start": 1805,
+          "done": 2153
+        },
+        {
+          "url": "assets/warung_lightmap-DpZxyiiD.ktx2",
+          "kb": 998,
+          "start": 1805,
+          "done": 27854
+        },
+        {
+          "url": "assets/blob_shadow-WriLmAD1.ktx2",
+          "kb": 7.4,
+          "start": 1805,
+          "done": 2499
+        },
+        {
+          "url": "assets/base_body-wwyK_CaX.glb",
+          "kb": 18.1,
+          "start": 1805,
+          "done": 2821
+        },
+        {
+          "url": "assets/anims-GO4FbdKx.glb",
+          "kb": 245.1,
+          "start": 1805,
+          "done": 9438
+        },
+        {
+          "url": "assets/flair-C44VRdHq.glb",
+          "kb": 15.4,
+          "start": 1806,
+          "done": 3196
+        },
+        {
+          "url": "assets/acc_glasses-CRYHJEA-.glb",
+          "kb": 7.3,
+          "start": 1806,
+          "done": 3190
+        },
+        {
+          "url": "assets/acc_headphones-D8hIV_Rf.glb",
+          "kb": 7.8,
+          "start": 1806,
+          "done": 3601
+        },
+        {
+          "url": "assets/acc_lollipop-BGKkatNO.glb",
+          "kb": 7,
+          "start": 1806,
+          "done": 3564
+        },
+        {
+          "url": "assets/acc_towel_shoulder-Cz0h7aUc.glb",
+          "kb": 7.5,
+          "start": 1806,
+          "done": 3977
+        },
+        {
+          "url": "assets/hair_bucket-DlYyHjDZ.glb",
+          "kb": 11,
+          "start": 1806,
+          "done": 4089
+        },
+        {
+          "url": "assets/hair_cap-Bi6Zz_bl.glb",
+          "kb": 10.8,
+          "start": 1806,
+          "done": 4456
+        },
+        {
+          "url": "assets/hair_curly-CZ_o1nqd.glb",
+          "kb": 8.6,
+          "start": 1806,
+          "done": 4500
+        },
+        {
+          "url": "assets/hair_helm_ojek-Ca_TFMFI.glb",
+          "kb": 11.1,
+          "start": 1806,
+          "done": 4952
+        },
+        {
+          "url": "assets/hair_hijab-DnfVH_Ip.glb",
+          "kb": 8.7,
+          "start": 1806,
+          "done": 4913
+        },
+        {
+          "url": "assets/hair_peci-RwiIsQZY.glb",
+          "kb": 10.3,
+          "start": 1806,
+          "done": 5401
+        },
+        {
+          "url": "assets/hair_ponytail-BEMEIcjP.glb",
+          "kb": 8.6,
+          "start": 1806,
+          "done": 5364
+        },
+        {
+          "url": "assets/hair_slick-CzCO6I-E.glb",
+          "kb": 8.5,
+          "start": 1806,
+          "done": 5769
+        },
+        {
+          "url": "assets/top_batik-C8f6xT0V.glb",
+          "kb": 9.4,
+          "start": 1806,
+          "done": 5850
+        },
+        {
+          "url": "assets/top_hoodie-BmRVjSb-.glb",
+          "kb": 9.3,
+          "start": 1806,
+          "done": 6211
+        },
+        {
+          "url": "assets/top_jacket-B2K8oN14.glb",
+          "kb": 9.9,
+          "start": 1806,
+          "done": 6293
+        },
+        {
+          "url": "assets/top_jersey-B1tPU_40.glb",
+          "kb": 9.9,
+          "start": 1806,
+          "done": 6647
+        },
+        {
+          "url": "assets/top_koko-D9ohmKM0.glb",
+          "kb": 9.3,
+          "start": 1806,
+          "done": 6735
+        },
+        {
+          "url": "assets/top_tee-CGVtomji.glb",
+          "kb": 9,
+          "start": 1806,
+          "done": 7066
+        },
+        {
+          "url": "favicon.ico",
+          "kb": 0.2,
+          "start": 1810,
+          "done": 6924
+        },
+        {
+          "url": "assets/basis_transcoder-o4Hde_L7.js",
+          "kb": 15,
+          "start": 2502,
+          "done": 7539
+        },
+        {
+          "url": "assets/basis_transcoder-VXdx5NbI.wasm",
+          "kb": 515.2,
+          "start": 2502,
+          "done": 22618
+        },
+        {
+          "url": "assets/warung_atlas-BmXf7USY.ktx2",
+          "kb": 533.4,
+          "start": 2578,
+          "done": 23569
+        },
+        {
+          "url": "assets/felt_warung-BLyCW_a1.ktx2",
+          "kb": 801.5,
+          "start": 2578,
+          "done": 28318
+        },
+        {
+          "url": "assets/palette_strip-MAI73D_d.png",
+          "kb": 15.9,
+          "start": 2826,
+          "done": 10081
+        },
+        {
+          "url": "assets/faces_atlas-BFfhB2pc.ktx2",
+          "kb": 174.7,
+          "start": 2826,
+          "done": 15633
+        },
+        {
+          "url": "assets/palette_strip-MAI73D_d.png",
+          "kb": 15.9,
+          "start": 3192,
+          "done": 16277
+        },
+        {
+          "url": "assets/palette_strip-MAI73D_d.png",
+          "kb": 15.9,
+          "start": 3197,
+          "done": 16921
+        },
+        {
+          "url": "assets/palette_strip-MAI73D_d.png",
+          "kb": 15.9,
+          "start": 3566,
+          "done": 17565
+        },
+        {
+          "url": "assets/palette_strip-MAI73D_d.png",
+          "kb": 15.9,
+          "start": 3603,
+          "done": 18203
+        },
+        {
+          "url": "assets/palette_strip-MAI73D_d.png",
+          "kb": 15.9,
+          "start": 3979,
+          "done": 18840
+        },
+        {
+          "url": "assets/palette_strip-MAI73D_d.png",
+          "kb": 15.9,
+          "start": 4091,
+          "done": 19486
+        },
+        {
+          "url": "assets/palette_strip-MAI73D_d.png",
+          "kb": 15.9,
+          "start": 4459,
+          "done": 20131
+        },
+        {
+          "url": "assets/palette_strip-MAI73D_d.png",
+          "kb": 15.9,
+          "start": 4503,
+          "done": 20769
+        },
+        {
+          "url": "assets/palette_strip-MAI73D_d.png",
+          "kb": 15.9,
+          "start": 4915,
+          "done": 21406
+        },
+        {
+          "url": "assets/palette_strip-MAI73D_d.png",
+          "kb": 15.9,
+          "start": 4954,
+          "done": 22052
+        },
+        {
+          "url": "assets/palette_strip-MAI73D_d.png",
+          "kb": 15.9,
+          "start": 5366,
+          "done": 22689
+        },
+        {
+          "url": "assets/palette_strip-MAI73D_d.png",
+          "kb": 15.9,
+          "start": 5402,
+          "done": 23244
+        },
+        {
+          "url": "assets/palette_strip-MAI73D_d.png",
+          "kb": 15.9,
+          "start": 5771,
+          "done": 23319
+        },
+        {
+          "url": "assets/palette_strip-MAI73D_d.png",
+          "kb": 15.9,
+          "start": 5851,
+          "done": 23836
+        },
+        {
+          "url": "assets/palette_strip-MAI73D_d.png",
+          "kb": 15.9,
+          "start": 6213,
+          "done": 23919
+        },
+        {
+          "url": "assets/palette_strip-MAI73D_d.png",
+          "kb": 15.9,
+          "start": 6294,
+          "done": 24136
+        },
+        {
+          "url": "assets/palette_strip-MAI73D_d.png",
+          "kb": 15.9,
+          "start": 6649,
+          "done": 24428
+        },
+        {
+          "url": "assets/palette_strip-MAI73D_d.png",
+          "kb": 15.9,
+          "start": 6737,
+          "done": 24511
+        },
+        {
+          "url": "assets/palette_strip-MAI73D_d.png",
+          "kb": 15.9,
+          "start": 7068,
+          "done": 24690
+        },
+        {
+          "url": "blob:91b6cba3-ad7c-4812-98f3-600f83f21c38",
+          "kb": 0,
+          "start": 22620
+        },
+        {
+          "url": "blob:91b6cba3-ad7c-4812-98f3-600f83f21c38",
+          "kb": 0,
+          "start": 22621
+        },
+        {
+          "url": "assets/menu-CIsyK5Ah.js",
+          "kb": 13.7,
+          "start": 32452,
+          "done": 32702
+        },
+        {
+          "url": "assets/net-CXKUTqLX.js",
+          "kb": 1,
+          "start": 32452,
+          "done": 32611
+        },
+        {
+          "url": "assets/menu-CB-1NE6I.css",
+          "kb": 2.5,
+          "start": 32452,
+          "done": 32633
+        },
+        {
+          "url": "assets/mode_normal-vO22wq9A.webp",
+          "kb": 0,
+          "start": 32786
+        },
+        {
+          "url": "assets/mode_nomercy-nOoeSckE.webp",
+          "kb": 0,
+          "start": 32786
+        },
+        {
+          "url": "assets/mode_expansion-DhzE6GGH.webp",
+          "kb": 0,
+          "start": 32786
+        },
+        {
+          "url": "assets/mode_allwild-CjWOBEom.webp",
+          "kb": 0,
+          "start": 32786
+        },
+        {
+          "url": "assets/mode_custom-BP_xc36V.webp",
+          "kb": 0,
+          "start": 32786
+        }
+      ],
+      "swFetches": 0
+    },
+    "fast4g": {
+      "net": "fast4g",
+      "interactiveMs": 6110,
+      "requestsBefore": 72,
+      "bytesBeforeKB": 6189,
+      "byKind": {
+        "": 1,
+        "js": 295,
+        "ktx2": 4347,
+        "glb": 712,
+        "wasm": 515,
+        "png": 320,
+        "blob:46f00260-72a3-4fb7-875c-58316e798ea1": 0,
+        "css": 3,
+        "webp": 0
+      },
+      "list": [
+        {
+          "url": "",
+          "kb": 1.2,
+          "start": 1,
+          "done": 63
+        },
+        {
+          "url": "assets/index-CePnuD6T.js",
+          "kb": 155.6,
+          "start": 61,
+          "done": 350
+        },
+        {
+          "url": "assets/layout-B0ezmrNc.js",
+          "kb": 2.1,
+          "start": 61,
+          "done": 108
+        },
+        {
+          "url": "assets/vfxConfig-D2hmfZgU.js",
+          "kb": 61.9,
+          "start": 61,
+          "done": 262
+        },
+        {
+          "url": "assets/hook-BkhEyr0V.js",
+          "kb": 0.6,
+          "start": 61,
+          "done": 105
+        },
+        {
+          "url": "assets/protocol-C2PyA0ym.js",
+          "kb": 28.1,
+          "start": 61,
+          "done": 199
+        },
+        {
+          "url": "assets/i18n-BbIGSwwP.js",
+          "kb": 8.7,
+          "start": 61,
+          "done": 135
+        },
+        {
+          "url": "assets/store-Dy-78u18.js",
+          "kb": 7.4,
+          "start": 61,
+          "done": 176
+        },
+        {
+          "url": "assets/card_atlas_4k-pdE5wmG4.ktx2",
+          "kb": 1831.6,
+          "start": 435,
+          "done": 5881
+        },
+        {
+          "url": "assets/card_mesh_std-C6AIC25U.glb",
+          "kb": 5.8,
+          "start": 435,
+          "done": 496
+        },
+        {
+          "url": "assets/warung_kopi-C5OyDnfW.glb",
+          "kb": 234.5,
+          "start": 435,
+          "done": 1537
+        },
+        {
+          "url": "assets/table_base-BpH-5cnx.glb",
+          "kb": 22.6,
+          "start": 436,
+          "done": 576
+        },
+        {
+          "url": "assets/stool-8rfCbOxU.glb",
+          "kb": 6,
+          "start": 436,
+          "done": 507
+        },
+        {
+          "url": "assets/warung_lightmap-DpZxyiiD.ktx2",
+          "kb": 998,
+          "start": 436,
+          "done": 5075
+        },
+        {
+          "url": "assets/blob_shadow-WriLmAD1.ktx2",
+          "kb": 7.4,
+          "start": 436,
+          "done": 581
+        },
+        {
+          "url": "assets/base_body-wwyK_CaX.glb",
+          "kb": 18.1,
+          "start": 436,
+          "done": 632
+        },
+        {
+          "url": "assets/anims-GO4FbdKx.glb",
+          "kb": 245.1,
+          "start": 436,
+          "done": 1756
+        },
+        {
+          "url": "assets/flair-C44VRdHq.glb",
+          "kb": 15.4,
+          "start": 436,
+          "done": 701
+        },
+        {
+          "url": "assets/acc_glasses-CRYHJEA-.glb",
+          "kb": 7.3,
+          "start": 436,
+          "done": 710
+        },
+        {
+          "url": "assets/acc_headphones-D8hIV_Rf.glb",
+          "kb": 7.8,
+          "start": 436,
+          "done": 787
+        },
+        {
+          "url": "assets/acc_lollipop-BGKkatNO.glb",
+          "kb": 7,
+          "start": 436,
+          "done": 789
+        },
+        {
+          "url": "assets/acc_towel_shoulder-Cz0h7aUc.glb",
+          "kb": 7.5,
+          "start": 436,
+          "done": 873
+        },
+        {
+          "url": "assets/hair_bucket-DlYyHjDZ.glb",
+          "kb": 11,
+          "start": 436,
+          "done": 890
+        },
+        {
+          "url": "assets/hair_cap-Bi6Zz_bl.glb",
+          "kb": 10.8,
+          "start": 436,
+          "done": 973
+        },
+        {
+          "url": "assets/hair_curly-CZ_o1nqd.glb",
+          "kb": 8.6,
+          "start": 436,
+          "done": 978
+        },
+        {
+          "url": "assets/hair_helm_ojek-Ca_TFMFI.glb",
+          "kb": 11.1,
+          "start": 436,
+          "done": 1075
+        },
+        {
+          "url": "assets/hair_hijab-DnfVH_Ip.glb",
+          "kb": 8.7,
+          "start": 436,
+          "done": 1065
+        },
+        {
+          "url": "assets/hair_peci-RwiIsQZY.glb",
+          "kb": 10.3,
+          "start": 436,
+          "done": 1167
+        },
+        {
+          "url": "assets/hair_ponytail-BEMEIcjP.glb",
+          "kb": 8.6,
+          "start": 436,
+          "done": 1163
+        },
+        {
+          "url": "assets/hair_slick-CzCO6I-E.glb",
+          "kb": 8.5,
+          "start": 436,
+          "done": 1249
+        },
+        {
+          "url": "assets/top_batik-C8f6xT0V.glb",
+          "kb": 9.4,
+          "start": 436,
+          "done": 1261
+        },
+        {
+          "url": "assets/top_hoodie-BmRVjSb-.glb",
+          "kb": 9.3,
+          "start": 436,
+          "done": 1340
+        },
+        {
+          "url": "assets/top_jacket-B2K8oN14.glb",
+          "kb": 9.9,
+          "start": 436,
+          "done": 1354
+        },
+        {
+          "url": "assets/top_jersey-B1tPU_40.glb",
+          "kb": 9.9,
+          "start": 436,
+          "done": 1431
+        },
+        {
+          "url": "assets/top_koko-D9ohmKM0.glb",
+          "kb": 9.3,
+          "start": 436,
+          "done": 1447
+        },
+        {
+          "url": "assets/top_tee-CGVtomji.glb",
+          "kb": 9,
+          "start": 436,
+          "done": 1523
+        },
+        {
+          "url": "assets/warung_atlas-BmXf7USY.ktx2",
+          "kb": 533.4,
+          "start": 580,
+          "done": 4279
+        },
+        {
+          "url": "assets/felt_warung-BLyCW_a1.ktx2",
+          "kb": 801.5,
+          "start": 580,
+          "done": 5160
+        },
+        {
+          "url": "assets/basis_transcoder-o4Hde_L7.js",
+          "kb": 15,
+          "start": 583,
+          "done": 1664
+        },
+        {
+          "url": "assets/basis_transcoder-VXdx5NbI.wasm",
+          "kb": 515.2,
+          "start": 583,
+          "done": 4399
+        },
+        {
+          "url": "assets/palette_strip-MAI73D_d.png",
+          "kb": 15.9,
+          "start": 637,
+          "done": 1882
+        },
+        {
+          "url": "assets/faces_atlas-BFfhB2pc.ktx2",
+          "kb": 174.7,
+          "start": 637,
+          "done": 2883
+        },
+        {
+          "url": "assets/palette_strip-MAI73D_d.png",
+          "kb": 15.9,
+          "start": 704,
+          "done": 3009
+        },
+        {
+          "url": "assets/palette_strip-MAI73D_d.png",
+          "kb": 15.9,
+          "start": 712,
+          "done": 3137
+        },
+        {
+          "url": "assets/palette_strip-MAI73D_d.png",
+          "kb": 15.9,
+          "start": 789,
+          "done": 3264
+        },
+        {
+          "url": "assets/palette_strip-MAI73D_d.png",
+          "kb": 15.9,
+          "start": 790,
+          "done": 3392
+        },
+        {
+          "url": "assets/palette_strip-MAI73D_d.png",
+          "kb": 15.9,
+          "start": 875,
+          "done": 3521
+        },
+        {
+          "url": "assets/palette_strip-MAI73D_d.png",
+          "kb": 15.9,
+          "start": 892,
+          "done": 3648
+        },
+        {
+          "url": "assets/palette_strip-MAI73D_d.png",
+          "kb": 15.9,
+          "start": 975,
+          "done": 3776
+        },
+        {
+          "url": "assets/palette_strip-MAI73D_d.png",
+          "kb": 15.9,
+          "start": 980,
+          "done": 3905
+        },
+        {
+          "url": "assets/palette_strip-MAI73D_d.png",
+          "kb": 15.9,
+          "start": 1067,
+          "done": 4032
+        },
+        {
+          "url": "assets/palette_strip-MAI73D_d.png",
+          "kb": 15.9,
+          "start": 1076,
+          "done": 4160
+        },
+        {
+          "url": "assets/palette_strip-MAI73D_d.png",
+          "kb": 15.9,
+          "start": 1165,
+          "done": 4287
+        },
+        {
+          "url": "assets/palette_strip-MAI73D_d.png",
+          "kb": 15.9,
+          "start": 1167,
+          "done": 4403
+        },
+        {
+          "url": "assets/palette_strip-MAI73D_d.png",
+          "kb": 15.9,
+          "start": 1250,
+          "done": 4411
+        },
+        {
+          "url": "assets/palette_strip-MAI73D_d.png",
+          "kb": 15.9,
+          "start": 1263,
+          "done": 4519
+        },
+        {
+          "url": "assets/palette_strip-MAI73D_d.png",
+          "kb": 15.9,
+          "start": 1341,
+          "done": 4526
+        },
+        {
+          "url": "assets/palette_strip-MAI73D_d.png",
+          "kb": 15.9,
+          "start": 1355,
+          "done": 4535
+        },
+        {
+          "url": "assets/palette_strip-MAI73D_d.png",
+          "kb": 15.9,
+          "start": 1433,
+          "done": 4640
+        },
+        {
+          "url": "assets/palette_strip-MAI73D_d.png",
+          "kb": 15.9,
+          "start": 1449,
+          "done": 4650
+        },
+        {
+          "url": "assets/palette_strip-MAI73D_d.png",
+          "kb": 15.9,
+          "start": 1526,
+          "done": 4659
+        },
+        {
+          "url": "blob:46f00260-72a3-4fb7-875c-58316e798ea1",
+          "kb": 0,
+          "start": 4402
+        },
+        {
+          "url": "blob:46f00260-72a3-4fb7-875c-58316e798ea1",
+          "kb": 0,
+          "start": 4402
+        },
+        {
+          "url": "blob:46f00260-72a3-4fb7-875c-58316e798ea1",
+          "kb": 0,
+          "start": 4403
+        },
+        {
+          "url": "assets/menu-CIsyK5Ah.js",
+          "kb": 13.7,
+          "start": 5967,
+          "done": 6029
+        },
+        {
+          "url": "assets/net-CXKUTqLX.js",
+          "kb": 1,
+          "start": 5967,
+          "done": 6012
+        },
+        {
+          "url": "assets/menu-CB-1NE6I.css",
+          "kb": 2.5,
+          "start": 5967,
+          "done": 6016
+        },
+        {
+          "url": "assets/mode_normal-vO22wq9A.webp",
+          "kb": 0,
+          "start": 6104
+        },
+        {
+          "url": "assets/mode_nomercy-nOoeSckE.webp",
+          "kb": 0,
+          "start": 6104
+        },
+        {
+          "url": "assets/mode_expansion-DhzE6GGH.webp",
+          "kb": 0,
+          "start": 6104
+        },
+        {
+          "url": "assets/mode_allwild-CjWOBEom.webp",
+          "kb": 0,
+          "start": 6104
+        },
+        {
+          "url": "assets/mode_custom-BP_xc36V.webp",
+          "kb": 0,
+          "start": 6104
+        }
+      ],
+      "swFetches": 0,
+      "joinToTableMs": null,
+      "joinNote": "TimeoutError: locator.click: Timeout 3000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('button:has-text(\"Mulai\"), b"
+    }
+  }
+}

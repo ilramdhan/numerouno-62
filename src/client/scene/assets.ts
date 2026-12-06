@@ -65,6 +65,8 @@ export interface M1Assets {
   /** flair.glb: the table props, four unskinned named meshes on one `avatar_flair` material (palette strip). */
   flair: GLTF;
   /** Lazy-loads an M4 arena pack (assets/m4/arenas/<id>/), cached per id; 'warung' resolves to the M1 pack. Rejects on any failure. */
+  /** Loads the match-only pack (card atlas, avatars, wardrobe, flair); idempotent. Await before createCardLayer / createAvatarLayer. */
+  loadTable(): Promise<void>;
   loadArena(id: string): Promise<ArenaAssets>;
 }
 
@@ -125,25 +127,32 @@ export async function loadM1Assets(renderer: THREE.WebGLRenderer): Promise<M1Ass
   };
 
   const atlasUrl = import.meta.env.MODE === 'single' || renderer.capabilities.maxTextureSize < 4096 ? atlas2kUrl : atlas4kUrl;
-  const [cardAtlas, cardMesh, warung, table, stool, lightmap, blobShadow, body, anims, flair, ...wardrobeList] = await Promise.all([
-    srgb(atlasUrl),
-    gltf.loadAsync(cardMeshUrl),
+  // Boot set: what the title backdrop shows. The table pack (cards, avatars, wardrobe) loads via loadTable().
+  const [warung, table, stool, lightmap, blobShadow] = await Promise.all([
     gltf.loadAsync(warungUrl),
     gltf.loadAsync(tableUrl),
     gltf.loadAsync(stoolUrl),
     srgb(uriTable['warung_lightmap.ktx2']!, 1),
     srgb(uriTable['blob_shadow.ktx2']!),
-    gltf.loadAsync(bodyUrl),
-    gltf.loadAsync(animsUrl),
-    gltf.loadAsync(flairUrl),
-    ...Object.values(wardrobeUrls).map(u => gltf.loadAsync(u)),
   ]);
-
-  const cardGeometry = first(cardMesh).geometry;
-  if (!cardGeometry.attributes._face) {
-    throw new Error(`card_mesh_std.glb: _face attribute missing (has: ${Object.keys(cardGeometry.attributes).join(',')})`);
-  }
-  const wardrobe = new Map(Object.keys(wardrobeUrls).map((k, i) => [k, wardrobeList[i]!]));
+  // M4-E3-S03: the match-only files (card atlas 1.8 MB, avatars, wardrobe, flair) load after the menu is up; cached promise, fields filled on resolve.
+  let tableLoad: Promise<void> | undefined;
+  const loadTable = (): Promise<void> => (tableLoad ??= (async () => {
+    const [cardAtlas, cardMesh, body, anims, flair, ...wardrobeList] = await Promise.all([
+      srgb(atlasUrl),
+      gltf.loadAsync(cardMeshUrl),
+      gltf.loadAsync(bodyUrl),
+      gltf.loadAsync(animsUrl),
+      gltf.loadAsync(flairUrl),
+      ...Object.values(wardrobeUrls).map(u => gltf.loadAsync(u)),
+    ]);
+    const cardGeometry = first(cardMesh).geometry;
+    if (!cardGeometry.attributes._face) {
+      throw new Error(`card_mesh_std.glb: _face attribute missing (has: ${Object.keys(cardGeometry.attributes).join(',')})`);
+    }
+    const wardrobe = new Map(Object.keys(wardrobeUrls).map((k, i) => [k, wardrobeList[i]!]));
+    Object.assign(out, { cardAtlas, cardGeometry, body, anims, flair, wardrobe });
+  })().catch(e => { tableLoad = undefined; throw e; }));
 
   const arenas = new Map<string, Promise<ArenaAssets>>([['warung', Promise.resolve({ id: 'warung', arena: warung, lightmap, animated: [] })]]);
   const url = (id: string, file: string): string => {
@@ -177,5 +186,7 @@ export async function loadM1Assets(renderer: THREE.WebGLRenderer): Promise<M1Ass
   };
   let vfxAtlas: Promise<THREE.CompressedTexture> | undefined;
   const loadVfxAtlas = (): Promise<THREE.CompressedTexture> => (vfxAtlas ??= srgb(vfxAtlasUrl));
-  return { cardAtlas, cardGeometry, warung, table, stool, lightmap, blobShadow, body, anims, wardrobe, flair, loadArena, loadVfxAtlas };
+  // ponytail: cardAtlas/cardGeometry/body/anims/wardrobe/flair are undefined until loadTable() resolves; callers await it first (main.ts buildTable). Upgrade: split the type in two.
+  const out = { warung, table, stool, lightmap, blobShadow, loadArena, loadVfxAtlas, loadTable } as M1Assets;
+  return out;
 }

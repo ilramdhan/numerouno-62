@@ -1,0 +1,308 @@
+{
+  "label": "after",
+  "at": "2026-12-06T09:06:39.393Z",
+  "res": {
+    "slow4g": {
+      "net": "slow4g",
+      "interactiveMs": 2422,
+      "requestsBefore": 24,
+      "bytesBeforeKB": 296,
+      "byKind": {
+        "": 1,
+        "js": 280,
+        "glb": 29,
+        "ktx2": 7,
+        "css": 3,
+        "wasm": 0,
+        "ico": 0,
+        "webp": 0
+      },
+      "list": [
+        {
+          "url": "",
+          "kb": 1.2,
+          "start": 4,
+          "done": 186
+        },
+        {
+          "url": "assets/index-BPJVsM8V.js",
+          "kb": 155.7,
+          "start": 183,
+          "done": 1724
+        },
+        {
+          "url": "assets/layout-B0ezmrNc.js",
+          "kb": 2.1,
+          "start": 183,
+          "done": 384
+        },
+        {
+          "url": "assets/vfxConfig-D2hmfZgU.js",
+          "kb": 61.9,
+          "start": 183,
+          "done": 1240
+        },
+        {
+          "url": "assets/hook-BkhEyr0V.js",
+          "kb": 0.6,
+          "start": 183,
+          "done": 348
+        },
+        {
+          "url": "assets/protocol-C2PyA0ym.js",
+          "kb": 28.1,
+          "start": 183,
+          "done": 896
+        },
+        {
+          "url": "assets/i18n-BbIGSwwP.js",
+          "kb": 8.7,
+          "start": 183,
+          "done": 520
+        },
+        {
+          "url": "assets/store-Dy-78u18.js",
+          "kb": 7.4,
+          "start": 183,
+          "done": 684
+        },
+        {
+          "url": "assets/warung_kopi-C5OyDnfW.glb",
+          "kb": 0,
+          "start": 1801
+        },
+        {
+          "url": "assets/table_base-BpH-5cnx.glb",
+          "kb": 22.6,
+          "start": 1801,
+          "done": 2502
+        },
+        {
+          "url": "assets/stool-8rfCbOxU.glb",
+          "kb": 6,
+          "start": 1801,
+          "done": 2146
+        },
+        {
+          "url": "assets/warung_lightmap-DpZxyiiD.ktx2",
+          "kb": 0,
+          "start": 1801
+        },
+        {
+          "url": "assets/blob_shadow-WriLmAD1.ktx2",
+          "kb": 7.4,
+          "start": 1801,
+          "done": 2199
+        },
+        {
+          "url": "assets/menu-CIsyK5Ah.js",
+          "kb": 13.7,
+          "start": 1801,
+          "done": 2333
+        },
+        {
+          "url": "assets/net-CXKUTqLX.js",
+          "kb": 1,
+          "start": 1801,
+          "done": 2380
+        },
+        {
+          "url": "assets/menu-CB-1NE6I.css",
+          "kb": 2.5,
+          "start": 1801,
+          "done": 2365
+        },
+        {
+          "url": "assets/basis_transcoder-o4Hde_L7.js",
+          "kb": 0,
+          "start": 2202
+        },
+        {
+          "url": "assets/basis_transcoder-VXdx5NbI.wasm",
+          "kb": 0,
+          "start": 2202
+        },
+        {
+          "url": "favicon.ico",
+          "kb": 0,
+          "start": 2369
+        },
+        {
+          "url": "assets/mode_normal-vO22wq9A.webp",
+          "kb": 0,
+          "start": 2418
+        },
+        {
+          "url": "assets/mode_nomercy-nOoeSckE.webp",
+          "kb": 0,
+          "start": 2418
+        },
+        {
+          "url": "assets/mode_expansion-DhzE6GGH.webp",
+          "kb": 0,
+          "start": 2418
+        },
+        {
+          "url": "assets/mode_allwild-CjWOBEom.webp",
+          "kb": 0,
+          "start": 2418
+        },
+        {
+          "url": "assets/mode_custom-BP_xc36V.webp",
+          "kb": 0,
+          "start": 2418
+        }
+      ],
+      "swFetches": 0
+    },
+    "fast4g": {
+      "net": "fast4g",
+      "interactiveMs": 594,
+      "requestsBefore": 23,
+      "bytesBeforeKB": 319,
+      "byKind": {
+        "": 1,
+        "js": 295,
+        "glb": 29,
+        "ktx2": 7,
+        "css": 3,
+        "wasm": 0,
+        "webp": 0
+      },
+      "list": [
+        {
+          "url": "",
+          "kb": 1.2,
+          "start": 1,
+          "done": 63
+        },
+        {
+          "url": "assets/index-BPJVsM8V.js",
+          "kb": 155.7,
+          "start": 61,
+          "done": 354
+        },
+        {
+          "url": "assets/layout-B0ezmrNc.js",
+          "kb": 2.1,
+          "start": 61,
+          "done": 112
+        },
+        {
+          "url": "assets/vfxConfig-D2hmfZgU.js",
+          "kb": 61.9,
+          "start": 61,
+          "done": 266
+        },
+        {
+          "url": "assets/hook-BkhEyr0V.js",
+          "kb": 0.6,
+          "start": 61,
+          "done": 106
+        },
+        {
+          "url": "assets/protocol-C2PyA0ym.js",
+          "kb": 28.1,
+          "start": 61,
+          "done": 205
+        },
+        {
+          "url": "assets/i18n-BbIGSwwP.js",
+          "kb": 8.7,
+          "start": 61,
+          "done": 138
+        },
+        {
+          "url": "assets/store-Dy-78u18.js",
+          "kb": 7.4,
+          "start": 61,
+          "done": 178
+        },
+        {
+          "url": "assets/warung_kopi-C5OyDnfW.glb",
+          "kb": 0,
+          "start": 425
+        },
+        {
+          "url": "assets/table_base-BpH-5cnx.glb",
+          "kb": 22.6,
+          "start": 425,
+          "done": 593
+        },
+        {
+          "url": "assets/stool-8rfCbOxU.glb",
+          "kb": 6,
+          "start": 425,
+          "done": 502
+        },
+        {
+          "url": "assets/warung_lightmap-DpZxyiiD.ktx2",
+          "kb": 0,
+          "start": 425
+        },
+        {
+          "url": "assets/blob_shadow-WriLmAD1.ktx2",
+          "kb": 7.4,
+          "start": 425,
+          "done": 510
+        },
+        {
+          "url": "assets/menu-CIsyK5Ah.js",
+          "kb": 13.7,
+          "start": 425,
+          "done": 534
+        },
+        {
+          "url": "assets/net-CXKUTqLX.js",
+          "kb": 1,
+          "start": 425,
+          "done": 557
+        },
+        {
+          "url": "assets/menu-CB-1NE6I.css",
+          "kb": 2.5,
+          "start": 425,
+          "done": 553
+        },
+        {
+          "url": "assets/basis_transcoder-o4Hde_L7.js",
+          "kb": 15,
+          "start": 512,
+          "done": 626
+        },
+        {
+          "url": "assets/basis_transcoder-VXdx5NbI.wasm",
+          "kb": 0,
+          "start": 512
+        },
+        {
+          "url": "assets/mode_normal-vO22wq9A.webp",
+          "kb": 0,
+          "start": 589
+        },
+        {
+          "url": "assets/mode_nomercy-nOoeSckE.webp",
+          "kb": 0,
+          "start": 589
+        },
+        {
+          "url": "assets/mode_expansion-DhzE6GGH.webp",
+          "kb": 0,
+          "start": 589
+        },
+        {
+          "url": "assets/mode_allwild-CjWOBEom.webp",
+          "kb": 0,
+          "start": 589
+        },
+        {
+          "url": "assets/mode_custom-BP_xc36V.webp",
+          "kb": 0,
+          "start": 589
+        }
+      ],
+      "swFetches": 0,
+      "joinToTableMs": 12535
+    }
+  }
+}

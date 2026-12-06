@@ -66,13 +66,30 @@ renderer.toneMappingExposure = WARUNG_TUNING.light.exposure;
 
 // ---- M1 asset pack (M1-E4-S09): loaded before anything is built. A failure is shown on the
 // page and rethrown, never replaced by a fallback (AC1).
-const assets = await loadM1Assets(renderer).catch((err: unknown) => {
+const assetsP = loadM1Assets(renderer).catch((err: unknown) => {
   const box = document.createElement('pre');
   box.style.cssText = 'position:fixed;inset:0;margin:0;padding:16px;background:#3B332C;color:#FAF3E7;font:14px monospace;white-space:pre-wrap;z-index:9';
   box.textContent = `Asset load failed:\n${err instanceof Error ? err.stack ?? err.message : String(err)}`;
   document.body.appendChild(box);
   throw err;
 });
+
+// ---- Menu first (M4-E3-S03): the menu is HTML, so it mounts before the 3D pack loads; "menu interactive" does not wait for the
+// scene. Start / Online wait for `ready` (the module finished building the scene). The title backdrop appears when the pack lands.
+let resolveReady!: () => void;
+const ready = new Promise<void>(r => { resolveReady = r; });
+let menu: ReturnType<typeof createMenu> | undefined;
+if (!/^(offline|bots)$/.test(params.get('play') ?? '') && !/^(gallery|table)$/.test(params.get('cards') ?? '')) {
+  const { createMenu, parseMenuDebug } = await import('./menu/menu');
+  menu = createMenu(document.body, r => void ready.then(() => {
+    menu!.hide(); setMuted(menu!.settings.muted); applyQuality(menu!.settings.quality);
+    if (!arenaParam) useArena(r.arena);
+    return startMatch(r.config, r.seats, undefined, r.motion);
+  }), parseMenuDebug(params.get('menu')), (...a) => ready.then(() => startOnline(...a)));
+  void ready.then(() => setMuted(menu!.settings.muted));
+}
+
+const assets = await assetsP;
 
 // ---- The table: Warung Kopi arena (M1-E4-S01), shown on the title scene ------------------
 // ?orient=portrait|landscape forces a camera preset (screenshots); otherwise the window decides.
@@ -111,6 +128,7 @@ const arenaParam = params.get('arena');
 // views the page through a Machado-2009 colour-vision simulation (art-bible §3 CVD check).
 const cardsParam = params.get('cards');
 const cardsMode = cardsParam === 'gallery' || cardsParam === 'table' ? cardsParam : undefined;
+if (cardsMode) await assets.loadTable();
 const cards = cardsMode ? createCardLayer(160, renderer.capabilities.getMaxAnisotropy(), assets) : undefined;
 if (cards && cardsMode) {
   layoutDemo(cards, cardsMode, seatAnchors(6), WARUNG_TUNING.table.height);
@@ -197,8 +215,8 @@ let hud: ReturnType<typeof createHud> | undefined;
  * (`pick` is the Settings choice; ?motion= in the address still wins) and asks the host worker to deal.
  * Used by the menu's Start button and by ?play= (QA).
  */
-function startMatch(config: unknown, seats: readonly Seat[], seed?: number, pick: 'auto' | ProfileName = 'auto'): void {
-  buildTable(seats.length, pick);
+async function startMatch(config: unknown, seats: readonly Seat[], seed?: number, pick: 'auto' | ProfileName = 'auto'): Promise<void> {
+  await buildTable(seats.length, pick);
   match = createOfflineClient();
   busy = true;
   void match.start(config, seats, 1, seed ?? debugSeed).then(take);
@@ -206,14 +224,15 @@ function startMatch(config: unknown, seats: readonly Seat[], seed?: number, pick
 /** Online (M2-E5-S02): the lobby's first snapshot starts the same table; later updates come through the adapter's `take`. */
 async function startOnline(snap: Parameters<NonNullable<Parameters<typeof createMenu>[3]>>[0], net: Net, room?: Parameters<NonNullable<Parameters<typeof createMenu>[3]>>[2]): Promise<void> {
   menu?.hide(); playMode = 'offline';
-  buildTable(snap.view.players.length, 'auto');
+  await buildTable(snap.view.players.length, 'auto');
   busy = true;
   online = (await import('./net/online')).createOnline(net, { onMessage: take, idle: () => anim.idle });
   if (room) online.handle(room); // the lobby already holds the display names the adapter has not seen
   online.handle(snap);
 }
-function buildTable(players: number, pick: 'auto' | ProfileName): void {
+async function buildTable(players: number, pick: 'auto' | ProfileName): Promise<void> {
   playMode ??= 'offline';
+  await assets.loadTable(); // card atlas + avatars: prefetched when the menu is idle, awaited here if the player is faster
   motionName = new URLSearchParams(location.search).has('motion') || pick === 'auto' ? selectProfile(location.search, prefersReduced) : pick;
   motion = profile(loadedMotion.motion, motionName); anim = makeAnim(motion); director = makeDirector(motion);
   table = createCardLayer(200, renderer.capabilities.getMaxAnisotropy(), assets);
@@ -490,19 +509,8 @@ install({
   get offline() { return (offline ??= createOfflineClient()); }, // spawned on first use, not at boot
 });
 
-// ---- Menu (M1-E4-S05): the title scene shows it unless a QA param (?play=, ?cards=) asks for something else.
-// Start launches the offline match; ?play=offline|bots starts one at load with the noMercy preset.
-let menu: ReturnType<typeof createMenu> | undefined;
-if (playMode) startMatch({ ...noMercy, players: debugPlayers }, ['human', ...Array.from({ length: debugPlayers - 1 }, (_, i) => (['santai', 'lihai', 'kejam'] as const)[i % 3]!)], debugSeed ?? 1);
-else if (!cardsMode) {
-  const { createMenu, parseMenuDebug } = await import('./menu/menu');
-  menu = createMenu(document.body, r => {
-    menu!.hide(); setMuted(menu!.settings.muted); applyQuality(menu!.settings.quality);
-    if (!arenaParam) useArena(r.arena);
-    startMatch(r.config, r.seats, undefined, r.motion);
-  }, parseMenuDebug(params.get('menu')), startOnline);
-  setMuted(menu.settings.muted);
-}
+// ---- Menu (M1-E4-S05): mounted early, see above. ?play=offline|bots starts a match at load with the noMercy preset.
+if (playMode) await startMatch({ ...noMercy, players: debugPlayers }, ['human', ...Array.from({ length: debugPlayers - 1 }, (_, i) => (['santai', 'lihai', 'kejam'] as const)[i % 3]!)], debugSeed ?? 1);
 
 // Boot arena: ?arena= first, else the saved Setting (the title backdrop shows it too).
 useArena(arenaParam ?? (menu?.settings ?? loadSettings()).arena);
@@ -513,7 +521,12 @@ addEventListener('resize', fit); fit();
 if (manual) scenes[scene].draw(); // ?manual=1: no loop; only window.game.step() moves the game
 else { timer.update(clock.now() * 1000); renderer.setAnimationLoop(tick); setInterval(fallback, 50); }
 
-registerServiceWorker();
+resolveReady();
+// After the first paint: warm the table pack (card atlas, avatars) while the player reads the menu, then register the SW (its precache must not compete with first load).
+void assets.loadTable().catch(() => { /* surfaces again in buildTable */ });
+// readyState check: this line runs after awaits, so 'load' may already have fired.
+const swLater = () => setTimeout(registerServiceWorker, 3000);
+if (document.readyState === 'complete') swLater(); else addEventListener('load', swLater);
 void fetchProfile(); // M3-E5-S02: caches the chosen avatar id for the local seat (no-op without accounts)
 // M3-E1-S02: a `?magic=` token from the email link is verified once at boot, then a short status message is shown.
 void (async () => consumeLoginParam() ?? await consumeMagicParam())().then(ok => {
