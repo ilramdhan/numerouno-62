@@ -29,6 +29,7 @@ import { registerServiceWorker } from './pwa/register';
 import { fetchProfile } from './net/profile';
 import { consumeLoginParam, consumeMagicParam } from './net/magic';
 import { t } from './i18n';
+import { botNames } from './hud/standings';
 import { loadSettings } from './menu/store';
 import { createWarungScene } from './scene/warung';
 import type { createHud } from './hud/hud';
@@ -197,7 +198,7 @@ let wasIdle = true;
 const AUTO_DELAY = 0.4; // ponytail: debug auto-play pace for ?play=bots; the real turn pacing is S04's
 const take = (m: FromWorker): void => {
   busy = false;
-  if (m.type === 'update') { latest = m.view; anim.push(m); } else { console.error(`host: ${m.message}`); hud?.hint(m.message); }
+  if (m.type === 'update') { latest = !online && lastStart && !m.view.names ? { ...m.view, names: botNames(lastStart.seats, l => t('bot.name', { l: t(`bot.${l}`) })) } : m.view; anim.push(online ? m : { ...m, view: latest }); } else { console.error(`host: ${m.message}`); hud?.hint(m.message); }
 };
 function humanAct(): void { // only once the latest snapshot is on screen and it is our turn
   if (online || !match || busy || !anim.idle || latest?.phase !== 'playing' || latest.current !== latest.me) return;
@@ -209,7 +210,41 @@ function send(a: Action): void {
   if (online && !busy && anim.idle) { busy = true; online.intent(a); } // online: the reply arrives as events + snapshot through `take`
   else if (match && !busy && anim.idle) { busy = true; void match.intent(a).then(take); }
 }
-let hud: ReturnType<typeof createHud> | undefined;
+let hud: ReturnType<typeof createHud> | undefined, post: ReturnType<typeof import('./hud/postgame').createPostgame> | undefined;
+let lastStart: { config: unknown; seats: readonly Seat[]; pick: 'auto' | ProfileName } | undefined, activeNet: Net | undefined;
+const HEAD_Y = 1.45; // ponytail: seated avatar head height above the floor (table top is 0.75); tune with the avatar rig
+const projV = new THREE.Vector3();
+/** Screen position of an opponent's head: seat anchors are relative to you (layout.ts index 0 = you). Read-only use of the scene camera. */
+function projectSeat(seat: number, n: number, me: number): { x: number; y: number } | null {
+  const a = seatAnchors(n)[(((seat - me) % n) + n) % n]!;
+  projV.set(a.x, HEAD_Y * a.scale, a.z).project(warung.camera);
+  return projV.z > 1 || Math.abs(projV.x) > 1.2 || Math.abs(projV.y) > 1.2 ? null : { x: (projV.x + 1) / 2 * innerWidth, y: (1 - projV.y) / 2 * innerHeight };
+}
+/** Tears the match down without a reload: worker, socket, HUD, overlay, table. The menu comes back via `menu.show()`. */
+function leaveMatch(): void {
+  match?.stop(); match = undefined;
+  if (online) { activeNet?.send({ type: 'leave' }); try { sessionStorage.removeItem('nu62.resume'); } catch { /* ignore */ } online.stop(); online = undefined; activeNet?.close(); activeNet = undefined; }
+  post?.destroy(); post = undefined; hud?.destroy(); hud = undefined;
+  if (table) { warung.scene.remove(table.mesh); table.mesh.dispose(); table = undefined; }
+  if (avatars) { warung.scene.remove(avatars.group); avatars = undefined; }
+  latest = undefined; busy = false; playMode = undefined; playLogged = false; lastStart = undefined;
+  anim = makeAnim(motion); director = makeDirector(motion); camView = restView().view;
+  menu?.show();
+}
+/** Next round of the same match: offline keeps the totals (the overlay owns them) and lets the last winner open; online sends ready. */
+function nextRound(): void {
+  if (online) { activeNet?.send({ type: 'ready' }); post?.wait(); return; }
+  if (!lastStart) return;
+  const { config, seats } = lastStart, first = latest?.result?.winner ?? 0; match?.stop(); anim = makeAnim(motion); latest = undefined;
+  match = createOfflineClient(); busy = true; void match.start(config, seats, first).then(take);
+}
+const rematch = (): void => {
+  if (online) { activeNet?.send({ type: 'ready' }); post?.wait(); return; }
+  if (!lastStart) return;
+  const { config, seats } = lastStart; match?.stop(); anim = makeAnim(motion); latest = undefined;
+  match = createOfflineClient(); busy = true; void match.start(config, seats, 1).then(take);
+};
+
 /**
  * Starts an offline match on the Warung table: builds the card layer, avatars and HUD, applies the motion profile
  * (`pick` is the Settings choice; ?motion= in the address still wins) and asks the host worker to deal.
@@ -217,6 +252,7 @@ let hud: ReturnType<typeof createHud> | undefined;
  */
 async function startMatch(config: unknown, seats: readonly Seat[], seed?: number, pick: 'auto' | ProfileName = 'auto'): Promise<void> {
   await buildTable(seats.length, pick);
+  lastStart = { config, seats, pick };
   match = createOfflineClient();
   busy = true;
   void match.start(config, seats, 1, seed ?? debugSeed).then(take);
@@ -226,7 +262,8 @@ async function startOnline(snap: Parameters<NonNullable<Parameters<typeof create
   menu?.hide(); playMode = 'offline';
   await buildTable(snap.view.players.length, 'auto');
   busy = true;
-  online = (await import('./net/online')).createOnline(net, { onMessage: take, idle: () => anim.idle });
+  activeNet = net;
+  online = (await import('./net/online')).createOnline(net, { onMessage: take, idle: () => anim.idle, onEnd: e => post?.online(e) });
   if (room) online.handle(room); // the lobby already holds the display names the adapter has not seen
   online.handle(snap);
 }
@@ -244,6 +281,7 @@ async function buildTable(players: number, pick: 'auto' | ProfileName): Promise<
   if (motion.particles && !vfx) void Promise.all([import('./scene/vfx'), assets.loadVfxAtlas()]).then(([m, tex]) => { vfx = m.createVfx(tex, mobileVfx, { ...vfxCfg, pool: { capMobile: Math.min(vfxCfg.pool.capMobile, q.particleCap), capDesktop: Math.min(vfxCfg.pool.capDesktop, q.particleCap) } } as never); warung.scene.add(vfx.group); });
   const reduced = motionName === 'reduced';
   void import('./hud/hud').then(m => { hud = m.createHud(document.body, send, { reduced, debug: m.parseHudDebug(params.get('hud')) }); });
+  void import('./hud/postgame').then(m => { post = m.createPostgame(document.body, { project: projectSeat, onNext: nextRound, onRematch: rematch, onMenu: leaveMatch }); });
 }
 const pm = new THREE.Matrix4(), pq = new THREE.Quaternion(), pr = new THREE.Quaternion(), pe = new THREE.Euler(), pp = new THREE.Vector3(), ps = new THREE.Vector3();
 function drawTable(): void {
@@ -264,6 +302,7 @@ function drawTable(): void {
   warung.camera.position.set(camView.position.x, camView.position.y, camView.position.z);
   warung.camera.lookAt(camView.target.x, camView.target.y, camView.target.z);
   hud?.update(f, busy || !anim.idle);
+  if (f.view) post?.frame(f.view, anim.idle && !busy, projectSeat);
 }
 const CVD: Record<string, string> = { // Machado 2009, severity 1.0
   protan: '0.152 1.053 -0.205 0 0  0.115 0.786 0.099 0 0  -0.004 -0.048 1.052 0 0  0 0 0 1 0',

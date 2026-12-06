@@ -30,7 +30,7 @@ export function createMenu(parent: HTMLElement, onStart: (r: StartRequest) => vo
   // Static labels are read when a screen is built, so a language switch rebuilds the screens (state is kept).
   const build = (): void => {
     screens = {
-      modes: createModeSelect(() => s, (mode: Mode) => send({ type: 'select', mode }), start, () => send({ type: 'settings' }), () => openLobby('entry')),
+      modes: createModeSelect(() => s, (mode: Mode) => send({ type: 'select', mode }), start, () => send({ type: 'settings' }), () => openLobby('entry'), screen => openLobby(screen)),
       custom: createCustomEditor(() => s, send, start, () => send({ type: 'back' })),
       settings: createSettings(() => s, send, () => send({ type: 'back' })),
     };
@@ -59,5 +59,5 @@ export function createMenu(parent: HTMLElement, onStart: (r: StartRequest) => vo
   build(); parent.append(root); sync();
   const room = new URLSearchParams(location.search).get('room');
   if (room) openLobby('join', room); else if (debug === 'lobby' || debug === 'room') openLobby('entry'); else if (debug === 'join') openLobby('join');
-  return { show() { root.hidden = !!lobby; }, hide() { root.hidden = true; }, get settings() { return s.settings; } };
+  return { show() { lobby?.destroy(); lobby = undefined; root.hidden = false; sync(); }, hide() { root.hidden = true; }, get settings() { return s.settings; } };
 }

@@ -1,6 +1,6 @@
 // M1-E3-S04 offline host core (architecture §5, ADR-003): the authoritative offline "server". It runs in the
 // Web Worker (worker.ts); it has no Worker API itself, so tests drive it directly. Deterministic: the seed comes in.
-import { applyAction, legalActions, startRound, type Action, type CardId, type GameEvent, type GameState, type RoomConfig } from '@numerouno/rules';
+import { applyAction, legalActions, roundScore, startRound, targetPoints, type Action, type CardId, type GameEvent, type GameState, type RoomConfig } from '@numerouno/rules';
 import { botDecide, botOffTurn, kejamMemory, kejamObserve, observe, type KejamMemory, type KejamView } from '@numerouno/bots';
 
 /** Who sits in a seat. Exactly one seat is the human. */
@@ -19,7 +19,11 @@ export type OfflineEvent =
  * ponytail: reuses Kejam's `observe` as the redaction; replaced by ADR-004's PlayerView in M2-E1-S02.
  */
 /** `names`: online room display names by seat (undefined offline); the HUD falls back to "Pemain N". */
-export type OfflineView = KejamView & { readonly legal: readonly Action[]; names?: readonly (string | undefined)[] };
+export type OfflineView = KejamView & {
+  readonly legal: readonly Action[]; names?: readonly (string | undefined)[];
+  /** Offline only, at `roundOver`: the winner's round score and the match target (the client keeps the running totals). */
+  readonly result?: { readonly winner: number; readonly score: number; readonly target: number };
+};
 
 /** Worker → main thread. Every `ToWorker` message gets exactly one reply. */
 export type FromWorker =
@@ -99,7 +103,9 @@ export function createHost({ config, seats, seed, first }: HostOptions): Host {
   function update(): FromWorker {
     const events = out;
     out = [];
-    return { type: 'update', view: { ...observe(state, me), legal: legalActions(state, me) }, events };
+    const over = state.phase === 'roundOver' && state.winner !== null;
+    const result = over ? { winner: state.winner!, score: roundScore(state), target: targetPoints(state.config.baseTarget, state.config.players) } : undefined;
+    return { type: 'update', view: { ...observe(state, me), legal: legalActions(state, me), ...(result ? { result } : {}) }, events };
   }
 
   return {

@@ -19,7 +19,8 @@ export type Online = {
   emote(i: number): void;
   stop(): void;
 };
-export type OnlineDeps = { onMessage(m: FromWorker): void; idle(): boolean };
+/** `onEnd`: the game layer draws the round-end overlay (null = hide it); `onLeave` runs after the leave message instead of a page reload. */
+export type OnlineDeps = { onMessage(m: FromWorker): void; idle(): boolean; onEnd?(e: Msg<'roundEnd'> | null): void; onLeave?(): void };
 const RECENT = 12; // ponytail: the client keeps only the last 12 discards (server sends top + count); raise if a pile view needs more
 const FATAL = new Set(['resumeExpired', 'kicked', 'roomNotFound', 'notInRoom']);
 
@@ -27,7 +28,7 @@ const FATAL = new Set(['resumeExpired', 'kicked', 'roomNotFound', 'notInRoom']);
 export function createOnline(net: Net, deps: OnlineDeps, opts: { ui?: boolean } = {}): Online {
   let view: PlayerView | undefined, cards: ReturnType<typeof buildDeck> = [], cardsFor: unknown;
   let buf: WireEvent[] = [], pile: CardId[] = [], lastSeq = -1, nextId = 1;
-  let room: Msg<'roomUpdate'> | undefined, end: Msg<'roundEnd'> | undefined;
+  let room: Msg<'roomUpdate'> | undefined, end: Msg<'roundEnd'> | undefined, endSent = false;
   let dl: { turn: number | null; catch: number | null } = { turn: null, catch: null }, offset = 0;
   let down = false, dead = false, downSince = 0, attempts = 0, retry: ReturnType<typeof setTimeout> | undefined;
   const dbg = { pause: false, state: () => view && { seq: view.seq, me: view.seat, current: view.current, top: view.discardTop, counts: view.players.map(p => p.count), hand: view.hand.length, phase: view.phase }, act: (): void => undefined, drop: () => net.close() };
@@ -43,6 +44,7 @@ export function createOnline(net: Net, deps: OnlineDeps, opts: { ui?: boolean } 
   };
   function paintEnd(): void {
     if (!ui || !end || !deps.idle()) return;
+    if (deps.onEnd) { if (!endSent) { endSent = true; deps.onEnd(end); } return; }
     const e = end, box = ui.end;
     if (!box.hidden) return;
     box.replaceChildren();
@@ -110,7 +112,7 @@ export function createOnline(net: Net, deps: OnlineDeps, opts: { ui?: boolean } 
     const events = evs.map((e): OfflineEvent => e.type === 'RoundStarted' || e.type === 'HandsRotated' || (e.type === 'HandsSwapped' && (e.a === me || e.b === me))
       ? { ...e, hand: [...v.hand] } as OfflineEvent : e as OfflineEvent);
     const ov = { ...v, me, names, cards, discardPile: [...pile], outOfPlay: [], hand: [...v.hand] } as unknown as OfflineView;
-    if (prev?.phase === 'roundOver' && v.phase === 'playing' && ui) { ui.end.hidden = true; end = undefined; }
+    if (prev?.phase === 'roundOver' && v.phase === 'playing' && ui) { ui.end.hidden = true; end = undefined; endSent = false; deps.onEnd?.(null); }
     view = v; lastSeq = Math.max(lastSeq, v.seq); dbg.act = act;
     deps.onMessage({ type: 'update', view: ov, events });
   }
@@ -135,7 +137,7 @@ export function createOnline(net: Net, deps: OnlineDeps, opts: { ui?: boolean } 
     switch (m.type) {
       case 'events': if (m.seq > lastSeq) { buf.push(...m.events); lastSeq = m.seq; } break;
       case 'snapshot': flush(m); break;
-      case 'roundEnd': end = m; break;
+      case 'roundEnd': end = m; endSent = false; break;
       case 'emote': emotes?.show(m); break;
       case 'roomUpdate': room = m; names.splice(0, names.length, ...m.seats.map(s => s?.name)); break;
       case 'joined': if (down) { down = false; attempts = 0; showBanner(null); } break;

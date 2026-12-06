@@ -69,16 +69,17 @@ for (const [orient, size] of Object.entries({ portrait: { width: 390, height: 84
     // Consistent after resume: same seq, and A's hand size is what B sees for A's seat.
     await expect.poll(async () => { const [x, y] = [await st(pa), await st(pb)]; return !!x && !!y && x.seq === y.seq && y.counts[x.me] === x.hand && x.top === y.top; }, { timeout: 20_000 }).toBe(true);
 
-    // Play the round out; the online round-end panel appears (scores) and "ready" is wired.
-    const end = pa.locator('.online-end');
+    // Play the round out; the round-end overlay appears (standings) and "ready" is wired via Next round.
+    const end = pa.locator('.end-overlay');
     for (let i = 0; i < 4000 && !(await end.isVisible()); i++) {
       for (const p of [pa, pb]) { const s = await st(p); if (s && s.current === s.me && s.phase === 'playing') await act(p); }
       await pa.waitForTimeout(80);
     }
     await expect(end).toBeVisible();
-    await expect(end.locator('li')).toHaveCount(4);
+    await expect(end.locator('tbody tr')).toHaveCount(4);
     await shot(pa, '4-round-end');
-    await end.getByRole('button', { name: 'Siap' }).click();
+    await end.getByRole('button', { name: /Ronde berikutnya|Main lagi/ }).click();
+    await expect(end.locator('.end-status')).toHaveText('Menunggu pemain lain...');
     expect(errors).toEqual([]);
     await a.close(); await b.close();
   });

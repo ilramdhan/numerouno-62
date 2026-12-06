@@ -18,6 +18,7 @@ export const MSTR = {
   get motionOpt() { return { auto: t('motion.auto'), normal: t('motion.normal'), fast: t('motion.fast'), reduced: t('motion.reduced') } as Record<string, string>; },
   get botOpt() { return { mix: t('bot.mix'), santai: t('bot.santai'), lihai: t('bot.lihai'), kejam: t('bot.kejam') } as Record<string, string>; },
   get arenaOpt(): Record<string, string> { return Object.fromEntries(ARENAS.map(id => [id, t(`arena.${id}`)])); },
+  get account() { return t('menu.account'); }, get profile() { return t('menu.profile'); }, get history() { return t('menu.history'); }, get board() { return t('menu.board'); }, get friends() { return t('menu.friends'); },
   get quality() { return t('menu.quality'); },
   get qualityOpt() { return { auto: t('motion.auto'), low: t('quality.low'), medium: t('quality.medium'), high: t('quality.high') } as Record<string, string>; },
   get langOpt() { return { id: t('lang.id'), en: t('lang.en') } as Record<string, string>; },

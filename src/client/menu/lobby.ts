@@ -11,6 +11,7 @@ import { createNet, type Net } from '../net/net';
 import { ensureGuest } from '../net/guest';
 import { accountsOn } from '../net/history';
 import { fetchFriends } from '../net/friends';
+import { fetchProfile } from '../net/profile';
 import { createHistoryView } from './history';
 import { createFriendsView } from './friends';
 import { createProfileView } from './stats';
@@ -19,7 +20,7 @@ import { fetchProviders, googleStartUrl, requestMagicLink } from '../net/magic';
 
 type RoomUpdate = Extract<ServerMessage, { type: 'roomUpdate' }>;
 type Snapshot = Extract<ServerMessage, { type: 'snapshot' }>;
-export type LobbyScreen = 'entry' | 'quick' | 'create' | 'join' | 'room' | 'started' | 'history' | 'friends' | 'profile' | 'board';
+export type LobbyScreen = 'entry' | 'quick' | 'create' | 'join' | 'room' | 'started' | 'history' | 'friends' | 'profile' | 'board' | 'login';
 const NICK_KEY = 'nu62.nick', LEVELS = ['santai', 'lihai', 'kejam'] as const;
 const PRESET_MODES = MODES.filter(m => m !== 'custom'); // ponytail: Custom knob editor reuse for online rooms later
 
@@ -30,6 +31,7 @@ const PRESET_MODES = MODES.filter(m => m !== 'custom'); // ponytail: Custom knob
 export function createLobby(parent: HTMLElement, opts: { onBack(): void; onMatch?(s: Snapshot, net: Net, room?: RoomUpdate): void; net?: Net }) {
   const wsUrl = resolveWsUrl(location.search, import.meta.env.VITE_WS_URL as string | undefined);
   let net = opts.net, unsub: (() => void) | undefined;
+  let direct = false; // opened straight from the main menu (account pages): Back returns there, not to the online entry
   let screen: LobbyScreen = 'entry', seat = -1, room: RoomUpdate | undefined, code = '', pending = false;
   const root = el('div', 'menu menu-lobby'); root.hidden = true;
   const sec = (name: LobbyScreen, title: string) => { const s = el('section', 'menu-screen menu-lobby-screen', '', { 'aria-labelledby': `lb-${name}-h`, 'data-screen': name }); s.append(el('h1', 'menu-title', title, { id: `lb-${name}-h` })); return s; };
@@ -43,43 +45,53 @@ export function createLobby(parent: HTMLElement, opts: { onBack(): void; onMatch
   try { nick.value = localStorage.getItem(NICK_KEY) ?? ''; } catch { /* storage blocked */ }
   const entry = sec('entry', t('lobby.title'));
   entry.append(field(t('lobby.nick'), nick), el('p', 'menu-default', t('lobby.nickHint')));
-  const mail = el('input', 'menu-input lobby-input', '', { type: 'email', maxlength: '254', autocomplete: 'email', 'aria-label': t('magic.email'), placeholder: t('magic.email') });
-  const mailMsg = el('p', 'menu-default', '', { role: 'status' });
-  const mailGo = btn(t('magic.send'), () => {
-    if (!mail.value.trim()) return;
-    mailGo.disabled = true;
-    void requestMagicLink(mail.value).then(ok => { mailMsg.textContent = t(ok ? 'magic.sent' : 'magic.err'); mailGo.disabled = false; });
-  });
-  const mailBox = el('fieldset', 'menu-group'); mailBox.append(el('legend', 'menu-legend', t('magic.title')), mail, mailGo, el('p', 'menu-default', t('magic.hint')), mailMsg);
-  const googleBtn = btn(t('google.btn'), () => { const u = googleStartUrl(); if (u) location.href = u; });
-  googleBtn.hidden = true;
-  void fetchProviders().then(p => { googleBtn.hidden = !p.google; });
-  mailBox.append(googleBtn);
-  entry.append(mailBox);
+  const buildMailBox = (): HTMLElement => {
+    const mail = el('input', 'menu-input lobby-input', '', { type: 'email', maxlength: '254', autocomplete: 'email', 'aria-label': t('magic.email'), placeholder: t('magic.email') });
+    const mailMsg = el('p', 'menu-default', '', { role: 'status' });
+    const mailGo = btn(t('magic.send'), () => {
+      if (!mail.value.trim()) return;
+      mailGo.disabled = true;
+      void requestMagicLink(mail.value).then(ok => { mailMsg.textContent = t(ok ? 'magic.sent' : 'magic.err'); mailGo.disabled = false; });
+    });
+    const mailBox = el('fieldset', 'menu-group'); mailBox.append(el('legend', 'menu-legend', t('magic.title')), mail, mailGo, el('p', 'menu-default', t('magic.hint')), mailMsg);
+    const googleBtn = btn(t('google.btn'), () => { const u = googleStartUrl(); if (u) location.href = u; });
+    googleBtn.hidden = true;
+    void fetchProviders().then(p => { googleBtn.hidden = !p.google; });
+    mailBox.append(googleBtn);
+    return mailBox;
+  };
+  entry.append(buildMailBox());
   // Match history (M3-E2-S03): the button only appears when the server has accounts.
   const histBtn = btn(t('history.btn'), () => { show('history'); void hv.load(); }); histBtn.hidden = true;
-  const hv = createHistoryView(() => { histBtn.hidden = true; show('entry'); });
+  const hv = createHistoryView(() => { histBtn.hidden = true; if (direct) gate('off'); else show('entry'); });
   const hist = sec('history', t('history.title'));
   hist.querySelector('h1')!.tabIndex = -1;
-  const histFoot = el('div', 'menu-foot'); histFoot.append(btn(MSTR.back, () => show('entry')));
+  const histFoot = el('div', 'menu-foot'); histFoot.append(btn(MSTR.back, () => home()));
   hist.append(hv.root, histFoot);
-  const hideAcc = () => { histBtn.hidden = frBtn.hidden = frBtn2.hidden = profBtn.hidden = lbBtn.hidden = true; show('entry'); };
+  const home = (): void => { if (direct) opts.onBack(); else show('entry'); };
+  const hideAcc = () => { histBtn.hidden = frBtn.hidden = frBtn2.hidden = profBtn.hidden = lbBtn.hidden = true; if (direct) gate('off'); else show('entry'); };
   const profBtn = btn(t('profile.btn'), () => { show('profile'); void pv.load(); }); profBtn.hidden = true;
   const pv = createProfileView(hideAcc, () => { show('history'); void hv.load(); });
   const prof = sec('profile', t('profile.title')); prof.querySelector('h1')!.tabIndex = -1;
-  const profFoot = el('div', 'menu-foot'); profFoot.append(btn(MSTR.back, () => show('entry'))); prof.append(pv.root, profFoot);
+  const profFoot = el('div', 'menu-foot'); profFoot.append(btn(MSTR.back, () => home())); prof.append(pv.root, profFoot);
   const lbBtn = btn(t('lb.btn'), () => { show('board'); void lv.load(); }); lbBtn.hidden = true;
   const lv = createLeaderboardView(hideAcc);
   const board = sec('board', t('lb.title')); board.querySelector('h1')!.tabIndex = -1;
-  const lbFoot = el('div', 'menu-foot'); lbFoot.append(btn(MSTR.back, () => show('entry'))); board.append(lv.root, lbFoot);
+  const lbFoot = el('div', 'menu-foot'); lbFoot.append(btn(MSTR.back, () => home())); board.append(lv.root, lbFoot);
   const frBtn = btn(t('friends.btn'), () => { show('friends'); void fv.load(); }); frBtn.hidden = true;
   const frBtn2 = btn(t('friends.btn'), () => { show('friends'); void fv.load(); }); frBtn2.hidden = true; // room screen: the Undang buttons live there
-  const fv = createFriendsView(() => { frBtn.hidden = frBtn2.hidden = true; show('entry'); }, () => code);
+  const fv = createFriendsView(() => { frBtn.hidden = frBtn2.hidden = true; if (direct) gate('off'); else show('entry'); }, () => code);
   const fr = sec('friends', t('friends.title'));
   fr.querySelector('h1')!.tabIndex = -1;
-  const frFoot = el('div', 'menu-foot'); frFoot.append(btn(MSTR.back, () => { fv.stop(); show(code ? 'room' : 'entry'); }));
+  const frFoot = el('div', 'menu-foot'); frFoot.append(btn(MSTR.back, () => { fv.stop(); if (code) show('room'); else home(); }));
   fr.append(fv.root, frFoot);
   void accountsOn().then(on => { histBtn.hidden = frBtn.hidden = frBtn2.hidden = profBtn.hidden = lbBtn.hidden = !on; });
+  // Login gate (guests and accounts-off servers): a plain message plus the email / Google sign-in.
+  const login = sec('login', t('gate.title')); login.querySelector('h1')!.tabIndex = -1;
+  const gateMsg = el('p', 'menu-summary', '', { role: 'status' });
+  const loginFoot = el('div', 'menu-foot'); loginFoot.append(btn(MSTR.back, () => opts.onBack()));
+  login.append(gateMsg, buildMailBox(), loginFoot);
+  function gate(kind: 'off' | 'auth'): void { gateMsg.textContent = t(kind === 'off' ? 'gate.off' : 'gate.auth'); show('login'); }
   const entryFoot = el('div', 'menu-foot');
   entryFoot.append(btn(t('lobby.quick'), () => nickOk() && show('quick'), 'menu-primary'), btn(t('lobby.create'), () => nickOk() && show('create'), 'menu-primary'), btn(t('lobby.join'), () => nickOk() && show('join')), profBtn, lbBtn, histBtn, frBtn, btn(MSTR.back, () => opts.onBack()));
   entry.append(entryFoot);
@@ -172,7 +184,7 @@ export function createLobby(parent: HTMLElement, opts: { onBack(): void; onMatch
   dlg.onkeydown = (e) => { if (e.key === 'Escape') dlgNo.click(); };
   dlg.append(dlgText, dlgGo, dlgNo);
 
-  const screens: Record<LobbyScreen, HTMLElement> = { entry, quick, create, join, room: rm, started: st, history: hist, friends: fr, profile: prof, board };
+  const screens: Record<LobbyScreen, HTMLElement> = { entry, quick, create, join, room: rm, started: st, history: hist, friends: fr, profile: prof, board, login };
   root.append(...Object.values(screens), dlg, err);
 
   function busy(on: boolean): void { pending = on; createGo.disabled = joinGo.disabled = qGo.disabled = qMode.disabled = on; }
@@ -182,7 +194,7 @@ export function createLobby(parent: HTMLElement, opts: { onBack(): void; onMatch
     if (s !== 'friends') fv.stop();
     screen = s; setErr(); copyMsg.textContent = '';
     for (const [n, e] of Object.entries(screens)) e.hidden = n !== s;
-    screens[s].querySelector<HTMLElement>(s === 'history' || s === 'friends' || s === 'profile' || s === 'board' ? 'h1' : 'input, select, button')?.focus({ preventScroll: true });
+    screens[s].querySelector<HTMLElement>(s === 'history' || s === 'friends' || s === 'profile' || s === 'board' || s === 'login' ? 'h1' : 'input, select, button')?.focus({ preventScroll: true });
   }
   function ensureNet(): void {
     if (net) { unsub?.(); } else net = createNet(wsUrl, () => ensureGuest(wsUrl, cleanNick(nick.value)));
@@ -228,12 +240,19 @@ export function createLobby(parent: HTMLElement, opts: { onBack(): void; onMatch
       return li;
     }));
   }
+  /** Account pages from the main menu: no server accounts or no session ⇒ the login gate, never an error. The leaderboard is public. */
+  async function openAccount(s: 'profile' | 'history' | 'board' | 'friends'): Promise<void> {
+    if (!(await accountsOn())) return gate('off');
+    if (s !== 'board' && !(await fetchProfile())) return gate('auth');
+    show(s); void ({ profile: pv, history: hv, board: lv, friends: fv })[s].load();
+  }
   function destroy(): void { unsub?.(); net?.close(); root.remove(); }
 
   parent.append(root);
   return {
     /** Opens a screen; `join` prefilled with `c` (`?room=`). Leaves the socket alone until an action needs it. */
     open(s: LobbyScreen = 'entry', c?: string) { root.hidden = false; ensureNet();
+      if (s === 'profile' || s === 'history' || s === 'board' || s === 'friends') { direct = true; void openAccount(s); return; }
       // Signed in: open the socket now so friends see us online and invites reach the lobby (M3-E3-S02). No session = stay lazy (no guest is minted).
       void fetchFriends().then(r => { if (r.kind === 'ok') net?.connect?.(); }); if (c) codeIn.value = normalizeCode(c); show(s); },
     /** QA only: the room screen from a canned update, no server. */
