@@ -1,6 +1,7 @@
 // M1-E5-S01 perf smoke @perf: draw calls / triangles (hard, PRD §6) and average frame time (reported, loose floor only).
 // SwiftShader is software GL, not the mid-range Android target: 60 fps is an on-device check.
 import { expect, test } from '@playwright/test';
+import { CI_Q } from './ciQuality';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -10,7 +11,7 @@ for (const players of [4, 10]) {
     test.setTimeout(90_000);
     const errors: string[] = [];
     page.on('pageerror', e => errors.push(e.message));
-    await page.goto(`${pathToFileURL(resolve('dist-single/index.html')).href}?play=bots&players=${players}&seed=1&motion=fast`);
+    await page.goto(`${pathToFileURL(resolve('dist-single/index.html')).href}?play=bots&players=${players}&seed=1&motion=fast${CI_Q}`);
     await page.waitForFunction(() => (window as any).renderInfoMax?.calls > 20, null, { timeout: 30_000 });
     await page.waitForTimeout(3000); // let the deal and first plays animate
     const r = await page.evaluate(() => new Promise<{ ms: number; max: { calls: number; triangles: number } }>(done => {

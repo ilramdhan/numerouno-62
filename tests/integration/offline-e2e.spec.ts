@@ -3,6 +3,7 @@
 // window.game is never used; actions are real Playwright clicks. ?seed= fixes the deal, ?motion=fast keeps tweens short.
 // Screenshots are retained in production/qa/evidence/m1-e4-s06/.
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { CI_Q } from './ciQuality';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -34,7 +35,7 @@ test('offline match vs bots: boot to menu, start, play a card, finish the round 
   await page.emulateMedia({ reducedMotion: 'reduce' });
 
   // 1. Boot -> menu mode cards visible, measured from navigation start in the page's own clock.
-  await page.goto(`${pathToFileURL(resolve('dist-single/index.html')).href}?seed=${SEED}&motion=fast`);
+  await page.goto(`${pathToFileURL(resolve('dist-single/index.html')).href}?seed=${SEED}&motion=fast${CI_Q}`);
   const noMercy = page.locator('.menu-card[data-mode="noMercy"]');
   await expect(noMercy).toBeVisible({ timeout: BOOT_BUDGET_MS * 2 });
   const bootMs = Math.round(await page.evaluate(() => performance.now()));

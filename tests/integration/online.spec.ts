@@ -2,6 +2,7 @@
 // A's socket drops and resumes (B sees the reconnecting badge, then none), the round ends with the online round-end panel.
 // Driven through window.onlineDebug (state / act = the Space-key auto-move / drop / pause), the online twin of window.game.
 import { expect, test, type Page } from '@playwright/test';
+import { CI_Q } from './ciQuality';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { createServer } from 'node:net';
 import { resolve } from 'node:path';
@@ -16,7 +17,7 @@ test.beforeAll(async () => {
 });
 test.afterAll(() => { server?.kill('SIGTERM'); });
 
-const url = (q = '') => `${pathToFileURL(resolve('dist-single/index.html')).href}?ws=ws://127.0.0.1:${port}&motion=fast${q}`;
+const url = (q = '') => `${pathToFileURL(resolve('dist-single/index.html')).href}?ws=ws://127.0.0.1:${port}&motion=fast${CI_Q}${q}`;
 type S = { seq: number; me: number; current: number; top: number; counts: number[]; hand: number; phase: string };
 const st = (p: Page) => p.evaluate(() => (window as unknown as { onlineDebug?: { state(): S | undefined } }).onlineDebug?.state());
 const act = (p: Page) => p.evaluate(() => (window as unknown as { onlineDebug: { act(): void } }).onlineDebug.act());

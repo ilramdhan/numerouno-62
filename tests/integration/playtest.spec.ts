@@ -1,6 +1,7 @@
 // M1-E5-S02 structured playtest (Integration, BLOCKING): per-mode screenshots, unplayable-card feedback latency (<0.5 s),
 // and an elimination capture. Screenshots are retained in production/qa/evidence/m1-e5-s02/. Bot-vs-bot numbers: tests/unit/playtest/sim.test.ts.
 import { expect, test, type Page } from '@playwright/test';
+import { CI_Q } from './ciQuality';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -14,7 +15,7 @@ for (const mode of ['normal', 'noMercy', 'expansion', 'allWild', 'custom']) {
     const errors: string[] = [];
     page.on('pageerror', e => errors.push(e.message));
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto(URL('menu=modes&seed=1&motion=fast'));
+    await page.goto(URL(`menu=modes&seed=1&motion=fast${CI_Q}`));
     await page.locator(`.menu-card[data-mode="${mode}"]`).click();
     await page.locator('.menu-btn.menu-primary:visible').click(); // Custom opens its editor first; its Start sits there with the defaults
     await expect(page.locator('.hud-status')).toBeVisible({ timeout: 30_000 });
@@ -28,7 +29,7 @@ for (const mode of ['normal', 'noMercy', 'expansion', 'allWild', 'custom']) {
 /** Opens the offline match as a human (manual start, no auto-play) and waits until a card is on screen. */
 async function humanTable(page: Page): Promise<void> {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto(URL('play=offline&seed=1&motion=fast'));
+  await page.goto(URL(`play=offline&seed=1&motion=fast${CI_Q}`));
   await expect(page.locator('.hud-card').first()).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('.hud-status')).toHaveText('Giliranmu', { timeout: 30_000 });
 }
@@ -73,7 +74,7 @@ test('a No Mercy round reaches an elimination and the nameplate reads "Keluar" @
   test.setTimeout(240_000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   for (const seed of [11, 20, 16, 3, 2]) { // a host-level probe found an early elimination on each
-    await page.goto(URL(`menu=modes&seed=${seed}&motion=fast`));
+    await page.goto(URL(`menu=modes&seed=${seed}&motion=fast${CI_Q}`));
     await page.locator('.menu-card[data-mode="noMercy"]').click();
     await page.locator('.menu-btn.menu-primary:visible').click();
     const out = page.locator('.hud-seats .hud-seat.out'), win = page.locator('.hud-win');
