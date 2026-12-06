@@ -125,6 +125,8 @@ if (cards && cardsMode) {
 const playParam = params.get('play');
 let playMode: 'offline' | 'bots' | undefined = playParam === 'offline' || playParam === 'bots' ? playParam : undefined;
 let table: ReturnType<typeof createCardLayer> | undefined; // the match's card layer, avatars and HUD are built by startMatch()
+// QA door ?cam=px,py,pz,tx,ty,tz (M4-FX-01): a fixed table-scene camera for contact screenshots (seat / hip / table edge). Not part of the game.
+const qaCam = ((c: number[]) => (c.length === 6 && c.every(Number.isFinite) ? c : undefined))((params.get('cam') ?? '').split(',').map(Number));
 // ?players=2..10 for the ?play= match (default 4); bot personalities cycle santai/lihai/kejam.
 const playersParam = Number(params.get('players') ?? 4);
 const debugPlayers = Number.isInteger(playersParam) && playersParam >= 2 && playersParam <= 10 ? playersParam : 4;
@@ -219,7 +221,7 @@ function buildTable(players: number, pick: 'auto' | ProfileName): void {
   table = createCardLayer(200, renderer.capabilities.getMaxAnisotropy(), assets);
   avatars = createAvatarLayer(assets, { config: loadedAvatars.config, seed: debugSeed ?? (Math.random() * 2 ** 32) >>> 0, ambient: motionName !== 'reduced' });
   warung.scene.add(table.mesh);
-  warung.setSeats(players, loadedAvatars.config.seat0.show ? loadedAvatars.config.seat0.back : 0); // the stool follows a shown local avatar
+  warung.setSeats(players, loadedAvatars.config); // each stool takes its avatar's root and scale
   avatars.setSeats(players);
   warung.scene.add(avatars.group);
   if (motion.particles && !vfx) void Promise.all([import('./scene/vfx'), assets.loadVfxAtlas()]).then(([m, tex]) => { vfx = m.createVfx(tex, mobileVfx, { ...vfxCfg, pool: { capMobile: Math.min(vfxCfg.pool.capMobile, q.particleCap), capDesktop: Math.min(vfxCfg.pool.capDesktop, q.particleCap) } } as never); warung.scene.add(vfx.group); });
@@ -244,6 +246,7 @@ function drawTable(): void {
   }
   warung.camera.position.set(camView.position.x, camView.position.y, camView.position.z);
   warung.camera.lookAt(camView.target.x, camView.target.y, camView.target.z);
+  if (qaCam) { warung.camera.position.set(qaCam[0]!, qaCam[1]!, qaCam[2]!); warung.camera.lookAt(qaCam[3]!, qaCam[4]!, qaCam[5]!); }
   hud?.update(f, busy || !anim.idle);
 }
 const CVD: Record<string, string> = { // Machado 2009, severity 1.0

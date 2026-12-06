@@ -39,13 +39,22 @@ export const AVATAR_DEFAULTS = {
     /** Height of the flair's contact point above the table height (the felt sits a little above it). */
     lift: { value: 0.025, min: 0, max: 0.1 },
   },
+  seat: {
+    /**
+     * How far a stool takes its avatar's scale (M4-FX-01): 0 = always full size, 1 = the avatar's own scale. The
+     * avatar origin is the floor, so a 0.85-scale avatar (9-10 players) has its hips 15% lower: on a full-size stool
+     * they sink into the seat top. At 1 the seat top meets the hips at every scale, with no root lift (the crowded
+     * far-lean clips keep their chin-to-rim contact).
+     */
+    stoolFollow: { value: 1, min: 0, max: 1 },
+  },
   seat0: {
     /** Whether the local player's own avatar (seen from behind) is built. See the M4-E1-S04 signoff for the evidence behind the value. */
     show: true,
     /** Pull the local avatar (and its stool) back from its seat anchor, away from the table: at 0.7 its head stays below the own fan in both camera presets. */
     back: { value: 0.7, min: 0, max: 1.5 },
-    /** Lower it below the floor line (only head and shoulders stay in frame). */
-    drop: { value: 1, min: 0, max: 1 },
+    /** Lower it (and its stool) below the floor line. 0 since M4-FX-01: at 1 the head came up through the floor and the stool left on it; seated, it stays below the fan and the table rim in both camera presets. */
+    drop: { value: 0, min: 0, max: 1 },
     /** Its scale, multiplied into the seat's own. */
     scale: { value: 1, min: 0.5, max: 1.2 },
   },
@@ -134,4 +143,28 @@ export function flairSpot(anchors: readonly SeatAnchor[], seat: number, cfg: Ava
 export function avatarRoot(a: SeatAnchor, back = 0, drop = 0): { x: number; y: number; z: number } {
   const d = Math.hypot(a.x, a.z) || 1;
   return { x: a.x + (a.x / d) * back, y: -drop, z: a.z + (a.z / d) * back };
+}
+
+/** Where one seat's avatar and its stool go: one shared root, so the two can never drift apart. */
+export interface SeatPlacement {
+  /** The shared root: the floor under the stool centre (below the floor by the local seat's `drop`). */
+  x: number; y: number; z: number;
+  /** Facing the table centre, radians around +y. */
+  yaw: number;
+  /** Avatar scale: the seat's own, times the local seat's config scale. */
+  scale: number;
+  /** Stool scale: full size pulled toward the avatar's scale by `seat.stoolFollow`. */
+  stoolScale: number;
+}
+
+/**
+ * Seat `seat`'s placement for both the avatar layer and the stools (M4-FX-01). The stool sits on the avatar's
+ * root — back and down with a shown local avatar (`seat0`) — and takes its scale by `seat.stoolFollow`, so the
+ * hips rest on the seat top whatever the seat's scale and a lowered avatar never pokes through a stool left
+ * behind. A hidden local avatar (`seat0.show` false) leaves a plain stool on the anchor.
+ */
+export function seatPlacement(a: SeatAnchor, seat: number, cfg: Pick<AvatarConfig, 'seat' | 'seat0'>): SeatPlacement {
+  const own = seat === 0 && cfg.seat0.show ? cfg.seat0 : undefined;
+  const scale = a.scale * (own?.scale ?? 1);
+  return { ...avatarRoot(a, own?.back, own?.drop), yaw: a.yaw, scale, stoolScale: 1 + (scale - 1) * cfg.seat.stoolFollow };
 }

@@ -15,7 +15,7 @@ import facesJson from '../../../assets/m1/avatars/faces_atlas.json';
 import reactionsJson from '../../../assets/m1/avatars/reactions.json';
 import { parseAvatarId, AVATAR_HAIRS, AVATAR_TOPS, AVATAR_ACCS, AVATAR_FLAIRS } from '@numerouno/protocol';
 import { ownAvatarId } from '../net/profile';
-import { avatarRoot, DEFAULT_AVATAR_CONFIG, flairSpot, type AvatarConfig } from './avatarConfig';
+import { DEFAULT_AVATAR_CONFIG, flairSpot, seatPlacement, type AvatarConfig } from './avatarConfig';
 import { loadReactions, reactionsFor, resolveReaction, seededRng, usedClips, type AvatarEvent, type Reaction, type ReactionTable } from './avatarReactions';
 import { seatAnchors, WARUNG_TUNING } from './layout';
 
@@ -346,11 +346,10 @@ export function createAvatarLayer(assets: M1Assets, options: AvatarLayerOptions 
       for (let seat = cfg.seat0.show ? 0 : 1; seat < anchors.length; seat++) {
         const a = anchors[seat]!;
         const bot = buildBot(presetOf(seat), seat);
-        const own = seat === 0 ? cfg.seat0 : undefined;
-        const at = avatarRoot(a, own?.back, own?.drop); // avatar origin = floor under the stool centre
+        const at = seatPlacement(a, seat, cfg); // avatar origin = floor under the stool centre; the stool (warung.ts) takes the same root
         bot.root.position.set(at.x, at.y, at.z); // an eliminated avatar stays here: the crowded-seat reach is in the clip
-        bot.root.rotation.y = a.yaw; // glb front is +Z; yaw turns +Z toward the table centre
-        bot.root.scale.setScalar(a.scale * (own?.scale ?? 1));
+        bot.root.rotation.y = at.yaw; // glb front is +Z; yaw turns +Z toward the table centre
+        bot.root.scale.setScalar(at.scale);
         bot.seatScale = a.scale;
         group.add(bot.root);
         bots[seat] = bot;
