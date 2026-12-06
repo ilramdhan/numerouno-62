@@ -50,7 +50,7 @@ export const AVATAR_DEFAULTS = {
   },
   heldFan: {
     /** Fan centre in front of the avatar's root, toward the table centre (× the avatar's scale): between the knees and the table rim. */
-    forward: { value: 0.4, min: 0.2, max: 0.65 },
+    forward: { value: 0.34, min: 0.2, max: 0.65 },
     /** Fan centre above the avatar's root (× the avatar's scale): chest height, below the chin. */
     height: { value: 0.88, min: 0.8, max: 1.3 },
     /** Size of a held card against a card on the felt (× the avatar's scale). */
@@ -69,6 +69,28 @@ export const AVATAR_DEFAULTS = {
     shrinkFrom: { value: 12, min: 1, max: 30 },
     /** …down to this share of their size at `maxCards`. */
     shrinkTo: { value: 0.85, min: 0.5, max: 1 },
+  },
+  hold: {
+    /** Holding wrist to the holder's left of the fan centre (× the avatar's scale). */
+    side: { value: 0.04, min: -0.3, max: 0.3 },
+    /** Holding wrist below the fan centre (× the avatar's scale): the base of the fan. */
+    drop: { value: 0.14, min: 0, max: 0.4 },
+    /** Holding wrist behind the fan centre, toward the holder (× the avatar's scale). */
+    back: { value: 0.1, min: -0.1, max: 0.3 },
+    /** Elbow hint: how far the elbow points to the holder's left (against 1 down). */
+    elbowOut: { value: 0.6, min: 0, max: 2 },
+    /** Elbow hint: how far the elbow points away from the table (against 1 down). */
+    elbowBack: { value: 0.4, min: -1, max: 2 },
+    /** Longest reach as a share of the arm's length: below 1 the elbow never locks straight. */
+    stretch: { value: 0.98, min: 0.8, max: 1 },
+    /** Seconds for the arm to reach the fan, or to return to the clip's own pose. */
+    blend: { value: 0.25, min: 0, max: 1 },
+    /** Reactions (reactions.json keys) during which the arm lets go and plays the clip's own pose. */
+    release: {
+      play_card: false, big_draw_played: false, draw_card: false, draw_card_pile: false, big_draw_received: false,
+      mercy_eliminated: true, slump: true, eliminator: false, mercy_call: false, win: false, lose: false, timer_low: false,
+      emote_laugh: false, emote_cry: false, emote_shock: false, emote_angry: false, emote_taunt_wave: false, emote_thumbs_up: false,
+    },
   },
   seat0: {
     /** Whether the local player's own avatar (seen from behind) is built. See the M4-E1-S04 signoff for the evidence behind the value. */

@@ -191,13 +191,14 @@ let anim = makeAnim(motion);
 let wasIdle = true;
 const AUTO_DELAY = 0.4; // ponytail: debug auto-play pace for ?play=bots; the real turn pacing is S04's
 // QA door ?qahand=N (M4-FX-02): the opponent on your left is shown holding N cards (table and HUD only; the host's
-// hands are untouched), to look at a large held fan without playing a match into one. Not part of the game.
-const qaHand = Number(params.get('qahand'));
+// hands are untouched), to look at a large held fan without playing a match into one; N = 0 (M4-FX-05) shows it
+// empty-handed. Not part of the game.
+const qaHand = params.has('qahand') ? Number(params.get('qahand')) : -1;
 // QA door ?qaown=N (M4-FX-03): your own shown hand is padded to N cards (unplayable extras; the host's hand is untouched), to look at a large own fan.
 const qaOwn = Number(params.get('qaown'));
 const take = (m: FromWorker): void => {
   busy = false;
-  if (m.type === 'update' && Number.isInteger(qaHand) && qaHand > 0) { const o = m.view.players[(m.view.me + 1) % m.view.players.length] as { count: number } | undefined; if (o) o.count = qaHand; }
+  if (m.type === 'update' && Number.isInteger(qaHand) && qaHand >= 0) { const o = m.view.players[(m.view.me + 1) % m.view.players.length] as { count: number } | undefined; if (o) o.count = qaHand; }
   if (m.type === 'update' && Number.isInteger(qaOwn) && qaOwn > 0 && m.view.me >= 0) { // pad your shown hand with cards nobody is seen holding
     const hand = m.view.hand as number[], pile = m.view.discardPile;
     for (let id = 0; id < m.view.cards.length && hand.length < qaOwn; id++) if (!hand.includes(id) && !pile.includes(id)) hand.push(id);
@@ -268,6 +269,12 @@ canvas.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { p
 canvas.addEventListener('pointerleave', () => { ptr.on = false; });
 canvas.addEventListener('click', e => { if (camInput?.dragged()) return; const v = anim.frame().layout; if (hud && v) hud.pick(pickId(v, e.offsetX, e.offsetY)); }); // tap / click: select, again: play, off the fan: cancel
 const pm = new THREE.Matrix4(), pq = new THREE.Quaternion(), pr = new THREE.Quaternion(), pe = new THREE.Euler(), pp = new THREE.Vector3(), ps = new THREE.Vector3();
+/** Moves `at` by the drawn offset of `owner`'s held fan (avatars.ts `heldOffset`); −1 = not a resting held card. */
+function heldAt(at: THREE.Vector3, owner: number, me: number): THREE.Vector3 {
+  const o = owner < 0 ? null : avatars?.heldOffset(owner, me);
+  if (o) { at.x += o.x; at.y += o.y; at.z += o.z; }
+  return at;
+}
 function drawTable(): void {
   const tb = table;
   if (!tb) return;
@@ -277,7 +284,8 @@ function drawTable(): void {
   // sx / sz are the landing squash (width / length). ponytail: Pose.opacity (reduced-motion fades) is not drawn —
   // the card layer has no per-instance alpha, so a reduced card appears in place, which §3 allows. Upgrade: an
   // instanced alpha attribute in cards.ts.
-  f.poses.forEach((c, i) => tb.set(i, c.face, pm.compose(pp.set(c.x, c.y, c.z), pq.setFromEuler(pe.set(c.pitch, c.yaw, 0, 'YXZ')).multiply(pr.setFromEuler(pe.set(0, c.spin, c.roll, 'YXZ'))), ps.set(c.scale * c.sx, c.scale, c.scale * c.sz))));
+  const hm = (f.layout ?? f.view)?.me ?? 0; // a resting held fan is drawn with its holder's hand (M4-FX-05: zero offset while the arm reaches)
+  f.poses.forEach((c, i) => tb.set(i, c.face, pm.compose(heldAt(pp.set(c.x, c.y, c.z), c.owner, hm), pq.setFromEuler(pe.set(c.pitch, c.yaw, 0, 'YXZ')).multiply(pr.setFromEuler(pe.set(0, c.spin, c.roll, 'YXZ'))), ps.set(c.scale * c.sx, c.scale, c.scale * c.sz))));
   tb.mesh.count = f.poses.length;
   const v = f.view;
   if (v) for (let p = 0; p < v.players.length; p++) { // seat-desaturate hook: eliminated seats grey toward mist
@@ -285,6 +293,8 @@ function drawTable(): void {
     avatars?.setDesaturation(p, v.me, d);
     warung.setSeatDesaturation((p - v.me + v.players.length) % v.players.length, d);
   }
+  const held = f.layout ?? v; // what the table is drawn from: an opponent shown with cards holds its fan (M4-FX-05)
+  if (held) for (let p = 0; p < held.players.length; p++) avatars?.setHeld(p, held.me, p === held.me ? 0 : held.players[p]!.count);
   warung.camera.position.set(camView.position.x, camView.position.y, camView.position.z);
   warung.camera.lookAt(camView.target.x, camView.target.y, camView.target.z);
   if (qaCam) { warung.camera.position.set(qaCam[0]!, qaCam[1]!, qaCam[2]!); warung.camera.lookAt(qaCam[3]!, qaCam[4]!, qaCam[5]!); }
@@ -422,6 +432,8 @@ const avatarReact = (seat: number, key: string): boolean => avatars?.playReactio
 const vfxPlay = (e: EffectName, player = 1, total = 6): void => vfxEffect(e, player, total);
 const vfxStats = (): unknown => vfx?.stats ?? null;
 /** Debug / QA door (M4-FX-03): window.handDebug() = the selection and, per card of your hand, the canvas point of its uncovered left edge (for evidence captures; allocates, never called by the game). */
+/** Debug / QA door (M4-FX-05): window.holdDebug() = per opponent seat, the fan-holding arm's weight and its wrist-to-grip distance (allocates). */
+const holdDebug = (): unknown => avatars?.holdDebug() ?? [];
 const handDebug = (): unknown => {
   const f = anim.frame(), v = f.layout, w = new THREE.Vector3(), inset = 0.42 * 0.36; // most of half a card width: left of where the next card covers it
   return { selection: { ...(hud?.selection() ?? NO_SELECTION) }, cards: !v ? [] : v.hand.map(id => {
@@ -441,7 +453,7 @@ const qaDraw = (n = 1): void => {
 };
 /** Debug / QA door (M4-FX-04): window.camDebug() = the rendered camera, the director state and whether the free camera is loaded / moved (allocates; evidence captures only). */
 const camDebug = (): unknown => ({ position: { ...camView.position }, target: { ...camView.target }, director: director.state, loaded: !!camInput, changed: camInput?.cam.changed ?? false });
-Object.assign(window, { renderInfo, renderInfoMax, motionBeat, avatarReact, arenaState, vfxPlay, vfxStats, handDebug, qaDraw, camDebug }); // + the peak since boot
+Object.assign(window, { renderInfo, renderInfoMax, motionBeat, avatarReact, arenaState, vfxPlay, vfxStats, handDebug, holdDebug, qaDraw, camDebug }); // + the peak since boot
 let lastDraw = clock.now();
 function render(): void { // the field's x and y are three.js's x and z
   if (scene === 'title') { // the Warung Kopi table is the title backdrop (M1-E4-S01)
